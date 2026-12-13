@@ -346,9 +346,9 @@ export function createCrystalFractureLayer(cx, cy) {
     depthWrap.appendChild(shardGroup);
     root.appendChild(depthWrap);
 
-    depthBindings.push({ el: depthWrap, depth: spec.zDepth });
-    depthBindings.push({ el: extrudeMid, depth: -(spec.thickness * 0.5) });
-    depthBindings.push({ el: extrudeBack, depth: -spec.thickness });
+    depthBindings.push({ el: depthWrap, depth: spec.zDepth * 0.5 });
+    depthBindings.push({ el: extrudeMid, depth: -(spec.thickness * 0.25) });
+    depthBindings.push({ el: extrudeBack, depth: -(spec.thickness * 0.5) });
 
     animatedShards.push({
       el: shardGroup,
@@ -384,7 +384,7 @@ export function createCrystalFractureLayer(cx, cy) {
 
     depthWrap.appendChild(g);
     root.appendChild(depthWrap);
-    depthBindings.push({ el: depthWrap, depth: zDepth });
+    depthBindings.push({ el: depthWrap, depth: zDepth * 0.5 });
 
     animatedShards.push({
       el: g,

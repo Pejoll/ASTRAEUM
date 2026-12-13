@@ -42,16 +42,16 @@ export function createParallaxController({ clockElement, cylinderLayers = [], cy
 
     // 1. Foreshorten the clock face cleanly into a 3D ellipse toward the cursor
     if (clockElement) {
-      const rotY = currentX * 10.5;
-      const rotX = -currentY * 8.0;
+      const rotY = currentX * 8.0;
+      const rotX = -currentY * 6.0;
       const shiftX = currentX * 6;
       const shiftY = currentY * 4;
-      clockElement.style.transform = `perspective(1450px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
+      clockElement.style.transform = `perspective(1550px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
     }
 
     // 2. Extrude every cylindrical casing slice, internal chamber ring, 3D crystal shard & domed hub
-    const scaleX = 1.25;
-    const scaleY = 1.15;
+    const scaleX = 1.05;
+    const scaleY = 0.95;
     for (let i = 0; i < cylinderLayers.length; i++) {
       const layer = cylinderLayers[i];
       const dx = currentX * layer.depth * scaleX;
