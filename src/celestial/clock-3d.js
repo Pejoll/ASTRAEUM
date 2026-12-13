@@ -4,25 +4,25 @@ import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment
 
 const THEME_3D_PALETTES = {
   violet: {
-    caseColor: 0x1a152c,
-    caseEmissive: 0x090612,
-    metalDark: 0x2c2448,
-    metalMid: 0x453970,
-    metalBright: 0xd9cff2,
-    crystalMain: 0x1e1738,
-    crystalEmissive: 0x0e0a20,
-    shardColor: 0x4a3b7d,
-    shardEmissive: 0x1f1540,
+    caseColor: 0x29233f,
+    caseEmissive: 0x19142b,
+    metalDark: 0x43386b,
+    metalMid: 0x625394,
+    metalBright: 0xe7e2f2,
+    crystalMain: 0x362d59,
+    crystalEmissive: 0x201a38,
+    shardColor: 0x8673bd,
+    shardEmissive: 0x3b2f66,
     edgeHex: 0xc9b8ef,
     edgeBrightHex: 0xf0edf7,
-    keyLight: 0xe7e0fa,
+    keyLight: 0xf0edf7,
     rimLight: 0xa995d8,
     coreLight: 0xc9b8ef,
     textHex: '#ECE7F8',
     accentHex: '#C9B8EF',
-    bgDarkHex: '#151024',
-    haloInner: 'rgba(185, 166, 232, 0.30)',
-    haloMid: 'rgba(145, 125, 200, 0.11)',
+    bgDarkHex: '#1D1730',
+    haloInner: 'rgba(185, 166, 232, 0.34)',
+    haloMid: 'rgba(145, 125, 200, 0.14)',
   },
   sapphire: {
     caseColor: 0x111c33,
@@ -486,89 +486,89 @@ export function createClock3D(
   clockRoot.name = 'astraeum_clock_3d_root';
   scene.add(clockRoot);
 
-  // Restrained nocturnal moonlight lighting rig
-  const ambientLight = new THREE.AmbientLight(palette.rimLight, 0.32);
-  const keyLight = new THREE.DirectionalLight(palette.keyLight, 1.55);
+  // Restrained nocturnal moonlight lighting rig (color-true lavender-violet)
+  const ambientLight = new THREE.AmbientLight(palette.rimLight, 0.62);
+  const keyLight = new THREE.DirectionalLight(palette.keyLight, 1.35);
   keyLight.position.set(-4.5, 5.5, 8.5);
 
-  const rimLight = new THREE.DirectionalLight(palette.rimLight, 1.25);
+  const rimLight = new THREE.DirectionalLight(palette.rimLight, 1.15);
   rimLight.position.set(5.5, -4.5, 4.0);
 
-  const backRimLight = new THREE.DirectionalLight(palette.coreLight, 0.9);
+  const backRimLight = new THREE.DirectionalLight(palette.coreLight, 0.85);
   backRimLight.position.set(0.0, 4.0, -5.0);
 
-  const corePointLight = new THREE.PointLight(palette.coreLight, 1.5 * glow, 5.5, 1.8);
+  const corePointLight = new THREE.PointLight(palette.coreLight, 1.45 * glow, 5.5, 1.8);
   corePointLight.position.set(0, 0, 0.48);
   clockRoot.add(corePointLight);
 
   scene.add(ambientLight, keyLight, rimLight, backRimLight);
 
-  // Nocturnal smoked-obsidian & amethyst-crystal PBR materials
+  // Color-true cosmic violet-lavender PBR materials harmonized with the SVG observatory
   const materials = {
     case: new THREE.MeshStandardMaterial({
       color: palette.caseColor,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.55,
-      metalness: 0.78,
-      roughness: 0.34,
-      envMapIntensity: 0.65,
+      emissiveIntensity: 0.7,
+      metalness: 0.52,
+      roughness: 0.36,
+      envMapIntensity: 0.55,
     }),
     metalDark: new THREE.MeshStandardMaterial({
       color: palette.metalDark,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.35,
-      metalness: 0.82,
-      roughness: 0.32,
-      envMapIntensity: 0.55,
+      emissiveIntensity: 0.5,
+      metalness: 0.58,
+      roughness: 0.34,
+      envMapIntensity: 0.5,
     }),
     metalMid: new THREE.MeshStandardMaterial({
       color: palette.metalMid,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.3,
-      metalness: 0.8,
-      roughness: 0.3,
-      envMapIntensity: 0.55,
+      emissiveIntensity: 0.42,
+      metalness: 0.55,
+      roughness: 0.32,
+      envMapIntensity: 0.5,
     }),
-    // Flat-shaded smoked amethyst crystal for crisp, facet-accurate bevel reflections (zero wavy normal artifacts!)
+    // Flat-shaded smoked amethyst crystal for crisp bevel reflections matching the violet palette
     crystalMain: new THREE.MeshPhysicalMaterial({
       color: palette.crystalMain,
       emissive: palette.crystalEmissive,
-      emissiveIntensity: 0.6,
-      metalness: 0.18,
-      roughness: 0.16,
-      clearcoat: 0.9,
-      clearcoatRoughness: 0.14,
+      emissiveIntensity: 0.72,
+      metalness: 0.16,
+      roughness: 0.2,
+      clearcoat: 0.85,
+      clearcoatRoughness: 0.16,
       flatShading: true,
-      envMapIntensity: 0.7,
+      envMapIntensity: 0.6,
     }),
     shards: new THREE.MeshPhysicalMaterial({
       color: palette.shardColor,
       emissive: palette.shardEmissive,
-      emissiveIntensity: 0.55,
-      metalness: 0.15,
-      roughness: 0.1,
-      clearcoat: 1.0,
-      clearcoatRoughness: 0.08,
+      emissiveIntensity: 0.65,
+      metalness: 0.14,
+      roughness: 0.12,
+      clearcoat: 0.95,
+      clearcoatRoughness: 0.1,
       flatShading: true,
       transparent: true,
       opacity: 0.84,
-      envMapIntensity: 0.95,
+      envMapIntensity: 0.8,
     }),
     hands: new THREE.MeshStandardMaterial({
       color: palette.metalBright,
       emissive: palette.edgeHex,
-      emissiveIntensity: 0.32,
-      metalness: 0.68,
+      emissiveIntensity: 0.38,
+      metalness: 0.5,
       roughness: 0.22,
-      envMapIntensity: 0.75,
+      envMapIntensity: 0.6,
     }),
     core: new THREE.MeshStandardMaterial({
       color: palette.caseColor,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.45,
-      metalness: 0.8,
-      roughness: 0.28,
-      envMapIntensity: 0.6,
+      emissiveIntensity: 0.6,
+      metalness: 0.55,
+      roughness: 0.3,
+      envMapIntensity: 0.5,
     }),
   };
 
@@ -577,12 +577,12 @@ export function createClock3D(
     soft: new THREE.LineBasicMaterial({
       color: palette.edgeHex,
       transparent: true,
-      opacity: 0.42,
+      opacity: 0.62,
     }),
     bright: new THREE.LineBasicMaterial({
       color: palette.edgeBrightHex,
       transparent: true,
-      opacity: 0.76,
+      opacity: 0.86,
     }),
   };
 
