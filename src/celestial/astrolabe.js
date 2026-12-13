@@ -723,73 +723,40 @@ function buildCentralCore(cx, cy) {
 }
 
 /**
- * Builds the complete ASTRAEUM mechanical astrolabe across 7 true 3D depth planes
- * inside `clockRig` (using CSS preserve-3d + translateZ), while anchoring `<defs>`
- * and the background sweeping ecliptic arcs on `bgSvg`.
+ * Builds the complete static & independently controllable ASTRAEUM mechanical astrolabe.
  */
-export function buildAstrolabe(
-  bgSvg,
-  clockRig,
-  ringRegistry,
-  { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy } = {},
-) {
-  appendDefs(bgSvg, cx, cy);
+export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy } = {}) {
+  appendDefs(svg, cx, cy);
 
-  // 1. Stationary background sweeping ecliptic ribbons & star-atlas construction arcs
-  const bgGroup = svgEl('g', { id: 'astrolabe-assembly', class: 'astrolabe-assembly' });
-  bgGroup.appendChild(buildSweepingArcs(cx, cy));
-  bgSvg.appendChild(bgGroup);
+  const stage = svgEl('g', { id: 'astrolabe-assembly', class: 'astrolabe-assembly' });
 
-  clockRig.replaceChildren();
+  // 1. Background sweeping arcs
+  stage.appendChild(buildSweepingArcs(cx, cy));
 
-  // Helper: creates a real 3D plane div + razor-sharp SVG centered at (cx, cy) with viewBox radius 620
-  const vbX = cx - 620;
-  const vbY = cy - 620;
-  function mountPlane(planeId, zDepthUnits, contentNodes) {
-    const planeDiv = document.createElement('div');
-    planeDiv.id = planeId;
-    planeDiv.className = 'clock-plane-3d';
-    planeDiv.style.setProperty('--plane-z', String(zDepthUnits));
-
-    const planeSvg = svgEl('svg', {
-      class: 'clock-plane-svg',
-      viewBox: `${vbX} ${vbY} 1240 1240`,
-      preserveAspectRatio: 'xMidYMid meet',
-    });
-    for (const node of contentNodes) {
-      planeSvg.appendChild(node);
-    }
-    planeDiv.appendChild(planeSvg);
-    clockRig.appendChild(planeDiv);
-    return planeDiv;
-  }
-
-  // Build individual concentric mechanical layers
+  // 2. Stationary outer luminescence, soft bezel rim blooms & dark cosmic dial cavity
   const baseBackdrop = svgEl('g', { id: 'layer-astrolabe-backdrop' });
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 600, fill: 'url(#astrolabe-halo-grad)', class: 'instrument-aura' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, fill: 'url(#astrolabe-cavity-grad)' }));
+  // Lightweight layered vector rim bloom (no expensive SVG Gaussian blur rasterization)
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-wide' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-tight' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'rim-bloom-inner' }));
+  stage.appendChild(baseBackdrop);
 
+  // 3-7. Concentric independently controllable mechanical rings
   const outerHalo = buildOuterHaloRing(cx, cy);
   const vernier = buildVernierRing(cx, cy);
   const hourDial = buildFacetedHourDial(cx, cy);
   const glyphRing = buildCelestialGlyphRing(cx, cy);
   const innerRete = buildInnerReteRing(cx, cy);
-  const hands = buildClockHands(cx, cy);
-  const core = buildCentralCore(cx, cy);
 
-  // Mount each layer at distinct real 3D Z-depths (240+ viewBox units of volumetric separation)
-  mountPlane('plane-outer-halo', -68, [outerHalo]);
-  mountPlane('plane-vernier', -34, [baseBackdrop, vernier]);
-  mountPlane('plane-hour-dial', 0, [hourDial]);
-  mountPlane('plane-celestial-glyphs', 30, [glyphRing]);
-  mountPlane('plane-inner-rete', 58, [innerRete]);
-  mountPlane('plane-clock-hands', 88, [hands.container]);
-  mountPlane('plane-central-core', 112, [core]);
+  stage.appendChild(outerHalo);
+  stage.appendChild(vernier);
+  stage.appendChild(hourDial);
+  stage.appendChild(glyphRing);
+  stage.appendChild(innerRete);
 
-  // Register concentric rings with distinct slow mechanical velocities
+  // Register every ring with distinct slow mechanical velocities for Milestone 3 animation
   ringRegistry.register({
     id: 'outer-halo',
     element: outerHalo,
@@ -832,13 +799,22 @@ export function buildAstrolabe(
     offsetDeg: 0,
   });
 
+  // 8. Real-time clock hands
+  const hands = buildClockHands(cx, cy);
+  stage.appendChild(hands.container);
+
   ringRegistry.register({ id: 'hand-hour', element: hands.hourHand, radius: 208, mode: 'clock' });
   ringRegistry.register({ id: 'hand-minute', element: hands.minuteHand, radius: 304, mode: 'clock' });
   ringRegistry.register({ id: 'hand-second', element: hands.secondHand, radius: 322, mode: 'clock' });
 
+  // 9. Central luminous observatory emblem
+  const core = buildCentralCore(cx, cy);
+  stage.appendChild(core);
+
+  svg.appendChild(stage);
+
   return {
-    stage: bgGroup,
-    clockRig,
+    stage,
     core,
     hands,
     rings: { outerHalo, vernier, hourDial, glyphRing, innerRete },

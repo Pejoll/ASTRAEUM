@@ -1,14 +1,13 @@
 /**
- * Volumetric 3D hover controller for the multi-plane CSS preserve-3d astrolabe rig.
- * Tilts ONLY `#astrolabe-3d-rig` in true 3D perspective so its 7 Z-separated rings, hands,
- * and central core visibly separate in depth, while the entire background stays anchored.
+ * Multi-layer damped 3D mouse parallax controller.
+ * Smoothly interpolates pointer coordinates in [-1, 1] using frame-rate-independent
+ * exponential damping and distributes layered depth motion across WebGL, SVG, and mist.
  */
-export function createParallaxController({ clockRig }) {
+export function createParallaxController({ celestialStage, atmosphereLayer }) {
   let targetX = 0;
   let targetY = 0;
   let currentX = 0;
   let currentY = 0;
-  let simTime = 0;
 
   function onPointerMove(e) {
     const w = window.innerWidth || 1;
@@ -26,32 +25,34 @@ export function createParallaxController({ clockRig }) {
   window.addEventListener('pointerleave', onPointerLeave, { passive: true });
   window.addEventListener('blur', onPointerLeave, { passive: true });
 
-  function update(dt, { enabled = true, strength = 1.0, animationSpeed = 1.0 } = {}) {
-    if (animationSpeed > 0) {
-      simTime += dt * animationSpeed;
-    }
-
+  function update(dt, { enabled = true, strength = 1.0 } = {}) {
     const effectiveStrength = enabled ? Math.max(0, Math.min(2, strength)) : 0;
     const goalX = targetX * effectiveStrength;
     const goalY = targetY * effectiveStrength;
 
-    // Frame-rate-independent exponential damping for heavy horological inertia
+    // Frame-rate-independent exponential smoothing (silky at both 30 FPS and 60 FPS)
     const smoothing = 1 - Math.exp(-4.2 * dt);
     currentX += (goalX - currentX) * smoothing;
     currentY += (goalY - currentY) * smoothing;
 
+    // Snap tiny residuals to 0 so idle state settles cleanly
     if (Math.abs(currentX) < 0.0004 && Math.abs(goalX) < 0.0004) currentX = 0;
     if (Math.abs(currentY) < 0.0004 && Math.abs(goalY) < 0.0004) currentY = 0;
 
-    if (clockRig) {
-      // Gentle subtle idle 3D float + expressive cursor-driven 3D tilt revealing multi-plane Z depth
-      const idleRotY = animationSpeed > 0 ? Math.sin(simTime * 0.22) * 2.4 : 0;
-      const idleRotX = animationSpeed > 0 ? Math.cos(simTime * 0.17) * 1.6 : 0;
+    // 1. Midground SVG Celestial Stage: subtle 3D perspective tilt + planar shift
+    if (celestialStage) {
+      const rotY = currentX * 4.2;
+      const rotX = -currentY * 2.8;
+      const shiftX = currentX * 11;
+      const shiftY = currentY * 7;
+      celestialStage.style.transform = `perspective(1800px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
+    }
 
-      const rotY = currentX * 15.5 + idleRotY;
-      const rotX = -currentY * 12.5 + idleRotX;
-
-      clockRig.style.transform = `rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
+    // 2. Background atmospheric mist depth counter-shift (scaled slightly to prevent edge exposure)
+    if (atmosphereLayer) {
+      const mistX = -currentX * 12;
+      const mistY = -currentY * 8;
+      atmosphereLayer.style.transform = `translate3d(${mistX.toFixed(2)}px, ${mistY.toFixed(2)}px, 0) scale(1.03)`;
     }
 
     return { x: currentX, y: currentY };

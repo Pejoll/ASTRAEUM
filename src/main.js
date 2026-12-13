@@ -96,15 +96,18 @@ function createCosmosStage(canvas, settingsStore) {
     resize();
   }
 
-  function update(dt, state) {
+  function update(dt, state, parallax = { x: 0, y: 0 }) {
     const speed = state.animationSpeed;
     if (speed > 0) {
       simTime += dt * speed;
-      // Gentle calm cosmic camera float (unaffected by mouse hover so background stays serene)
-      camera.position.x = Math.sin(simTime * 0.08) * 0.12;
-      camera.position.y = Math.cos(simTime * 0.065) * 0.08;
-      camera.lookAt(0, 0, -2.5);
     }
+
+    // Layered 3D camera movement: subtle ambient float + damped mouse parallax
+    const ambientX = speed > 0 ? Math.sin(simTime * 0.08) * 0.14 : 0;
+    const ambientY = speed > 0 ? Math.cos(simTime * 0.065) * 0.09 : 0;
+    camera.position.x = ambientX + parallax.x * 0.65;
+    camera.position.y = ambientY - parallax.y * 0.42;
+    camera.lookAt(0, 0, -2.5);
 
     starfield.update(dt, speed);
     nebula.update(dt, speed);
@@ -148,30 +151,30 @@ function bootstrap() {
   const settings = createSettingsStore();
   const canvas = document.getElementById('cosmos-canvas');
   const svg = document.getElementById('astrolabe-svg');
-  const clockRig = document.getElementById('astrolabe-3d-rig');
   const celestialStage = document.getElementById('celestial-stage');
+  const atmosphereLayer = document.querySelector('.layer-atmosphere');
 
-  if (!canvas || !svg || !clockRig || !celestialStage) {
+  if (!canvas || !svg) {
     throw new Error('ASTRAEUM root layers missing from DOM.');
   }
 
   svg.replaceChildren();
 
-  // Build layered SVG celestial instruments (stationary sky + 7-plane true 3D volumetric clock)
+  // Build layered SVG celestial instruments
   const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
   const constellations = createConstellationLayer(svg);
-  const astrolabe = buildAstrolabe(svg, clockRig, ringRegistry);
+  const astrolabe = buildAstrolabe(svg, ringRegistry);
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage, glow, true 3D clock hover parallax, dashboard & interactions
+  // Build WebGL 3D atmospheric stage, glow, parallax, dashboard & interactions
   const cosmos = createCosmosStage(canvas, settings);
   const ambientGlow = createAmbientGlowController({
-    rootElement: celestialStage,
+    svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
-  const parallax = createParallaxController({ clockRig });
+  const parallax = createParallaxController({ celestialStage, atmosphereLayer });
   const dashboard = createDashboardController();
   const interactions = createInteractionController({
     svg,
@@ -204,15 +207,14 @@ function bootstrap() {
     const state = settings.get();
     syncAstronomicalState();
 
-    parallax.update(dt, {
+    const pOffset = parallax.update(dt, {
       enabled: state.mouseParallaxEnabled,
       strength: state.parallaxStrength,
-      animationSpeed: state.animationSpeed,
     });
 
     ringRegistry.update(dt, elapsed, state.animationSpeed);
-    ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
-    cosmos.update(dt, state);
+    ambientGlow.update(dt, state.animationSpeed, state.ambientGlow, pOffset);
+    cosmos.update(dt, state, pOffset);
   });
 
   settings.subscribe((state, changed) => {
