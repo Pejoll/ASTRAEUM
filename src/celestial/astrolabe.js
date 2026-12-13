@@ -465,22 +465,40 @@ function buildInnerReteRing(cx, cy) {
     g.appendChild(svgEl('circle', { cx, cy, r, class: cls }));
   }
 
-  // Procedural 12-petal epicyclic rose curve (fine mathematical engraving)
-  const buildRosePath = (baseR, amp, petals, phaseRad, steps = 240) => {
-    const pts = [];
-    for (let i = 0; i <= steps; i++) {
-      const t = (i / steps) * Math.PI * 2;
-      const r = baseR + amp * Math.cos(petals * t + phaseRad);
-      const x = cx + r * Math.cos(t);
-      const y = cy + r * Math.sin(t);
-      pts.push(`${i === 0 ? 'M' : 'L'} ${fmt(x)} ${fmt(y)}`);
+  // Procedural sharp-pointed Gothic/astrolabe lancet petals (crisp cusp vertices instead of rounded sine lobes)
+  const buildPointedRete = (petals, rValley, rTip, rControl, angleOffsetDeg = 0) => {
+    const step = 360 / petals;
+    const half = step / 2;
+    const segments = [];
+    for (let i = 0; i < petals; i++) {
+      const center = i * step + angleOffsetDeg;
+      const vLeft = polar(cx, cy, rValley, center - half);
+      const tip = polar(cx, cy, rTip, center);
+      const vRight = polar(cx, cy, rValley, center + half);
+      // Control points pinched slightly inward near the tip to create a razor-sharp ogee/lancet point
+      const cpLeft = polar(cx, cy, rControl, center - half * 0.42);
+      const cpRight = polar(cx, cy, rControl, center + half * 0.42);
+      if (i === 0) {
+        segments.push(`M ${fmt(vLeft.x)} ${fmt(vLeft.y)}`);
+      }
+      segments.push(`Q ${fmt(cpLeft.x)} ${fmt(cpLeft.y)} ${fmt(tip.x)} ${fmt(tip.y)}`);
+      segments.push(`Q ${fmt(cpRight.x)} ${fmt(cpRight.y)} ${fmt(vRight.x)} ${fmt(vRight.y)}`);
     }
-    return `${pts.join(' ')} Z`;
+    return `${segments.join(' ')} Z`;
   };
 
-  g.appendChild(svgEl('path', { d: buildRosePath(178, 56, 12, 0), class: 'rete-filigree' }));
-  g.appendChild(svgEl('path', { d: buildRosePath(158, 42, 6, Math.PI / 6), class: 'rete-filigree-soft' }));
-  g.appendChild(svgEl('path', { d: buildRosePath(142, 24, 8, Math.PI / 8), class: 'rete-filigree-soft' }));
+  // Primary 12-point sharp lancet crown
+  g.appendChild(svgEl('path', { d: buildPointedRete(12, 118, 238, 174, 0), class: 'rete-filigree' }));
+  // Secondary interleaved 12-point sharp inner crown (offset by 15 deg)
+  g.appendChild(svgEl('path', { d: buildPointedRete(12, 102, 198, 146, 15), class: 'rete-filigree-soft' }));
+  // Crisp inner 8-point star filigree
+  g.appendChild(svgEl('path', { d: buildPointedRete(8, 86, 166, 122, 22.5), class: 'rete-filigree-soft' }));
+
+  // Tiny diamond finials seated at each of the 12 primary pointed tips
+  for (let i = 0; i < 12; i++) {
+    const tp = polar(cx, cy, 241, i * 30);
+    g.appendChild(svgEl('path', { d: diamondPath(tp.x, tp.y, 2.2, 2.2), class: 'ring-diamond-soft' }));
+  }
 
   // 12 radial spokes from inner collar to rete perimeter
   for (let i = 0; i < 12; i++) {
@@ -602,23 +620,21 @@ function buildClockHands(cx, cy) {
     }),
   );
   minuteHand.appendChild(
-    svgEl('circle', {
-      cx,
-      cy: cy + 72,
-      r: 7,
-      fill: 'none',
+    svgEl('path', {
+      d: diamondPath(cx, cy + 74, 5.2, 10.5),
+      fill: 'var(--color-bg-deep)',
       stroke: 'var(--color-ink-sky)',
       'stroke-width': '1.2',
     }),
   );
 
-  // Second Hand: Ultra-fine sweep pointer with delicate open-diamond tail
+  // Second Hand: Ultra-fine sweep pointer with sharp diamond finial tail
   const secondHand = svgEl('g', { id: 'hand-second', class: 'clock-hand clock-hand-second' });
   secondHand.style.transformOrigin = `${cx}px ${cy}px`;
   secondHand.appendChild(
     svgEl('line', {
       x1: cx,
-      y1: cy + 84,
+      y1: cy + 88,
       x2: cx,
       y2: cy - 322,
       class: 'hand-second-shaft',
@@ -631,10 +647,8 @@ function buildClockHands(cx, cy) {
     }),
   );
   secondHand.appendChild(
-    svgEl('circle', {
-      cx,
-      cy: cy + 84,
-      r: 3.2,
+    svgEl('path', {
+      d: diamondPath(cx, cy + 84, 3.2, 6.8),
       class: 'hand-second-tip',
     }),
   );
