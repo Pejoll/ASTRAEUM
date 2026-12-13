@@ -105,7 +105,7 @@ export function createDashboardController() {
     setIfChanged(
       'moonDetailText',
       dom.moonDetailText,
-      `AGE ${lunar.ageDays.toFixed(1)}D · ${lunar.illuminationPercent.toFixed(1)}% ILLUM · ${ephemeris.nextLunarEvent} IN ${ephemeris.daysToNextEvent.toFixed(1)}D`,
+      `AGE ${lunar.ageDays.toFixed(1)}D · ${lunar.illuminationPercent.toFixed(1)}% ILLUM · ${ephemeris.nextLunarEvent} IN ${ephemeris.daysToNextEvent.toFixed(1)}D (APPROX.)`,
     );
   }
 
