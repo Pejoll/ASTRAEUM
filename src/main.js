@@ -16,7 +16,9 @@ import { createStarfield } from './celestial/starfield.js';
 import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
+import { createParallaxController } from './effects/parallax.js';
 import { createDashboardController } from './interface/dashboard.js';
+import { createInteractionController } from './interface/interactions.js';
 
 function createCosmosStage(canvas, settingsStore) {
   const initial = settingsStore.get();
@@ -94,14 +96,18 @@ function createCosmosStage(canvas, settingsStore) {
     resize();
   }
 
-  function update(dt, state) {
+  function update(dt, state, parallax = { x: 0, y: 0 }) {
     const speed = state.animationSpeed;
     if (speed > 0) {
       simTime += dt * speed;
-      camera.position.x = Math.sin(simTime * 0.08) * 0.14;
-      camera.position.y = Math.cos(simTime * 0.065) * 0.09;
-      camera.lookAt(0, 0, -2);
     }
+
+    // Layered 3D camera movement: subtle ambient float + damped mouse parallax
+    const ambientX = speed > 0 ? Math.sin(simTime * 0.08) * 0.14 : 0;
+    const ambientY = speed > 0 ? Math.cos(simTime * 0.065) * 0.09 : 0;
+    camera.position.x = ambientX + parallax.x * 0.65;
+    camera.position.y = ambientY - parallax.y * 0.42;
+    camera.lookAt(0, 0, -2.5);
 
     starfield.update(dt, speed);
     nebula.update(dt, speed);
@@ -145,6 +151,8 @@ function bootstrap() {
   const settings = createSettingsStore();
   const canvas = document.getElementById('cosmos-canvas');
   const svg = document.getElementById('astrolabe-svg');
+  const celestialStage = document.getElementById('celestial-stage');
+  const atmosphereLayer = document.querySelector('.layer-atmosphere');
 
   if (!canvas || !svg) {
     throw new Error('ASTRAEUM root layers missing from DOM.');
@@ -159,32 +167,37 @@ function bootstrap() {
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage, glow controller & editorial dashboard
+  // Build WebGL 3D atmospheric stage, glow, parallax, dashboard & interactions
   const cosmos = createCosmosStage(canvas, settings);
   const ambientGlow = createAmbientGlowController({
     svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
+  const parallax = createParallaxController({ celestialStage, atmosphereLayer });
   const dashboard = createDashboardController();
+  const interactions = createInteractionController({
+    svg,
+    astrolabe,
+    ringRegistry,
+    moon,
+    compass,
+    constellations,
+    dashboard,
+  });
   const loop = createAnimationLoop({ fpsLimit: settings.get().fpsLimit });
 
   function syncAstronomicalState() {
     const clock = getClockSnapshot(new Date(), settings.get().clockFormat24h);
 
-    // Real-time horological hands aligned to local OS time
     ringRegistry.setAngle('hand-hour', clock.hour12AngleDeg);
     ringRegistry.setAngle('hand-minute', clock.minuteAngleDeg);
     ringRegistry.setAngle('hand-second', clock.secondAngleDeg);
 
-    // Offline calculated lunar phase & analytical astronomical ephemeris
     const lunar = moon.update(clock.julianDate);
     const ephemeris = computeAstronomicalSnapshot(clock.julianDate, lunar);
 
-    // Align right-hand celestial compass to real Greenwich Mean Sidereal Angle (GMST)
     compass.setSidereal(ephemeris.gmstDeg, ephemeris.gmstString);
-
-    // Update editorial dashboard & ephemeris telemetry (diffed DOM updates)
     dashboard.update({ clock, lunar, ephemeris });
   }
 
@@ -193,9 +206,15 @@ function bootstrap() {
   loop.subscribe((dt, elapsed) => {
     const state = settings.get();
     syncAstronomicalState();
+
+    const pOffset = parallax.update(dt, {
+      enabled: state.mouseParallaxEnabled,
+      strength: state.parallaxStrength,
+    });
+
     ringRegistry.update(dt, elapsed, state.animationSpeed);
-    ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
-    cosmos.update(dt, state);
+    ambientGlow.update(dt, state.animationSpeed, state.ambientGlow, pOffset);
+    cosmos.update(dt, state, pOffset);
   });
 
   settings.subscribe((state, changed) => {
@@ -244,6 +263,8 @@ function bootstrap() {
       compass,
       cosmos,
       dashboard,
+      parallax,
+      interactions,
       setTheme: (colorTheme) => settings.update({ colorTheme }),
       setMode: (mode) => dashboard.setMode(mode),
     };

@@ -248,3 +248,103 @@
   letter-spacing: 0.24em;
   fill: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
 }
+
+/* --- Milestone 5: GPU-Friendly Interactive Hover & Active Illumination --- */
+.is-interactive {
+  pointer-events: auto;
+  cursor: pointer;
+}
+
+.astrolabe-ring line,
+.astrolabe-ring circle,
+.astrolabe-ring path,
+.astrolabe-ring text,
+.central-core circle,
+.central-core path,
+.secondary-instrument circle,
+.secondary-instrument line {
+  transition: stroke 0.28s ease, fill 0.28s ease, stroke-opacity 0.28s ease, opacity 0.28s ease;
+}
+
+/* Soft ring highlight when pointer hovers its radial band */
+.astrolabe-ring.is-hovered .ring-hairline,
+.astrolabe-ring.is-hovered .ring-hairline-faint {
+  stroke: color-mix(in srgb, var(--color-mist-light) 74%, transparent);
+}
+
+.astrolabe-ring.is-hovered .ring-stroke-luminous,
+.astrolabe-ring.is-hovered .dial-sector-cell {
+  stroke: var(--color-mist-light);
+}
+
+.astrolabe-ring.is-hovered .tick-major,
+.astrolabe-ring.is-hovered .tick-medium,
+.astrolabe-ring.is-hovered .celestial-glyph {
+  stroke: var(--color-mist-light);
+}
+
+.astrolabe-ring.is-hovered .rete-filigree {
+  stroke: color-mix(in srgb, var(--color-mist-light) 64%, transparent);
+}
+
+.astrolabe-ring.is-hovered .rete-filigree-soft {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 38%, transparent);
+}
+
+.astrolabe-ring.is-hovered .ring-inscription,
+.astrolabe-ring.is-hovered .dial-hour-numeral,
+.astrolabe-ring.is-hovered .rete-micro-label {
+  fill: var(--color-mist-light);
+}
+
+/* Central Observatory Core hover & click ripple */
+.central-core.is-interactive:hover circle.ring-stroke-luminous {
+  stroke: var(--color-mist-light);
+}
+
+.central-core.is-interactive:hover .core-aura {
+  opacity: calc(1.25 * var(--glow-intensity));
+}
+
+@keyframes coreClickRipple {
+  0% {
+    stroke-width: 1.35;
+    opacity: 1;
+  }
+  40% {
+    stroke-width: 2.6;
+    opacity: 1;
+  }
+  100% {
+    stroke-width: 1.35;
+    opacity: 1;
+  }
+}
+
+.central-core.is-pulsing circle.ring-stroke-luminous {
+  animation: coreClickRipple 0.42s ease-out;
+}
+
+/* Moon & Sidereal Compass hover & active rim highlights */
+.secondary-instrument.is-interactive:hover .ring-hairline,
+.secondary-instrument.is-active .ring-hairline {
+  stroke: var(--color-mist-light);
+}
+
+.secondary-instrument.is-interactive:hover .ring-hairline-faint,
+.secondary-instrument.is-active .ring-hairline-faint {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 58%, transparent);
+}
+
+/* Constellation hover illumination */
+.constellation-group.is-interactive:hover .constellation-edge {
+  stroke: color-mix(in srgb, var(--color-ink-sky) 56%, transparent);
+}
+
+.constellation-group.is-interactive:hover .constellation-label {
+  fill: var(--color-ink-sky);
+}
+
+.constellation-group.is-interactive:hover .constellation-coords {
+  opacity: 0.78;
+}

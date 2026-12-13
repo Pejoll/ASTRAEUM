@@ -1,7 +1,7 @@
 # ASTRAEUM — Project Status
 
 **Last Updated**: 2026-12-13  
-**Current Phase**: Milestone 4 Complete — Ready for Milestone 5 (Interactivity & 3D Parallax)
+**Current Phase**: Milestone 5 Complete — Ready for Milestone 6 (Wallpaper Engine Integration)
 
 ---
 
@@ -19,44 +19,52 @@
 
 ### Milestone 3 — Centralized Animation & Atmosphere ✅
 - Upgraded `src/celestial/starfield.js` to GPU per-star independent twinkling via custom GLSL `ShaderMaterial`.
-- Built `src/effects/nebula.js` (procedural 3D drifting nebula clouds), `src/effects/particles.js` (3D floating luminous dust motes + unified upper-right → lower-left shooting stars), and `src/effects/glow.js` (aura breathing, star-flare shimmer, isolated 3D medallion tilt).
+- Built `src/effects/nebula.js`, `src/effects/particles.js` (3D floating luminous dust + unified upper-right → lower-left shooting stars), and `src/effects/glow.js` (aura breathing, star-flare shimmer, isolated 3D medallion tilt).
 - Activated independent counter-rotating orbital rings while keeping the Roman `hour-dial` anchored at `0°`; authored `docs/ANIMATION_GUIDE.md`.
 - Committed as `4405e17` and refined in `e547827`.
 
 ### Milestone 4 — Astronomical Systems ✅
-- Built `src/celestial/ephemeris.js` — offline analytical astronomical calculations derived purely from OS Julian Date (zero network/GPS assumptions):
-  - Greenwich Mean Sidereal Time (IAU 1982 GMST formula).
-  - Solar ecliptic longitude (`λ☉`), right ascension, declination (`δ☉`), and active ecliptic sector (USNO low-precision solar ephemeris).
-  - Lunar cycle next-milestone countdown (`FULL MOON` / `NEW MOON`).
-- Enriched `src/celestial/constellations.js` with `Ursa Minor` (Polaris) plus authentic J2000 RA/Dec coordinate sublabels and hit areas for all 4 northern constellations (`Cassiopeia`, `Ursa Minor`, `Lyra`, `Cygnus`).
-- Updated right-hand `src/celestial/compass.js` to display live location-free **SIDEREAL** angle (`GMST`).
-- Built `src/interface/dashboard.js` and `src/styles/interface.css` — diffed DOM telemetry updates, smooth crossfade transitions across all 3 display modes (`OBSERVATORY`, `QUIET`, `CELESTIAL`), and an instrument-integrated `ANALYTICAL APPROXIMATION · OFFLINE` ephemeris panel.
+- Built `src/celestial/ephemeris.js` (offline GMST, USNO solar ecliptic longitude/declination/sector, lunar milestone countdowns).
+- Enriched `src/celestial/constellations.js` (`Cassiopeia`, `Ursa Minor`, `Lyra`, `Cygnus` with J2000 coordinates) and aligned `src/celestial/compass.js` to live GMST sidereal angle.
+- Built `src/interface/dashboard.js` and `src/styles/interface.css` with smooth `OBSERVATORY` / `QUIET` / `CELESTIAL` transitions.
+- Committed as `f750f43`, responsive overlap fix `63cb7d3`, revert `997b871`.
+
+### Milestone 5 — Interactivity & 3D Parallax ✅
+- Built `src/effects/parallax.js` — frame-rate-independent exponentially damped 3D mouse parallax simultaneously driving:
+  - Three.js 3D camera shift (`camera.position` + `lookAt`) across starfield, nebula, and dust Z-layers.
+  - SVG celestial stage 3D perspective tilt (`perspective(1800px) rotateY/rotateX translate3d`).
+  - Secondary Moon & Compass medallion responsive 3D tilt (`src/effects/glow.js`).
+  - Counter-shifting background atmospheric mist depth.
+- Built `src/interface/interactions.js` — Wallpaper Engine-compatible interactions (left-click & hover only; zero keyboard/wheel/right-click dependencies):
+  - Flicker-free radial ring hover illumination (`outer-halo`, `vernier`, `hour-dial`, `celestial-glyphs`, `inner-rete`) using zero-filter CSS stroke/fill transitions.
+  - Clickable central observatory core (`#layer-central-core`) cycling `observatory` → `minimal` → `telemetry` with subtle click ripple.
+  - Clickable Moon medallion (`#instrument-moon`) toggling extended lunar cycle details (`#moon-detail-strip`).
+  - Clickable Sidereal compass (`#instrument-compass`) toggling `CELESTIAL` ephemeris mode.
+  - Clickable constellations highlighting star lines and revealing J2000 coordinates.
+- Prepared `src/core/settings.js` with continuous intensity settings (`nebulaIntensity`, `dustIntensity`, `meteorIntensity`, `parallaxStrength`, `crystallineFracture`) for Milestone 6's Wallpaper Engine sliders.
 
 ---
 
-## Testing Results (Milestone 4)
+## Testing Results (Milestone 5)
 
+- **Production build (`npm run build`)**: Passed in `1.58s`.
 - **Browser QA (`http://localhost:5173/` at `2560×1440`)**:
-  - **Console / Page / Network errors**: `0` (`50/50` HTTP `200`).
-  - **Live offline astronomical values verified (2026-12-13 18:52 UTC+8)**:
-    - Solar Sector: `SAGITTARIUS SECTOR · λ 261.4°`
-    - Solar Declination / RA: `RA 17h 22m · DEC −23.2°`
-    - Sidereal Time / Compass: `GMST 16h 21m · 245.3°`
-    - Julian Date: `JD 2461387.95`
-    - Lunar Phase & Countdown: `WAXING CRESCENT · 17% LIT`, `FULL MOON IN 10.8D`
-  - **Display modes verified**: Smooth transitions tested across `OBSERVATORY` (`observatory`), `QUIET` (`minimal`), and `CELESTIAL` (`telemetry`).
-  - **Layout refinement**: Repositioned `Lyra` and `Cygnus` after initial `CELESTIAL` capture to guarantee clean spacing (`69.2px` horizontal / `24.5px` vertical gap between Lyra and the ephemeris panel, `51.5px` above Cygnus).
+  - **Console / Page / Network errors**: `0` (`34/34` HTTP `200`).
+  - **3D Parallax verified at `(2200, 260)`**: `#celestial-stage` active `perspective(1800px) translate3d(7.71px, -4.3px, 0px) rotateY(2.944deg) rotateX(1.72deg)` paired with `.layer-atmosphere` counter-shift `translate3d(-8.25px, 4.76px, 0px) scale(1.03)`.
+  - **Ring hover verified**: Moving `(1710, 645)` → `(1520, 645)` cleanly transferred `.is-hovered` from `#ring-hour-dial` to `#ring-inner-rete`.
+  - **Core mode cycle verified**: 3 left-clicks cycled `observatory` → `minimal` → `telemetry` → `observatory`.
+  - **Moon detail reveal verified**: `#moon-detail-strip` opened cleanly below Moon caption (`4.5px` below caption, `32.2px` clear of `Ursa Minor`).
+  - **Constellation click verified**: Cassiopeia toggled `.is-selected` and illuminated `SCHEDAR · RA 01h 00m · DEC +60°`.
 
 ---
 
 ## Remaining Milestones
 
-- [ ] **Milestone 5** — Interactivity (damped multi-layer 3D mouse parallax, ring hover illumination, clickable center mode switcher, clickable moon detail reveal, clickable constellations)
-- [ ] **Milestone 6** — Wallpaper Engine Integration (`public/project.json`, `window.wallpaperPropertyListener`, smooth intensity sliders for animation speed / glow / nebula / dust / meteor shower / parallax, quality, FPS, theme, dashboard, 12/24h clock, optional Crystalline Fracture toggle, pause/resume)
-- [ ] **Milestone 7** — Optimization, Multi-Resolution QA (`1080p`, `1440p`, `3440×1440`, `4K`), chunk splitting & Complete Documentation
+- [ ] **Milestone 6** — Wallpaper Engine Integration (`public/project.json`, `src/wallpaper/wallpaper-engine.js`, `window.wallpaperPropertyListener`, smooth intensity sliders for animation speed / glow / nebula / dust / meteor shower / 3D parallax, quality, FPS limit, colour theme, dashboard visibility, 12/24h clock, optional Crystalline Fracture toggle, pause/resume)
+- [ ] **Milestone 7** — Optimization, Multi-Resolution QA (`1080p`, `1440p`, `3440×1440`, `4K`), `30 FPS` / `60 FPS` verification, chunk splitting & Complete Documentation (`ARCHITECTURE.md`, `PERFORMANCE.md`, `WALLPAPER_ENGINE.md`, `README.md`)
 
 ---
 
 ## Known Issues
 
-- Minor Vite build notice: combined JS bundle is `>500 kB` because Three.js is bundled in the main chunk; will split `three` cleanly via `manualChunks` in Milestone 7.
+- Minor Vite build notice: combined JS bundle is `517 kB` because Three.js is in the main chunk; will split `three` cleanly via `manualChunks` in Milestone 7.

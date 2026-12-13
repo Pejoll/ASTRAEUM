@@ -4,11 +4,16 @@ export const DEFAULT_SETTINGS = Object.freeze({
   fpsLimit: 60,          // 30 | 60
   colorTheme: 'violet',  // 'violet' | 'sapphire' | 'obsidian' | 'gilded'
   nebulaEnabled: true,
+  nebulaIntensity: 1.0,  // 0.0 .. 2.0
+  dustIntensity: 1.0,    // 0.0 .. 2.0
   shootingStarsEnabled: true,
+  meteorIntensity: 1.0,  // 0.0 .. 5.0
   mouseParallaxEnabled: true,
+  parallaxStrength: 1.0, // 0.0 .. 2.0
   ambientGlow: 1.0,      // 0.0 .. 1.5
   dashboardVisible: true,
   clockFormat24h: true,
+  crystallineFracture: false,
 });
 
 const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded']);
@@ -47,11 +52,23 @@ export function createSettingsStore(initial = {}) {
     if (typeof patch.nebulaEnabled === 'boolean') {
       clean.nebulaEnabled = patch.nebulaEnabled;
     }
+    if (typeof patch.nebulaIntensity === 'number' && Number.isFinite(patch.nebulaIntensity)) {
+      clean.nebulaIntensity = Math.max(0, Math.min(2, patch.nebulaIntensity));
+    }
+    if (typeof patch.dustIntensity === 'number' && Number.isFinite(patch.dustIntensity)) {
+      clean.dustIntensity = Math.max(0, Math.min(2, patch.dustIntensity));
+    }
     if (typeof patch.shootingStarsEnabled === 'boolean') {
       clean.shootingStarsEnabled = patch.shootingStarsEnabled;
     }
+    if (typeof patch.meteorIntensity === 'number' && Number.isFinite(patch.meteorIntensity)) {
+      clean.meteorIntensity = Math.max(0, Math.min(5, patch.meteorIntensity));
+    }
     if (typeof patch.mouseParallaxEnabled === 'boolean') {
       clean.mouseParallaxEnabled = patch.mouseParallaxEnabled;
+    }
+    if (typeof patch.parallaxStrength === 'number' && Number.isFinite(patch.parallaxStrength)) {
+      clean.parallaxStrength = Math.max(0, Math.min(2, patch.parallaxStrength));
     }
     if (typeof patch.ambientGlow === 'number' && Number.isFinite(patch.ambientGlow)) {
       clean.ambientGlow = Math.max(0, Math.min(1.5, patch.ambientGlow));
@@ -61,6 +78,9 @@ export function createSettingsStore(initial = {}) {
     }
     if (typeof patch.clockFormat24h === 'boolean') {
       clean.clockFormat24h = patch.clockFormat24h;
+    }
+    if (typeof patch.crystallineFracture === 'boolean') {
+      clean.crystallineFracture = patch.crystallineFracture;
     }
 
     return clean;

@@ -109,6 +109,7 @@ body {
 .layer-atmosphere {
   z-index: 1;
   pointer-events: none;
+  will-change: transform;
   background:
     /* Primary luminous mist bank swelling cleanly behind the bottom-left editorial readout */
     radial-gradient(
@@ -154,6 +155,7 @@ body {
   align-items: center;
   justify-content: center;
   pointer-events: none;
+  will-change: transform;
 }
 
 .astrolabe-svg {
