@@ -10,8 +10,12 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     transform: `translate(${cx}, ${cy})`,
   });
 
+  // Inner 3D-tiltable compass disc centered at (0, 0)
+  const discGroup = svgEl('g', { class: 'medallion-disc-3d' });
+  discGroup.style.transformOrigin = '0px 0px';
+
   // Outer dashed azimuth halo
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -22,8 +26,8 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
   );
 
   // Main compass bezel rings
-  root.appendChild(svgEl('circle', { cx: 0, cy: 0, r: radius + 12, class: 'ring-hairline' }));
-  root.appendChild(
+  discGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: radius + 12, class: 'ring-hairline' }));
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -33,9 +37,9 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
       'stroke-width': '1',
     }),
   );
-  root.appendChild(svgEl('circle', { cx: 0, cy: 0, r: radius * 0.56, class: 'ring-hairline-faint' }));
+  discGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: radius * 0.56, class: 'ring-hairline-faint' }));
 
-  // Vertical calibration hairlines
+  // Vertical calibration hairlines (anchored outside 3D disc)
   root.appendChild(svgEl('line', { x1: 0, y1: -(radius + 64), x2: 0, y2: -(radius + 14), class: 'ring-hairline-faint' }));
   root.appendChild(svgEl('line', { x1: 0, y1: radius + 14, x2: 0, y2: radius + 46, class: 'ring-hairline-faint' }));
 
@@ -46,7 +50,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     const isInter = i % 3 === 0;
     const p1 = polar(0, 0, radius + 12, a);
     const p2 = polar(0, 0, radius + (isCardinal ? 22 : isInter ? 18 : 15), a);
-    root.appendChild(
+    discGroup.appendChild(
       svgEl('line', {
         x1: fmt(p1.x),
         y1: fmt(p1.y),
@@ -66,7 +70,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
   ];
   for (const [label, deg] of cardinals) {
     const p = polar(0, 0, radius + 35, deg);
-    root.appendChild(
+    discGroup.appendChild(
       svgEl(
         'text',
         {
@@ -123,7 +127,8 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     }),
   );
 
-  root.appendChild(roseGroup);
+  discGroup.appendChild(roseGroup);
+  root.appendChild(discGroup);
 
   // Small star flare on top calibration tick
   root.appendChild(
@@ -167,6 +172,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
 
   return {
     element: root,
+    discElement: discGroup,
     roseGroup,
     setAzimuth,
   };

@@ -76,8 +76,12 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     transform: `translate(${cx}, ${cy})`,
   });
 
+  // Inner 3D-tiltable medallion assembly centered at (0, 0) so captions stay crisp and anchored
+  const discGroup = svgEl('g', { class: 'medallion-disc-3d' });
+  discGroup.style.transformOrigin = '0px 0px';
+
   // Outer calibration rings
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -86,7 +90,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
       'stroke-dasharray': '2 7',
     }),
   );
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -94,7 +98,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
       class: 'ring-hairline',
     }),
   );
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -103,7 +107,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     }),
   );
 
-  // Vertical & horizontal hairline cross-anchors
+  // Vertical & horizontal hairline cross-anchors (fixed outside 3D disc)
   root.appendChild(svgEl('line', { x1: 0, y1: -(radius + 54), x2: 0, y2: -(radius + 14), class: 'ring-hairline-faint' }));
   root.appendChild(svgEl('line', { x1: 0, y1: radius + 14, x2: 0, y2: radius + 44, class: 'ring-hairline-faint' }));
 
@@ -113,7 +117,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     const isMajor = i % 6 === 0;
     const p1 = polar(0, 0, radius + 12, a);
     const p2 = polar(0, 0, radius + (isMajor ? 20 : 16), a);
-    root.appendChild(
+    discGroup.appendChild(
       svgEl('line', {
         x1: fmt(p1.x),
         y1: fmt(p1.y),
@@ -125,7 +129,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
   }
 
   // Dark lunar shadow cavity
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: 0,
       cy: 0,
@@ -137,7 +141,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
   );
 
   // Subtle internal crater-like concentric atmospheric arcs inside the dark side
-  root.appendChild(
+  discGroup.appendChild(
     svgEl('circle', {
       cx: -6,
       cy: 8,
@@ -159,7 +163,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     d: '',
   });
   litGroup.appendChild(litPath);
-  root.appendChild(litGroup);
+  discGroup.appendChild(litGroup);
 
   // Signature 8-point celestial star accent near the lunar terminator
   const starAccent = svgEl('path', {
@@ -168,7 +172,8 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     fill: 'url(#star-flare-grad)',
     opacity: '0.88',
   });
-  root.appendChild(starAccent);
+  discGroup.appendChild(starAccent);
+  root.appendChild(discGroup);
 
   // Tiny upper orbital diamond flare
   root.appendChild(
@@ -220,6 +225,7 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
 
   return {
     element: root,
+    discElement: discGroup,
     starAccent,
     update,
   };
