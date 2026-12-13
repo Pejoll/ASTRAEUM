@@ -83,12 +83,39 @@
   stroke-width: 0.8;
 }
 
-/* Suspended Broken-Glass Crystalline Fracture Shards */
+/* Suspended Broken-Glass Crystalline Fracture Shards + 3D Extruded Thickness */
+.crystal-shard-extrude-back {
+  fill: color-mix(in srgb, var(--color-bg-deep) 88%, transparent);
+  stroke: color-mix(in srgb, var(--color-accent-primary) 52%, transparent);
+  stroke-width: 1.05;
+  stroke-linejoin: bevel;
+}
+
+.crystal-shard-extrude-mid {
+  fill: color-mix(in srgb, var(--color-bg-indigo) 78%, transparent);
+  stroke: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
+  stroke-width: 0.9;
+  stroke-linejoin: bevel;
+}
+
 .crystal-shard-body {
   fill: url(#crystal-shard-grad);
   stroke: color-mix(in srgb, var(--color-mist-light) 82%, transparent);
   stroke-width: 1.2;
   stroke-linejoin: bevel;
+}
+
+/* Longitudinal fluted ribs on the 3D cylindrical watch-case barrel */
+.cylinder-rib-major {
+  stroke: color-mix(in srgb, var(--color-mist-light) 78%, transparent);
+  stroke-width: 1.25;
+  stroke-linecap: round;
+}
+
+.cylinder-rib-minor {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 55%, transparent);
+  stroke-width: 0.85;
+  stroke-linecap: round;
 }
 
 .crystal-shard-body-bright {

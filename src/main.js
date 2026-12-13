@@ -171,7 +171,11 @@ function bootstrap() {
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
-  const parallax = createParallaxController({ clockElement: astrolabe.clockBody });
+  const parallax = createParallaxController({
+    clockElement: astrolabe.clockBody,
+    cylinderLayers: astrolabe.cylinderLayers,
+    cylinderRibs: astrolabe.cylinderRibs,
+  });
   const dashboard = createDashboardController();
   const interactions = createInteractionController({
     svg,

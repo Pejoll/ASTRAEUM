@@ -78,6 +78,20 @@ function appendDefs(svg, cx, cy) {
   shardBright.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-indigo)', 'stop-opacity': '0.58' }));
   defs.appendChild(shardBright);
 
+  // Machined 3D cylindrical barrel casing shading (dark metallic indigo + lavender specular catch)
+  const barrelGrad = svgEl('linearGradient', {
+    id: 'cylinder-barrel-grad',
+    x1: '0%',
+    y1: '0%',
+    x2: '100%',
+    y2: '100%',
+  });
+  barrelGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'var(--color-accent-primary)', 'stop-opacity': '0.42' }));
+  barrelGrad.appendChild(svgEl('stop', { offset: '38%', 'stop-color': 'var(--color-bg-indigo)', 'stop-opacity': '0.96' }));
+  barrelGrad.appendChild(svgEl('stop', { offset: '78%', 'stop-color': 'var(--color-bg-deep)', 'stop-opacity': '0.98' }));
+  barrelGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#0C0915', 'stop-opacity': '0.98' }));
+  defs.appendChild(barrelGrad);
+
   // Central luminous observatory core
   const coreGrad = svgEl('radialGradient', {
     id: 'core-glow-grad',
@@ -800,35 +814,129 @@ export function buildAstrolabe(
   // 1. Background sweeping arcs (anchored to sky, unaffected by clock hover)
   stage.appendChild(buildSweepingArcs(cx, cy));
 
-  // Clock body wrapper: isolates mouse hover parallax strictly to the circular clock
+  // Clock body wrapper: isolates 3D cylindrical hover motion strictly to the circular clock
   const clockBody = svgEl('g', { id: 'astrolabe-clock-body', class: 'astrolabe-clock-body' });
   clockBody.style.transformOrigin = `${cx}px ${cy}px`;
 
-  // 2. Stationary outer luminescence, soft bezel rim blooms & dark cosmic dial cavity
+  // Helper: wraps an element in a translation depth plane so ring rotations never conflict with Z-extrusion
+  const cylinderLayers = [];
+  const cylinderRibs = [];
+  function mountDepthPlane(id, depth, child) {
+    const plane = svgEl('g', { id, class: 'cylinder-depth-plane' });
+    plane.appendChild(child);
+    clockBody.appendChild(plane);
+    cylinderLayers.push({ el: plane, depth });
+    return plane;
+  }
+
+  const BARREL_BACK_DEPTH = -44;
+
+  // 2A. Outer ambient halo + recessed outer inscription ring (anchored at rear of cylinder drum)
+  const outerHalo = buildOuterHaloRing(cx, cy);
+  const haloBackdrop = svgEl('g', { id: 'layer-halo-backdrop' });
+  haloBackdrop.appendChild(svgEl('circle', { cx, cy, r: 600, fill: 'url(#astrolabe-halo-grad)', class: 'instrument-aura' }));
+  haloBackdrop.appendChild(outerHalo);
+  mountDepthPlane('depth-outer-halo', BARREL_BACK_DEPTH, haloBackdrop);
+
+  // 2B. Seamless 3D Cylindrical Barrel Casing (16 tightly-stacked machined rings from back z=-44 to front z=-2)
+  const barrelSliceCount = 16;
+  for (let i = 0; i < barrelSliceCount; i++) {
+    const t = i / (barrelSliceCount - 1); // 0 = rear cylinder cap, 1 = just beneath front bezel
+    const depth = BARREL_BACK_DEPTH * (1 - t) - 1.5;
+    const isBackCap = i === 0;
+    const isBandGroove = i === 5 || i === 10;
+    const slice = svgEl('g', { class: 'cylinder-barrel-slice' });
+    slice.appendChild(
+      svgEl('circle', {
+        cx,
+        cy,
+        r: isBackCap ? 470.5 : 469,
+        fill: 'url(#cylinder-barrel-grad)',
+        stroke: isBackCap
+          ? 'rgba(225, 214, 248, 0.58)'
+          : isBandGroove
+            ? 'rgba(201, 184, 239, 0.28)'
+            : 'rgba(169, 149, 216, 0.09)',
+        'stroke-width': isBackCap ? '1.8' : isBandGroove ? '1.3' : '0.9',
+      }),
+    );
+    mountDepthPlane(`depth-barrel-${i}`, depth, slice);
+  }
+
+  // 2C. 60 Longitudinal Fluted Cylinder Wall Ribs connecting front bezel (z=0) straight back to rear rim (z=-44)
+  // Painted right beneath the opaque front bezel cavity so the occluded half hides automatically!
+  const ribsGroup = svgEl('g', { id: 'layer-cylinder-ribs', class: 'cylinder-ribs-layer' });
+  const ribCount = 60;
+  for (let i = 0; i < ribCount; i++) {
+    const deg = i * (360 / ribCount);
+    const p = polar(cx, cy, 469, deg);
+    const rad = ((deg - 90) * Math.PI) / 180;
+    const isMajorRib = i % 5 === 0;
+    const line = svgEl('line', {
+      x1: fmt(p.x),
+      y1: fmt(p.y),
+      x2: fmt(p.x),
+      y2: fmt(p.y),
+      class: isMajorRib ? 'cylinder-rib-major' : 'cylinder-rib-minor',
+    });
+    ribsGroup.appendChild(line);
+    cylinderRibs.push({
+      el: line,
+      bx: p.x,
+      by: p.y,
+      nx: Math.cos(rad),
+      ny: Math.sin(rad),
+      frontDepth: 0,
+      backDepth: BARREL_BACK_DEPTH,
+      baseOpacity: isMajorRib ? 0.65 : 0.34,
+    });
+  }
+  clockBody.appendChild(ribsGroup);
+
+  // 2D. Front cylinder bezel face, dark recessed dial cavity & rim blooms (z = 0 anchor plane)
   const baseBackdrop = svgEl('g', { id: 'layer-astrolabe-backdrop' });
-  baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 600, fill: 'url(#astrolabe-halo-grad)', class: 'instrument-aura' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, fill: 'url(#astrolabe-cavity-grad)' }));
-  // Lightweight layered vector rim bloom (no expensive SVG Gaussian blur rasterization)
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-wide' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-tight' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'rim-bloom-inner' }));
-  clockBody.appendChild(baseBackdrop);
 
-  // 3-7. Concentric independently controllable mechanical rings
-  const outerHalo = buildOuterHaloRing(cx, cy);
   const vernier = buildVernierRing(cx, cy);
+  const bezelGroup = svgEl('g', { id: 'layer-bezel-face' });
+  bezelGroup.appendChild(baseBackdrop);
+  bezelGroup.appendChild(vernier);
+  mountDepthPlane('depth-bezel', 0, bezelGroup);
+
+  // 2E. Deep recessed inner cylindrical watch chamber wall (z = -18 .. -2 inside r = 322)
+  for (let i = 0; i < 6; i++) {
+    const innerDepth = -18 + i * 3.2;
+    const innerWall = svgEl('circle', {
+      cx,
+      cy,
+      r: 322,
+      fill: 'none',
+      stroke: i === 0 ? 'rgba(10, 7, 18, 0.92)' : 'rgba(169, 149, 216, 0.16)',
+      'stroke-width': i === 0 ? '4.5' : '1.1',
+    });
+    mountDepthPlane(`depth-inner-wall-${i}`, innerDepth, innerWall);
+  }
+
+  // 3-7. Concentric mechanical rings mounted at physical heights inside & above the cylinder
+  const glyphRing = buildCelestialGlyphRing(cx, cy);
+  mountDepthPlane('depth-celestial-glyphs', -12, glyphRing);
+
+  const innerRete = buildInnerReteRing(cx, cy);
+  mountDepthPlane('depth-inner-rete', -4, innerRete);
+
   const hourDialBuilt = buildFacetedHourDial(cx, cy, crystallineFracture);
   const hourDial = hourDialBuilt.group;
-  const glyphRing = buildCelestialGlyphRing(cx, cy);
-  const innerRete = buildInnerReteRing(cx, cy);
+  mountDepthPlane('depth-hour-dial', 4, hourDial);
 
-  clockBody.appendChild(outerHalo);
-  clockBody.appendChild(vernier);
-  clockBody.appendChild(hourDial);
-  clockBody.appendChild(glyphRing);
-  clockBody.appendChild(innerRete);
+  // Register every broken-glass crystal shard's back-to-front depth & 3D thickness layers
+  for (const binding of hourDialBuilt.fracture.depthBindings) {
+    cylinderLayers.push(binding);
+  }
 
-  // Register every ring with distinct slow mechanical velocities for Milestone 3 animation
+  // Register every ring with distinct slow mechanical velocities
   ringRegistry.register({
     id: 'outer-halo',
     element: outerHalo,
@@ -871,17 +979,30 @@ export function buildAstrolabe(
     offsetDeg: 0,
   });
 
-  // 8. Real-time clock hands
+  // 8. Real-time clock hands elevated inside the crystal chamber
   const hands = buildClockHands(cx, cy);
-  clockBody.appendChild(hands.container);
+  mountDepthPlane('depth-clock-hands', 12, hands.container);
 
   ringRegistry.register({ id: 'hand-hour', element: hands.hourHand, radius: 208, mode: 'clock' });
   ringRegistry.register({ id: 'hand-minute', element: hands.minuteHand, radius: 304, mode: 'clock' });
   ringRegistry.register({ id: 'hand-second', element: hands.secondHand, radius: 322, mode: 'clock' });
 
-  // 9. Central luminous observatory emblem
+  // 9. Extruded 3D central observatory core mini-cylinder (6 stacked rings + front cap)
+  for (let i = 0; i < 6; i++) {
+    const coreSliceDepth = 6 + i * 2.5;
+    const coreBarrelSlice = svgEl('circle', {
+      cx,
+      cy,
+      r: 52,
+      fill: 'url(#cylinder-barrel-grad)',
+      stroke: i === 0 ? 'rgba(201, 184, 239, 0.42)' : 'rgba(169, 149, 216, 0.16)',
+      'stroke-width': '1.1',
+    });
+    mountDepthPlane(`depth-core-barrel-${i}`, coreSliceDepth, coreBarrelSlice);
+  }
+
   const core = buildCentralCore(cx, cy);
-  clockBody.appendChild(core);
+  mountDepthPlane('depth-central-core', 21, core);
 
   stage.appendChild(clockBody);
   svg.appendChild(stage);
@@ -889,6 +1010,8 @@ export function buildAstrolabe(
   return {
     stage,
     clockBody,
+    cylinderLayers,
+    cylinderRibs,
     core,
     hands,
     fracture: hourDialBuilt.fracture,
