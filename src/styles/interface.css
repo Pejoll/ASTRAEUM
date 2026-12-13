@@ -2,13 +2,13 @@
 
 .ephemeris-panel {
   position: absolute;
-  top: calc(var(--frame-inset) + clamp(82px, 10vh, 134px));
+  top: calc(var(--frame-inset) + clamp(52px, 8.2vh, 122px));
   right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: 8px;
-  padding-top: 12px;
+  gap: clamp(3px, 0.48vh, 7px);
+  padding-top: clamp(6px, 0.72vh, 11px);
   border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
   opacity: 0;
   transform: translateY(-6px);
@@ -19,10 +19,10 @@
 .ephem-row {
   display: flex;
   align-items: baseline;
-  gap: 12px;
+  gap: clamp(6px, 0.7vw, 10px);
   font-family: var(--font-mono);
-  font-size: clamp(9.5px, 0.82vh, 12px);
-  letter-spacing: 0.14em;
+  font-size: clamp(7.5px, 0.78vh, 11.5px);
+  letter-spacing: 0.12em;
 }
 
 .ephem-key {
@@ -34,10 +34,10 @@
 }
 
 .ephem-note {
-  margin-top: 4px;
+  margin-top: clamp(2px, 0.25vh, 4px);
   font-family: var(--font-sans);
-  font-size: clamp(8.5px, 0.72vh, 10.5px);
-  letter-spacing: 0.2em;
+  font-size: clamp(7px, 0.68vh, 10px);
+  letter-spacing: 0.18em;
   color: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
 }
 
