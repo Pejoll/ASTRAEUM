@@ -138,7 +138,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     }),
   );
 
-  // Caption below compass
+  // Caption below compass (location-free Greenwich Mean Sidereal Angle)
   const titleLabel = svgEl(
     'text',
     {
@@ -147,7 +147,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
       class: 'instrument-caption-serif',
       'text-anchor': 'middle',
     },
-    'AZIMUTH',
+    'SIDEREAL',
   );
   const valueLabel = svgEl(
     'text',
@@ -157,23 +157,29 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
       class: 'instrument-caption-mono',
       'text-anchor': 'middle',
     },
-    '000.0° · ECLIPTIC',
+    'GMST 00h 00m · 000.0°',
   );
 
   root.appendChild(titleLabel);
   root.appendChild(valueLabel);
   parentSvg.appendChild(root);
 
-  function setAzimuth(deg) {
-    const normalized = ((deg % 360) + 360) % 360;
+  let lastText = '';
+
+  function setSidereal(gmstDeg, gmstString) {
+    const normalized = ((gmstDeg % 360) + 360) % 360;
     roseGroup.style.transform = `rotate(${normalized.toFixed(2)}deg)`;
-    valueLabel.textContent = `${normalized.toFixed(1).padStart(5, '0')}° · ECLIPTIC`;
+    const nextText = `GMST ${gmstString} · ${normalized.toFixed(1).padStart(5, '0')}°`;
+    if (nextText !== lastText) {
+      valueLabel.textContent = nextText;
+      lastText = nextText;
+    }
   }
 
   return {
     element: root,
     discElement: discGroup,
     roseGroup,
-    setAzimuth,
+    setSidereal,
   };
 }

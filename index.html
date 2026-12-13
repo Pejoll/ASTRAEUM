@@ -41,9 +41,33 @@
         </header>
 
         <aside class="observatory-status" aria-label="Observatory epoch">
-          <span class="status-primary" id="status-sector">ZENITH SECTOR IV</span>
-          <span class="status-secondary" id="status-epoch">SIDEREAL LOCK · ONLINE</span>
+          <span class="status-primary" id="status-sector">SAGITTARIUS SECTOR · λ 0.0°</span>
+          <span class="status-secondary" id="status-epoch">GMST 00h 00m · δ☉ 0.0°</span>
         </aside>
+
+        <aside class="ephemeris-panel" aria-label="Celestial ephemeris telemetry">
+          <div class="ephem-row">
+            <span class="ephem-key">EPOCH</span>
+            <span class="ephem-val" id="ephem-jd">JD 2451545.00</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">GMST</span>
+            <span class="ephem-val" id="ephem-gmst">00h 00m 00s</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">SOLAR</span>
+            <span class="ephem-val" id="ephem-solar">RA 00h 00m · DEC 0.0°</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">LUNAR</span>
+            <span class="ephem-val" id="ephem-lunar">FULL MOON IN 0.0D</span>
+          </div>
+          <span class="ephem-note">ANALYTICAL APPROXIMATION · OFFLINE</span>
+        </aside>
+
+        <div id="moon-detail-strip" class="moon-detail-strip" aria-live="polite">
+          <span id="moon-detail-text"></span>
+        </div>
 
         <div class="vertical-meridian-tag" aria-hidden="true">
           <span id="meridian-label">MERIDIAN · UTC+00:00</span>

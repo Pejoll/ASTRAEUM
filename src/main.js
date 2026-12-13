@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import './styles/main.css';
 import './styles/astrolabe.css';
+import './styles/interface.css';
 import { createSettingsStore } from './core/settings.js';
 import { getClockSnapshot } from './core/clock.js';
 import { createAnimationLoop } from './core/animation.js';
@@ -10,10 +11,12 @@ import { buildAstrolabe, ASTROLABE_CENTER } from './celestial/astrolabe.js';
 import { createMoonInstrument } from './celestial/moon-phase.js';
 import { createCompassInstrument } from './celestial/compass.js';
 import { createConstellationLayer } from './celestial/constellations.js';
+import { computeAstronomicalSnapshot } from './celestial/ephemeris.js';
 import { createStarfield } from './celestial/starfield.js';
 import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
+import { createDashboardController } from './interface/dashboard.js';
 
 function createCosmosStage(canvas, settingsStore) {
   const initial = settingsStore.get();
@@ -95,7 +98,6 @@ function createCosmosStage(canvas, settingsStore) {
     const speed = state.animationSpeed;
     if (speed > 0) {
       simTime += dt * speed;
-      // Subtle organic 3D camera float for gentle cosmic parallax depth
       camera.position.x = Math.sin(simTime * 0.08) * 0.14;
       camera.position.y = Math.cos(simTime * 0.065) * 0.09;
       camera.lookAt(0, 0, -2);
@@ -150,73 +152,47 @@ function bootstrap() {
 
   svg.replaceChildren();
 
-  // Build layered SVG celestial composition
+  // Build layered SVG celestial instruments
   const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
   const constellations = createConstellationLayer(svg);
   const astrolabe = buildAstrolabe(svg, ringRegistry);
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage & ambient glow controller
+  // Build WebGL 3D atmospheric stage, glow controller & editorial dashboard
   const cosmos = createCosmosStage(canvas, settings);
   const ambientGlow = createAmbientGlowController({
     svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
+  const dashboard = createDashboardController();
   const loop = createAnimationLoop({ fpsLimit: settings.get().fpsLimit });
 
-  // Cache DOM refs for zero-redundancy updates
-  const dom = {
-    time: document.getElementById('readout-time'),
-    seconds: document.getElementById('readout-seconds'),
-    meridiem: document.getElementById('readout-meridiem'),
-    day: document.getElementById('readout-day'),
-    date: document.getElementById('readout-date'),
-    utc: document.getElementById('readout-utc'),
-    lunar: document.getElementById('readout-lunar'),
-    meridian: document.getElementById('meridian-label'),
-  };
-  const prev = {};
-
-  function setIfChanged(key, el, value) {
-    if (el && prev[key] !== value) {
-      el.textContent = value;
-      prev[key] = value;
-    }
-  }
-
-  function syncClockAndInstruments() {
-    const snap = getClockSnapshot(new Date(), settings.get().clockFormat24h);
-
-    setIfChanged('time', dom.time, snap.timeString);
-    setIfChanged('seconds', dom.seconds, snap.secondsString);
-    setIfChanged('meridiem', dom.meridiem, snap.meridiem);
-    setIfChanged('day', dom.day, snap.dayName);
-    setIfChanged('date', dom.date, snap.dateString);
-    setIfChanged('utc', dom.utc, snap.utcOffset);
-    setIfChanged('meridian', dom.meridian, `MERIDIAN · ${snap.utcOffset}`);
+  function syncAstronomicalState() {
+    const clock = getClockSnapshot(new Date(), settings.get().clockFormat24h);
 
     // Real-time horological hands aligned to local OS time
-    ringRegistry.setAngle('hand-hour', snap.hour12AngleDeg);
-    ringRegistry.setAngle('hand-minute', snap.minuteAngleDeg);
-    ringRegistry.setAngle('hand-second', snap.secondAngleDeg);
+    ringRegistry.setAngle('hand-hour', clock.hour12AngleDeg);
+    ringRegistry.setAngle('hand-minute', clock.minuteAngleDeg);
+    ringRegistry.setAngle('hand-second', clock.secondAngleDeg);
 
-    // Offline calculated lunar phase
-    const lunarData = moon.update(snap.julianDate);
-    setIfChanged('lunar', dom.lunar, `${lunarData.phaseName} · ${lunarData.illuminationPercent.toFixed(0)}% LIT`);
+    // Offline calculated lunar phase & analytical astronomical ephemeris
+    const lunar = moon.update(clock.julianDate);
+    const ephemeris = computeAstronomicalSnapshot(clock.julianDate, lunar);
 
-    // Diurnal solar hour angle on celestial compass
-    compass.setAzimuth(snap.hour24AngleDeg);
+    // Align right-hand celestial compass to real Greenwich Mean Sidereal Angle (GMST)
+    compass.setSidereal(ephemeris.gmstDeg, ephemeris.gmstString);
+
+    // Update editorial dashboard & ephemeris telemetry (diffed DOM updates)
+    dashboard.update({ clock, lunar, ephemeris });
   }
 
-  // Initial synchronized render
-  syncClockAndInstruments();
+  syncAstronomicalState();
 
-  // Centralized delta-time animation tick driving all mechanical & atmospheric subsystems
   loop.subscribe((dt, elapsed) => {
     const state = settings.get();
-    syncClockAndInstruments();
+    syncAstronomicalState();
     ringRegistry.update(dt, elapsed, state.animationSpeed);
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
     cosmos.update(dt, state);
@@ -242,7 +218,7 @@ function bootstrap() {
       cosmos.setShootingStarsEnabled(state.shootingStarsEnabled);
     }
     if (changed.includes('clockFormat24h')) {
-      syncClockAndInstruments();
+      syncAstronomicalState();
     }
   });
 
@@ -267,7 +243,9 @@ function bootstrap() {
       moon,
       compass,
       cosmos,
+      dashboard,
       setTheme: (colorTheme) => settings.update({ colorTheme }),
+      setMode: (mode) => dashboard.setMode(mode),
     };
   }
 }

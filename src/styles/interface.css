@@ -1,0 +1,177 @@
+/* Instrument-Integrated Ephemeris Telemetry & Smooth Display Mode Transitions */
+
+.ephemeris-panel {
+  position: absolute;
+  top: calc(var(--frame-inset) + clamp(82px, 10vh, 134px));
+  right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 8px;
+  padding-top: 12px;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  opacity: 0;
+  transform: translateY(-6px);
+  pointer-events: none;
+  transition: opacity 0.55s ease, transform 0.55s ease;
+}
+
+.ephem-row {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  font-family: var(--font-mono);
+  font-size: clamp(9.5px, 0.82vh, 12px);
+  letter-spacing: 0.14em;
+}
+
+.ephem-key {
+  color: color-mix(in srgb, var(--color-accent-pale) 55%, transparent);
+}
+
+.ephem-val {
+  color: color-mix(in srgb, var(--color-ink-sky) 88%, transparent);
+}
+
+.ephem-note {
+  margin-top: 4px;
+  font-family: var(--font-sans);
+  font-size: clamp(8.5px, 0.72vh, 10.5px);
+  letter-spacing: 0.2em;
+  color: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
+}
+
+/* Optional lunar detail strip (anchored cleanly beneath Moon medallion area) */
+.moon-detail-strip {
+  position: absolute;
+  top: calc(var(--frame-inset) + clamp(295px, 35vh, 490px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.78vh, 11.5px);
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--color-ink-sky) 80%, transparent);
+  opacity: 0;
+  transform: translateY(-4px);
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+}
+
+.moon-detail-strip.is-open {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+/* Constellation coordinate sublabels & interactive highlight styling */
+.constellation-group {
+  transition: opacity 0.55s ease;
+}
+
+.constellation-edge {
+  transition: stroke 0.45s ease, stroke-opacity 0.45s ease;
+}
+
+.constellation-label {
+  transition: fill 0.45s ease, opacity 0.45s ease;
+}
+
+.constellation-coords {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 72%, transparent);
+  opacity: 0;
+  transition: opacity 0.45s ease;
+}
+
+.constellation-group.is-selected .constellation-edge {
+  stroke: color-mix(in srgb, var(--color-ink-sky) 65%, transparent);
+}
+
+.constellation-group.is-selected .constellation-label {
+  fill: var(--color-ink-sky);
+}
+
+.constellation-group.is-selected .constellation-coords {
+  opacity: 0.92;
+}
+
+/* --- Display Mode: QUIET (minimal) --- */
+[data-mode='minimal'] .observatory-status,
+[data-mode='minimal'] .vertical-meridian-tag,
+[data-mode='minimal'] .readout-eyebrow,
+[data-mode='minimal'] .readout-footer,
+[data-mode='minimal'] .readout-rule {
+  opacity: 0;
+  pointer-events: none;
+}
+
+[data-mode='minimal'] .observatory-header {
+  opacity: 0.36;
+}
+
+[data-mode='minimal'] .primary-readout {
+  opacity: 0.78;
+}
+
+[data-mode='minimal'] .constellation-layer {
+  opacity: 0.22;
+  transition: opacity 0.6s ease;
+}
+
+[data-mode='minimal'] .secondary-instrument {
+  opacity: 0.52;
+  transition: opacity 0.6s ease;
+}
+
+/* --- Display Mode: CELESTIAL (telemetry) --- */
+[data-mode='telemetry'] .ephemeris-panel {
+  opacity: 1;
+  transform: translateY(0);
+}
+
+[data-mode='telemetry'] .constellation-layer {
+  opacity: 1;
+  transition: opacity 0.6s ease;
+}
+
+[data-mode='telemetry'] .constellation-edge {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
+}
+
+[data-mode='telemetry'] .constellation-label {
+  fill: color-mix(in srgb, var(--color-ink-sky) 88%, transparent);
+}
+
+[data-mode='telemetry'] .constellation-coords {
+  opacity: 0.72;
+}
+
+/* Smooth defaults for observatory mode */
+.constellation-layer,
+.secondary-instrument,
+.readout-eyebrow,
+.readout-footer,
+.readout-rule {
+  transition: opacity 0.55s ease;
+}
+
+/* Clickable editorial mode strip */
+.observatory-modes {
+  pointer-events: auto;
+}
+
+.mode-item {
+  cursor: pointer;
+}
+
+.mode-item:hover {
+  opacity: 0.92;
+}
+
+.dashboard-hidden .ephemeris-panel,
+.dashboard-hidden .moon-detail-strip {
+  opacity: 0 !important;
+}
