@@ -1,9 +1,10 @@
 /**
- * Multi-layer damped 3D mouse parallax controller.
- * Smoothly interpolates pointer coordinates in [-1, 1] using frame-rate-independent
- * exponential damping and distributes layered depth motion across WebGL, SVG, and mist.
+ * Clock-only damped hover parallax controller.
+ * Smoothly moves and tilts ONLY the central astrolabe clock (`#astrolabe-clock-body`)
+ * while leaving the entire cosmic background, mist, sweeping arcs, constellations,
+ * Moon medallion, and Sidereal compass completely unaffected.
  */
-export function createParallaxController({ celestialStage, atmosphereLayer }) {
+export function createParallaxController({ clockElement }) {
   let targetX = 0;
   let targetY = 0;
   let currentX = 0;
@@ -35,24 +36,15 @@ export function createParallaxController({ celestialStage, atmosphereLayer }) {
     currentX += (goalX - currentX) * smoothing;
     currentY += (goalY - currentY) * smoothing;
 
-    // Snap tiny residuals to 0 so idle state settles cleanly
     if (Math.abs(currentX) < 0.0004 && Math.abs(goalX) < 0.0004) currentX = 0;
     if (Math.abs(currentY) < 0.0004 && Math.abs(goalY) < 0.0004) currentY = 0;
 
-    // 1. Midground SVG Celestial Stage: subtle 3D perspective tilt + planar shift
-    if (celestialStage) {
+    if (clockElement) {
       const rotY = currentX * 4.2;
       const rotX = -currentY * 2.8;
       const shiftX = currentX * 11;
       const shiftY = currentY * 7;
-      celestialStage.style.transform = `perspective(1800px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
-    }
-
-    // 2. Background atmospheric mist depth counter-shift (scaled slightly to prevent edge exposure)
-    if (atmosphereLayer) {
-      const mistX = -currentX * 12;
-      const mistY = -currentY * 8;
-      atmosphereLayer.style.transform = `translate3d(${mistX.toFixed(2)}px, ${mistY.toFixed(2)}px, 0) scale(1.03)`;
+      clockElement.style.transform = `perspective(1800px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
     }
 
     return { x: currentX, y: currentY };
