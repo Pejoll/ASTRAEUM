@@ -8,6 +8,7 @@ import {
   eightPointStarPath,
   diamondPath,
 } from './svg-utils.js';
+import { createCrystalFractureLayer, FRACTURED_SECTOR_INDICES } from './crystal-fracture.js';
 
 export const ASTROLABE_CENTER = Object.freeze({ cx: 1340, cy: 645 });
 
@@ -39,7 +40,7 @@ function appendDefs(svg, cx, cy) {
   cavityGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-deep)', 'stop-opacity': '0.82' }));
   defs.appendChild(cavityGrad);
 
-  // Faceted 24-hour cell fill
+  // Faceted 24-hour / 12-hour crystal cell fill
   const cellGrad = svgEl('linearGradient', {
     id: 'sector-cell-grad',
     x1: '0%',
@@ -47,10 +48,35 @@ function appendDefs(svg, cx, cy) {
     x2: '100%',
     y2: '100%',
   });
-  cellGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'var(--color-accent-pale)', 'stop-opacity': '0.2' }));
+  cellGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'var(--color-accent-pale)', 'stop-opacity': '0.26' }));
   cellGrad.appendChild(svgEl('stop', { offset: '45%', 'stop-color': 'var(--color-bg-indigo)', 'stop-opacity': '0.68' }));
-  cellGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-deep)', 'stop-opacity': '0.78' }));
+  cellGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-deep)', 'stop-opacity': '0.8' }));
   defs.appendChild(cellGrad);
+
+  // Translucent fractured amethyst crystal shard gradients
+  const shardGrad = svgEl('linearGradient', {
+    id: 'crystal-shard-grad',
+    x1: '0%',
+    y1: '0%',
+    x2: '100%',
+    y2: '100%',
+  });
+  shardGrad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': 'var(--color-mist-light)', 'stop-opacity': '0.38' }));
+  shardGrad.appendChild(svgEl('stop', { offset: '42%', 'stop-color': 'var(--color-accent-primary)', 'stop-opacity': '0.32' }));
+  shardGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-deep)', 'stop-opacity': '0.72' }));
+  defs.appendChild(shardGrad);
+
+  const shardBright = svgEl('linearGradient', {
+    id: 'crystal-shard-bright',
+    x1: '0%',
+    y1: '0%',
+    x2: '100%',
+    y2: '100%',
+  });
+  shardBright.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#FFFFFF', 'stop-opacity': '0.52' }));
+  shardBright.appendChild(svgEl('stop', { offset: '48%', 'stop-color': 'var(--color-accent-pale)', 'stop-opacity': '0.36' }));
+  shardBright.appendChild(svgEl('stop', { offset: '100%', 'stop-color': 'var(--color-bg-indigo)', 'stop-opacity': '0.58' }));
+  defs.appendChild(shardBright);
 
   // Central luminous observatory core
   const coreGrad = svgEl('radialGradient', {
@@ -302,53 +328,66 @@ function buildVernierRing(cx, cy) {
 }
 
 /**
- * Ring 3 (Faceted 24-Hour / 12-Sector Architectural Dial): r = 324 .. 414
+ * Ring 3 (Faceted 12-Hour Roman Crystal Dial + Toggleable Crystalline Fracture Arc): r = 324 .. 414
  */
-function buildFacetedHourDial(cx, cy) {
+function buildFacetedHourDial(cx, cy, fractureEnabled = true) {
   const g = svgEl('g', { id: 'ring-hour-dial', class: 'astrolabe-ring ring-hour-dial' });
 
-  // Framing bevel rims
+  // Framing bevel rims (subtly interrupted over the upper-left fracture arc when fractured)
   g.appendChild(svgEl('circle', { cx, cy, r: 416, class: 'ring-hairline' }));
   g.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'ring-stroke-luminous' }));
   g.appendChild(svgEl('circle', { cx, cy, r: 316, class: 'ring-hairline-faint' }));
 
+  const intactUpperLeft = svgEl('g', { id: 'dial-intact-upper-left' });
   const romanHours = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   const sectorSpan = 30;
   const gap = 2.6;
 
   for (let i = 0; i < 12; i++) {
+    const isFracturedSector = FRACTURED_SECTOR_INDICES.has(i);
+    const targetParent = isFracturedSector ? intactUpperLeft : g;
+
     const centerDeg = i * sectorSpan;
     const startDeg = centerDeg - sectorSpan / 2 + gap / 2;
     const endDeg = centerDeg + sectorSpan / 2 - gap / 2;
 
-    // Outer chamfered cell
-    g.appendChild(
+    // Outer chamfered crystal cell
+    targetParent.appendChild(
       svgEl('path', {
         d: describeRingSector(cx, cy, 329, 409, startDeg, endDeg),
         class: 'dial-sector-cell',
       }),
     );
 
-    // Inner inset bezel frame for crisp mechanical depth
-    g.appendChild(
+    // Inner inset bevel frame + corner crystal facet lines for etched amethyst-glass depth
+    targetParent.appendChild(
       svgEl('path', {
         d: describeRingSector(cx, cy, 336, 402, startDeg + 1.4, endDeg - 1.4),
         class: 'dial-sector-inset',
       }),
     );
+    const c1Out = polar(cx, cy, 409, startDeg);
+    const c1In = polar(cx, cy, 402, startDeg + 1.4);
+    const c2Out = polar(cx, cy, 409, endDeg);
+    const c2In = polar(cx, cy, 402, endDeg - 1.4);
+    targetParent.appendChild(
+      svgEl('line', { x1: fmt(c1Out.x), y1: fmt(c1Out.y), x2: fmt(c1In.x), y2: fmt(c1In.y), class: 'dial-sector-inset' }),
+    );
+    targetParent.appendChild(
+      svgEl('line', { x1: fmt(c2Out.x), y1: fmt(c2Out.y), x2: fmt(c2In.x), y2: fmt(c2In.y), class: 'dial-sector-inset' }),
+    );
 
     // Subtle flanking diamonds inside each cell
     for (const offset of [-9.2, 9.2]) {
       const dp = polar(cx, cy, 369, centerDeg + offset);
-      g.appendChild(svgEl('path', { d: diamondPath(dp.x, dp.y, 2.6, 2.6), class: 'ring-diamond-soft' }));
+      targetParent.appendChild(svgEl('path', { d: diamondPath(dp.x, dp.y, 2.6, 2.6), class: 'ring-diamond-soft' }));
     }
 
     // Radial 12-hour Roman numeral (XII, I .. XI)
     const label = romanHours[i];
     const np = polar(cx, cy, 369, centerDeg);
-    // Keep bottom numerals readable by rotating cleanly along tangent
     const textRot = centerDeg > 90 && centerDeg < 270 ? centerDeg + 180 : centerDeg;
-    g.appendChild(
+    targetParent.appendChild(
       svgEl(
         'text',
         {
@@ -363,13 +402,29 @@ function buildFacetedHourDial(cx, cy) {
       ),
     );
 
-    // Mechanical rivet pin in the gap between cells
-    const pinDeg = centerDeg + sectorSpan / 2;
-    const pinP = polar(cx, cy, 369, pinDeg);
-    g.appendChild(svgEl('circle', { cx: fmt(pinP.x), cy: fmt(pinP.y), r: '2.4', class: 'ring-pin' }));
+    // Mechanical rivet pin in the gap between intact cells
+    if (!isFracturedSector && !FRACTURED_SECTOR_INDICES.has((i + 1) % 12)) {
+      const pinDeg = centerDeg + sectorSpan / 2;
+      const pinP = polar(cx, cy, 369, pinDeg);
+      g.appendChild(svgEl('circle', { cx: fmt(pinP.x), cy: fmt(pinP.y), r: '2.4', class: 'ring-pin' }));
+    }
   }
 
-  return g;
+  g.appendChild(intactUpperLeft);
+
+  // Suspended broken-glass crystalline shards replacing IX, X, XI when enabled
+  const fracture = createCrystalFractureLayer(cx, cy);
+  g.appendChild(fracture.element);
+
+  function setFractureEnabled(enabled) {
+    const on = Boolean(enabled);
+    intactUpperLeft.style.display = on ? 'none' : '';
+    fracture.setEnabled(on);
+  }
+
+  setFractureEnabled(fractureEnabled);
+
+  return { group: g, fracture, setFractureEnabled };
 }
 
 /**
@@ -725,7 +780,11 @@ function buildCentralCore(cx, cy) {
 /**
  * Builds the complete static & independently controllable ASTRAEUM mechanical astrolabe.
  */
-export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy } = {}) {
+export function buildAstrolabe(
+  svg,
+  ringRegistry,
+  { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy, crystallineFracture = true } = {},
+) {
   appendDefs(svg, cx, cy);
 
   const stage = svgEl('g', { id: 'astrolabe-assembly', class: 'astrolabe-assembly' });
@@ -746,7 +805,8 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
   // 3-7. Concentric independently controllable mechanical rings
   const outerHalo = buildOuterHaloRing(cx, cy);
   const vernier = buildVernierRing(cx, cy);
-  const hourDial = buildFacetedHourDial(cx, cy);
+  const hourDialBuilt = buildFacetedHourDial(cx, cy, crystallineFracture);
+  const hourDial = hourDialBuilt.group;
   const glyphRing = buildCelestialGlyphRing(cx, cy);
   const innerRete = buildInnerReteRing(cx, cy);
 
@@ -817,6 +877,8 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
     stage,
     core,
     hands,
+    fracture: hourDialBuilt.fracture,
+    setFractureEnabled: hourDialBuilt.setFractureEnabled,
     rings: { outerHalo, vernier, hourDial, glyphRing, innerRete },
   };
 }

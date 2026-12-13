@@ -163,7 +163,9 @@ function bootstrap() {
   // Build layered SVG celestial instruments
   const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
   const constellations = createConstellationLayer(svg);
-  const astrolabe = buildAstrolabe(svg, ringRegistry);
+  const astrolabe = buildAstrolabe(svg, ringRegistry, {
+    crystallineFracture: settings.get().crystallineFracture,
+  });
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
@@ -213,6 +215,7 @@ function bootstrap() {
     });
 
     ringRegistry.update(dt, elapsed, state.animationSpeed);
+    astrolabe.fracture.update(dt, state.animationSpeed);
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow, pOffset);
     cosmos.update(dt, state, pOffset);
   });
@@ -238,6 +241,9 @@ function bootstrap() {
     }
     if (changed.includes('clockFormat24h')) {
       syncAstronomicalState();
+    }
+    if (changed.includes('crystallineFracture')) {
+      astrolabe.setFractureEnabled(state.crystallineFracture);
     }
   });
 

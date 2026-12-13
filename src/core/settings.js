@@ -13,7 +13,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   ambientGlow: 1.0,      // 0.0 .. 1.5
   dashboardVisible: true,
   clockFormat24h: true,
-  crystallineFracture: false,
+  crystallineFracture: true,
 });
 
 const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded']);
