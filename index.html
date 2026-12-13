@@ -67,9 +67,24 @@
           <div class="readout-footer">
             <span id="readout-utc">UTC+00:00</span>
             <span class="footer-sep">·</span>
-            <span id="readout-lunar">LUNAR PHASE — PENDING</span>
+            <span id="readout-lunar">LUNAR PHASE</span>
           </div>
         </section>
+
+        <aside class="observatory-modes" aria-label="Display mode indicator">
+          <div class="mode-item is-active" data-mode="observatory">
+            <span class="mode-title">OBSERVATORY</span>
+            <span class="mode-sub">full chart</span>
+          </div>
+          <div class="mode-item" data-mode="minimal">
+            <span class="mode-title">QUIET</span>
+            <span class="mode-sub">instrument</span>
+          </div>
+          <div class="mode-item" data-mode="telemetry">
+            <span class="mode-title">CELESTIAL</span>
+            <span class="mode-sub">ephemeris</span>
+          </div>
+        </aside>
       </div>
     </main>
 

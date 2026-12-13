@@ -8,8 +8,8 @@
   --color-ink-sky: #e7e2f2;
   --color-ink-muted: #777b9f;
   --color-mist-light: #f0edf7;
-  --color-ink-horizon: #211b35;
-  --color-ink-horizon-muted: #554f73;
+  --color-ink-horizon: #1b162d;
+  --color-ink-horizon-muted: #3d375b;
 
   --font-serif: 'Cormorant Garamond', Georgia, serif;
   --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
@@ -84,14 +84,13 @@ body {
   width: 100vw;
   height: 100vh;
   overflow: hidden;
-  background: linear-gradient(
-    180deg,
-    var(--color-bg-deep) 0%,
-    var(--color-bg-mid) 42%,
-    var(--color-bg-indigo) 62%,
-    color-mix(in srgb, var(--color-accent-primary) 55%, var(--color-mist-light)) 82%,
-    var(--color-mist-light) 100%
-  );
+  background:
+    radial-gradient(
+      ellipse 78% 58% at 52% 45%,
+      color-mix(in srgb, var(--color-bg-indigo) 92%, transparent) 0%,
+      var(--color-bg-mid) 48%,
+      var(--color-bg-deep) 100%
+    );
 }
 
 .layer {
@@ -106,20 +105,46 @@ body {
   display: block;
 }
 
+/* Layered organic atmospheric mist clouds — replaces linear horizon banding */
 .layer-atmosphere {
   z-index: 1;
   pointer-events: none;
   background:
+    /* Primary luminous mist bank swelling cleanly behind the bottom-left editorial readout */
     radial-gradient(
-      ellipse 72% 48% at 50% 98%,
-      color-mix(in srgb, var(--color-mist-light) 82%, transparent) 0%,
-      color-mix(in srgb, var(--color-accent-pale) 26%, transparent) 46%,
-      transparent 76%
+      ellipse 72% 54% at 20% 98%,
+      color-mix(in srgb, var(--color-mist-light) 98%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent-pale) 76%, transparent) 42%,
+      color-mix(in srgb, var(--color-accent-primary) 24%, transparent) 68%,
+      transparent 88%
     ),
+    /* Secondary mist cloud rising behind the lower rim of the astrolabe */
     radial-gradient(
-      circle at 52% 46%,
-      color-mix(in srgb, var(--color-accent-primary) calc(16% * var(--glow-intensity)), transparent) 0%,
-      transparent 44%
+      ellipse 62% 45% at 58% 105%,
+      color-mix(in srgb, var(--color-mist-light) 95%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent-pale) 60%, transparent) 42%,
+      color-mix(in srgb, var(--color-accent-primary) 16%, transparent) 68%,
+      transparent 88%
+    ),
+    /* Right-hand horizon mist lift behind mode indicator */
+    radial-gradient(
+      ellipse 56% 42% at 90% 102%,
+      color-mix(in srgb, var(--color-mist-light) 94%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent-pale) 54%, transparent) 44%,
+      transparent 80%
+    ),
+    /* Soft lavender nebula glow framing the central astrolabe */
+    radial-gradient(
+      circle at 52.3% 44.8%,
+      color-mix(in srgb, var(--color-accent-primary) calc(22% * var(--glow-intensity)), transparent) 0%,
+      color-mix(in srgb, var(--color-accent-primary) calc(8% * var(--glow-intensity)), transparent) 30%,
+      transparent 52%
+    ),
+    /* Upper-left subtle cosmic violet cloud near the moon medallion */
+    radial-gradient(
+      ellipse 34% 26% at 18% 26%,
+      color-mix(in srgb, var(--color-accent-primary) calc(12% * var(--glow-intensity)), transparent) 0%,
+      transparent 72%
     );
 }
 
@@ -335,10 +360,51 @@ body {
   color: var(--color-ink-horizon-muted);
 }
 
+.observatory-modes {
+  position: absolute;
+  bottom: calc(var(--frame-inset) + clamp(26px, 4.2vh, 62px));
+  right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  display: flex;
+  align-items: flex-end;
+  gap: clamp(20px, 2.2vw, 38px);
+  color: var(--color-ink-horizon);
+}
+
+.mode-item {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+  opacity: 0.68;
+  padding-bottom: 6px;
+  border-bottom: 1px solid transparent;
+  transition: opacity 0.3s ease, border-color 0.3s ease;
+}
+
+.mode-item.is-active {
+  opacity: 0.94;
+  border-bottom-color: color-mix(in srgb, var(--color-ink-horizon) 52%, transparent);
+}
+
+.mode-title {
+  font-family: var(--font-sans);
+  font-size: clamp(9.5px, 0.85vh, 12px);
+  font-weight: 500;
+  letter-spacing: 0.2em;
+}
+
+.mode-sub {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(12px, 1.15vh, 16px);
+  color: var(--color-ink-horizon-muted);
+}
+
 .dashboard-hidden .observatory-header,
 .dashboard-hidden .observatory-status,
 .dashboard-hidden .vertical-meridian-tag,
-.dashboard-hidden .primary-readout {
+.dashboard-hidden .primary-readout,
+.dashboard-hidden .observatory-modes {
   opacity: 0;
   transition: opacity 0.4s ease;
 }
@@ -346,6 +412,7 @@ body {
 .observatory-header,
 .observatory-status,
 .vertical-meridian-tag,
-.primary-readout {
+.primary-readout,
+.observatory-modes {
   transition: opacity 0.4s ease;
 }

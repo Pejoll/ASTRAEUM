@@ -1,0 +1,250 @@
+/* Precision Astronomical Instrument & Celestial Vector Styling */
+
+.ring-hairline {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
+  stroke-width: 1;
+}
+
+.ring-hairline-faint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  stroke-width: 0.9;
+}
+
+.ring-hairline-ultra {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 12%, transparent);
+  stroke-width: 0.75;
+}
+
+.ring-stroke-luminous {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink-sky) 76%, transparent);
+  stroke-width: 1.35;
+}
+
+/* Sweeping diagonal trajectories */
+.trajectory-line-bright {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink-sky) 56%, transparent);
+  stroke-width: 1.15;
+}
+
+.trajectory-line-faint {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  stroke-width: 0.85;
+}
+
+.band-annotation {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 62%, transparent);
+}
+
+/* Outer ring curved inscriptions */
+.ring-inscription {
+  font-family: var(--font-sans);
+  font-size: 12.5px;
+  font-weight: 400;
+  letter-spacing: 0.34em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 72%, transparent);
+}
+
+/* Vernier graduations */
+.tick-major {
+  stroke: color-mix(in srgb, var(--color-ink-sky) 84%, transparent);
+  stroke-width: 1.35;
+}
+
+.tick-medium {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 58%, transparent);
+  stroke-width: 1;
+}
+
+.tick-minor {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 34%, transparent);
+  stroke-width: 0.75;
+}
+
+/* Faceted 24-hour architectural cells */
+.dial-sector-cell {
+  fill: url(#sector-cell-grad);
+  stroke: color-mix(in srgb, var(--color-ink-sky) 64%, transparent);
+  stroke-width: 1.15;
+}
+
+.dial-sector-inset {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
+  stroke-width: 0.8;
+}
+
+.dial-hour-numeral {
+  font-family: var(--font-serif);
+  font-size: 32px;
+  font-weight: 400;
+  letter-spacing: 0.08em;
+  fill: var(--color-ink-sky);
+}
+
+/* Geometric ornaments */
+.ring-diamond {
+  fill: var(--color-ink-sky);
+  stroke: var(--color-accent-primary);
+  stroke-width: 0.8;
+}
+
+.ring-diamond-soft {
+  fill: color-mix(in srgb, var(--color-accent-pale) 65%, transparent);
+}
+
+.ring-dot {
+  fill: color-mix(in srgb, var(--color-accent-pale) 72%, transparent);
+}
+
+.ring-pin {
+  fill: var(--color-bg-deep);
+  stroke: color-mix(in srgb, var(--color-ink-sky) 70%, transparent);
+  stroke-width: 1.1;
+}
+
+/* Inner astronomical sigils */
+.celestial-glyph {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink-sky) 70%, transparent);
+  color: color-mix(in srgb, var(--color-ink-sky) 70%, transparent);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+/* Epicyclic rete filigree */
+.rete-filigree {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
+  stroke-width: 0.95;
+}
+
+.rete-filigree-soft {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 16%, transparent);
+  stroke-width: 0.75;
+}
+
+.rete-micro-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 58%, transparent);
+}
+
+.star-node {
+  fill: var(--color-mist-light);
+  opacity: calc(0.85 * min(1.2, max(0.25, var(--glow-intensity))));
+}
+
+/* Mechanical horological hands */
+.hand-primary-fill {
+  fill: var(--color-ink-sky);
+  stroke: var(--color-bg-deep);
+  stroke-width: 0.9;
+}
+
+.hand-accent-collar {
+  fill: var(--color-bg-indigo);
+  stroke: var(--color-ink-sky);
+  stroke-width: 1.25;
+}
+
+.hand-second-shaft {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 85%, transparent);
+  stroke-width: 1.15;
+  stroke-linecap: round;
+}
+
+.hand-second-tip {
+  fill: var(--color-mist-light);
+}
+
+/* Ambient glow intensity scaling & lightweight vector bezel blooms */
+.instrument-aura,
+.core-aura {
+  opacity: calc(0.95 * var(--glow-intensity));
+  transition: opacity 0.35s ease;
+}
+
+.rim-bloom-wide {
+  fill: none;
+  stroke: var(--color-accent-primary);
+  stroke-width: 18;
+  opacity: calc(0.11 * var(--glow-intensity));
+}
+
+.rim-bloom-tight {
+  fill: none;
+  stroke: var(--color-accent-pale);
+  stroke-width: 5.5;
+  opacity: calc(0.22 * var(--glow-intensity));
+}
+
+.rim-bloom-inner {
+  fill: none;
+  stroke: var(--color-accent-pale);
+  stroke-width: 8;
+  opacity: calc(0.13 * var(--glow-intensity));
+}
+
+/* Secondary Instruments */
+.instrument-caption-serif {
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 86%, transparent);
+}
+
+.instrument-caption-mono {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  font-weight: 300;
+  letter-spacing: 0.16em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 64%, transparent);
+}
+
+.compass-cardinal {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.12em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 68%, transparent);
+}
+
+/* Upper-Sky Constellations */
+.constellation-edge {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  stroke-width: 0.85;
+  stroke-dasharray: 3 4;
+}
+
+.constellation-star-core {
+  fill: var(--color-mist-light);
+  opacity: 0.86;
+}
+
+.constellation-star-flare {
+  fill: url(#star-flare-grad);
+  opacity: 0.72;
+}
+
+.constellation-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 300;
+  letter-spacing: 0.24em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
+}

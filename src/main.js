@@ -1,118 +1,19 @@
 import * as THREE from 'three';
 import './styles/main.css';
+import './styles/astrolabe.css';
 import { createSettingsStore } from './core/settings.js';
 import { getClockSnapshot } from './core/clock.js';
 import { createAnimationLoop } from './core/animation.js';
 import { computeEffectiveDpr, getQualityProfile } from './core/performance.js';
+import { createOrbitalRingRegistry } from './celestial/orbital-rings.js';
+import { buildAstrolabe, ASTROLABE_CENTER } from './celestial/astrolabe.js';
+import { createMoonInstrument } from './celestial/moon-phase.js';
+import { createCompassInstrument } from './celestial/compass.js';
+import { createConstellationLayer } from './celestial/constellations.js';
+import { createStarfield } from './celestial/starfield.js';
 
-const SVG_NS = 'http://www.w3.org/2000/svg';
-
-function createSvgElement(tag, attrs = {}) {
-  const el = document.createElementNS(SVG_NS, tag);
-  for (const [key, value] of Object.entries(attrs)) {
-    el.setAttribute(key, String(value));
-  }
-  return el;
-}
-
-/**
- * Milestone 1 structural calibration guide inside the SVG stage.
- * Verifies exact 2560x1440 aspect-ratio scaling and layer alignment
- * before Milestone 2 builds the full multi-ring mechanical astrolabe.
- */
-function mountCalibrationGuide(svg) {
-  svg.replaceChildren();
-
-  const cx = 1340;
-  const cy = 650;
-  const group = createSvgElement('g', {
-    id: 'calibration-guide',
-    fill: 'none',
-    stroke: 'rgba(201, 184, 239, 0.32)',
-  });
-
-  // Concentric proportion guides (~62% viewport height outer radius = 445px in 1440 viewBox)
-  for (const [r, dash, opacity] of [
-    [455, '2 8', 0.28],
-    [420, '', 0.42],
-    [350, '', 0.25],
-    [255, '4 6', 0.3],
-    [140, '', 0.22],
-    [26, '', 0.55],
-  ]) {
-    const circle = createSvgElement('circle', {
-      cx,
-      cy,
-      r,
-      'stroke-width': r === 420 ? '1.4' : '1',
-      'stroke-opacity': opacity,
-    });
-    if (dash) circle.setAttribute('stroke-dasharray', dash);
-    group.appendChild(circle);
-  }
-
-  // Meridian & Ecliptic guide axes
-  group.appendChild(
-    createSvgElement('line', {
-      x1: cx - 560,
-      y1: cy,
-      x2: cx + 560,
-      y2: cy,
-      'stroke-width': '0.8',
-      'stroke-opacity': '0.2',
-    }),
-  );
-  group.appendChild(
-    createSvgElement('line', {
-      x1: cx,
-      y1: cy - 520,
-      x2: cx,
-      y2: cy + 520,
-      'stroke-width': '0.8',
-      'stroke-opacity': '0.2',
-    }),
-  );
-
-  // Diagonal celestial trajectory guide (inspiration from reference composition)
-  group.appendChild(
-    createSvgElement('line', {
-      x1: 0,
-      y1: 960,
-      x2: 2560,
-      y2: 240,
-      'stroke-width': '1',
-      'stroke-opacity': '0.18',
-    }),
-  );
-
-  // Secondary medallion position guides (upper-left moon, right compass)
-  group.appendChild(
-    createSvgElement('circle', {
-      cx: 410,
-      cy: 345,
-      r: 86,
-      'stroke-width': '1',
-      'stroke-dasharray': '3 6',
-      'stroke-opacity': '0.32',
-    }),
-  );
-  group.appendChild(
-    createSvgElement('circle', {
-      cx: 2220,
-      cy: 690,
-      r: 68,
-      'stroke-width': '1',
-      'stroke-dasharray': '3 6',
-      'stroke-opacity': '0.32',
-    }),
-  );
-
-  svg.appendChild(group);
-}
-
-function createCosmosFoundation(canvas, settingsStore) {
-  const quality = settingsStore.get().visualQuality;
-  const profile = getQualityProfile(quality);
+function createCosmosStage(canvas, settingsStore) {
+  const profile = getQualityProfile(settingsStore.get().visualQuality);
 
   const renderer = new THREE.WebGLRenderer({
     canvas,
@@ -126,31 +27,7 @@ function createCosmosFoundation(canvas, settingsStore) {
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
   camera.position.z = 10;
 
-  // Minimal seeded verification points to confirm WebGL pipeline renders cleanly in Milestone 1
-  const count = Math.round(180 * profile.starScale);
-  const positions = new Float32Array(count * 3);
-  let seed = 42197;
-  const nextRand = () => {
-    seed = (seed * 1664525 + 1013904223) >>> 0;
-    return seed / 0xffffffff;
-  };
-  for (let i = 0; i < count; i++) {
-    positions[i * 3] = (nextRand() - 0.5) * 22;
-    positions[i * 3 + 1] = (nextRand() - 0.15) * 12; // biased toward upper cosmic sky
-    positions[i * 3 + 2] = -nextRand() * 8;
-  }
-
-  const geometry = new THREE.BufferGeometry();
-  geometry.setAttribute('position', new THREE.BufferAttribute(positions, 3));
-  const material = new THREE.PointsMaterial({
-    color: 0xe7e2f2,
-    size: 0.045,
-    transparent: true,
-    opacity: 0.55,
-    depthWrite: false,
-  });
-  const stars = new THREE.Points(geometry, material);
-  scene.add(stars);
+  let starfield = createStarfield(scene, { starScale: profile.starScale });
 
   function resize() {
     const width = window.innerWidth;
@@ -162,16 +39,24 @@ function createCosmosFoundation(canvas, settingsStore) {
     renderer.render(scene, camera);
   }
 
+  function rebuildForQuality(quality) {
+    const nextProfile = getQualityProfile(quality);
+    starfield.dispose();
+    starfield = createStarfield(scene, { starScale: nextProfile.starScale });
+    resize();
+  }
+
   resize();
 
   return {
     resize,
+    rebuildForQuality,
     render() {
       renderer.render(scene, camera);
     },
+    getStarfield: () => starfield,
     dispose() {
-      geometry.dispose();
-      material.dispose();
+      starfield.dispose();
       renderer.dispose();
     },
   };
@@ -186,11 +71,20 @@ function bootstrap() {
     throw new Error('ASTRAEUM root layers missing from DOM.');
   }
 
-  mountCalibrationGuide(svg);
-  const cosmos = createCosmosFoundation(canvas, settings);
+  svg.replaceChildren();
+
+  // Build layered SVG celestial composition (static-first precision)
+  const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
+  const constellations = createConstellationLayer(svg);
+  const astrolabe = buildAstrolabe(svg, ringRegistry);
+  const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
+  const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
+
+  // Build WebGL atmospheric starfield stage
+  const cosmos = createCosmosStage(canvas, settings);
   const loop = createAnimationLoop({ fpsLimit: settings.get().fpsLimit });
 
-  // Cache DOM refs and last rendered strings so we only touch DOM when text changes
+  // Cache DOM refs for zero-redundancy updates
   const dom = {
     time: document.getElementById('readout-time'),
     seconds: document.getElementById('readout-seconds'),
@@ -198,6 +92,7 @@ function bootstrap() {
     day: document.getElementById('readout-day'),
     date: document.getElementById('readout-date'),
     utc: document.getElementById('readout-utc'),
+    lunar: document.getElementById('readout-lunar'),
     meridian: document.getElementById('meridian-label'),
   };
   const prev = {};
@@ -209,8 +104,9 @@ function bootstrap() {
     }
   }
 
-  function updateReadout() {
+  function syncClockAndInstruments() {
     const snap = getClockSnapshot(new Date(), settings.get().clockFormat24h);
+
     setIfChanged('time', dom.time, snap.timeString);
     setIfChanged('seconds', dom.seconds, snap.secondsString);
     setIfChanged('meridiem', dom.meridiem, snap.meridiem);
@@ -218,13 +114,28 @@ function bootstrap() {
     setIfChanged('date', dom.date, snap.dateString);
     setIfChanged('utc', dom.utc, snap.utcOffset);
     setIfChanged('meridian', dom.meridian, `MERIDIAN · ${snap.utcOffset}`);
+
+    // Align mechanical hands to real local OS time (24h dial hour hand + 60m minute + 60s sweep)
+    ringRegistry.setAngle('hand-hour', snap.hour24AngleDeg);
+    ringRegistry.setAngle('hand-minute', snap.minuteAngleDeg);
+    ringRegistry.setAngle('hand-second', snap.secondAngleDeg);
+
+    // Update live offline lunar phase medallion & footer readout
+    const lunarData = moon.update(snap.julianDate);
+    setIfChanged('lunar', dom.lunar, `${lunarData.phaseName} · ${lunarData.illuminationPercent.toFixed(0)}%`);
+
+    // Align celestial compass azimuth to current solar hour angle (0 deg at 00:00, 180 deg at 12:00)
+    compass.setAzimuth(snap.hour24AngleDeg);
   }
 
-  updateReadout();
+  // Initial static composition render
+  syncClockAndInstruments();
+  cosmos.render();
 
+  // Milestone 2 keeps orbital ring animation paused to verify static composition quality;
+  // only real-time clock hands and readout tick cleanly. Milestone 3 activates full motion.
   loop.subscribe(() => {
-    updateReadout();
-    cosmos.render();
+    syncClockAndInstruments();
   });
 
   settings.subscribe((state, changed) => {
@@ -232,10 +143,10 @@ function bootstrap() {
       loop.setFpsLimit(state.fpsLimit);
     }
     if (changed.includes('visualQuality')) {
-      cosmos.resize();
+      cosmos.rebuildForQuality(state.visualQuality);
     }
     if (changed.includes('clockFormat24h')) {
-      updateReadout();
+      syncClockAndInstruments();
     }
   });
 
@@ -250,11 +161,15 @@ function bootstrap() {
 
   loop.start();
 
-  // Dev-only testing hook for QA without cluttering the wallpaper UI
   if (import.meta.env.DEV) {
     window.__astraeumDev = {
       settings,
       loop,
+      ringRegistry,
+      astrolabe,
+      constellations,
+      moon,
+      compass,
       setTheme: (colorTheme) => settings.update({ colorTheme }),
     };
   }
