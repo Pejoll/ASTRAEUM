@@ -101,15 +101,15 @@ body {
 }
 
 .layer-cosmos {
-  z-index: 0;
+  z-index: 2;
   display: block;
+  pointer-events: none;
 }
 
-/* Layered organic atmospheric mist clouds — replaces linear horizon banding */
+/* Layered organic atmospheric mist clouds — sits cleanly behind sweeping arcs & 3D cylindrical clock */
 .layer-atmosphere {
-  z-index: 1;
+  z-index: 0;
   pointer-events: none;
-  will-change: transform;
   background:
     /* Primary luminous mist bank swelling cleanly behind the bottom-left editorial readout */
     radial-gradient(
@@ -150,12 +150,11 @@ body {
 }
 
 .layer-celestial {
-  z-index: 2;
+  z-index: 1;
   display: flex;
   align-items: center;
   justify-content: center;
   pointer-events: none;
-  will-change: transform;
 }
 
 .astrolabe-svg {

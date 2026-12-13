@@ -805,14 +805,42 @@ function buildCentralCore(cx, cy) {
 export function buildAstrolabe(
   svg,
   ringRegistry,
-  { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy, crystallineFracture = true } = {},
+  { cx = ASTROLABE_CENTER.cx, cy = ASTROLABE_CENTER.cy, crystallineFracture = true, use3DClock = true } = {},
 ) {
   appendDefs(svg, cx, cy);
 
   const stage = svgEl('g', { id: 'astrolabe-assembly', class: 'astrolabe-assembly' });
 
-  // 1. Background sweeping arcs (anchored to sky, unaffected by clock hover)
+  // 1. Background sweeping arcs (anchored cleanly behind the central 3D clock)
   stage.appendChild(buildSweepingArcs(cx, cy));
+
+  // When the real Build123d 3D GLB clock renders in Three.js, mount a clean interactive core click hotspot
+  // inside SVG (pointer-events pass right through WebGL canvas) without duplicating the 2D clock face.
+  if (use3DClock) {
+    const coreHotspot = svgEl('g', { id: 'layer-central-core', class: 'central-core' });
+    coreHotspot.appendChild(
+      svgEl('circle', {
+        cx,
+        cy,
+        r: 72,
+        fill: 'transparent',
+      }),
+    );
+    stage.appendChild(coreHotspot);
+    svg.appendChild(stage);
+
+    return {
+      stage,
+      clockBody: null,
+      cylinderLayers: [],
+      cylinderRibs: [],
+      core: coreHotspot,
+      hands: null,
+      fracture: { update() {}, setEnabled() {} },
+      setFractureEnabled() {},
+      rings: {},
+    };
+  }
 
   // Clock body wrapper: isolates 3D cylindrical hover motion strictly to the circular clock
   const clockBody = svgEl('g', { id: 'astrolabe-clock-body', class: 'astrolabe-clock-body' });

@@ -8,6 +8,7 @@ import { createAnimationLoop } from './core/animation.js';
 import { computeEffectiveDpr, getQualityProfile } from './core/performance.js';
 import { createOrbitalRingRegistry } from './celestial/orbital-rings.js';
 import { buildAstrolabe, ASTROLABE_CENTER } from './celestial/astrolabe.js';
+import { createClock3D } from './celestial/clock-3d.js';
 import { createMoonInstrument } from './celestial/moon-phase.js';
 import { createCompassInstrument } from './celestial/compass.js';
 import { createConstellationLayer } from './celestial/constellations.js';
@@ -16,7 +17,6 @@ import { createStarfield } from './celestial/starfield.js';
 import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
-import { createParallaxController } from './effects/parallax.js';
 import { createDashboardController } from './interface/dashboard.js';
 import { createInteractionController } from './interface/interactions.js';
 
@@ -31,10 +31,13 @@ function createCosmosStage(canvas, settingsStore) {
     powerPreference: 'default',
   });
   renderer.setClearColor(0x000000, 0);
+  renderer.toneMapping = THREE.ACESFilmicToneMapping;
+  renderer.toneMappingExposure = 1.0;
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
   camera.position.set(0, 0, 10);
+  camera.lookAt(0, 0, 0);
 
   let starfield = createStarfield(scene, {
     starScale: profile.starScale,
@@ -54,7 +57,12 @@ function createCosmosStage(canvas, settingsStore) {
     glow: initial.ambientGlow,
   });
 
-  let simTime = 0;
+  // Real parametric Build123d 3D cylindrical astrolabe loaded offline from ./assets/models/astraeum_clock.glb
+  const clock3d = createClock3D(scene, renderer, camera, {
+    theme: initial.colorTheme,
+    glow: initial.ambientGlow,
+    fractureEnabled: initial.crystallineFracture,
+  });
 
   function resize() {
     const width = window.innerWidth;
@@ -66,6 +74,7 @@ function createCosmosStage(canvas, settingsStore) {
     renderer.setSize(width, height, false);
     starfield.setPixelRatio(dpr);
     particles.setPixelRatio(dpr);
+    clock3d.layoutToCamera();
     renderer.render(scene, camera);
   }
 
@@ -98,17 +107,16 @@ function createCosmosStage(canvas, settingsStore) {
 
   function update(dt, state) {
     const speed = state.animationSpeed;
-    if (speed > 0) {
-      simTime += dt * speed;
-      // Background WebGL cosmos stays calm and unaffected by mouse hover
-      camera.position.x = Math.sin(simTime * 0.08) * 0.12;
-      camera.position.y = Math.cos(simTime * 0.065) * 0.08;
-      camera.lookAt(0, 0, -2.5);
-    }
-
+    // Background cosmos & camera remain calm and unaffected by mouse hover;
+    // ONLY the real 3D cylindrical CAD clock responds to cursor tilt!
     starfield.update(dt, speed);
     nebula.update(dt, speed);
     particles.update(dt, speed);
+    clock3d.update(dt, {
+      animationSpeed: speed,
+      mouseParallaxEnabled: state.mouseParallaxEnabled,
+      parallaxStrength: state.parallaxStrength,
+    });
     renderer.render(scene, camera);
   }
 
@@ -116,6 +124,7 @@ function createCosmosStage(canvas, settingsStore) {
 
   return {
     camera,
+    clock3d,
     resize,
     rebuildForQuality,
     update,
@@ -123,11 +132,13 @@ function createCosmosStage(canvas, settingsStore) {
       starfield.setTheme(theme);
       nebula.setTheme(theme);
       particles.setTheme(theme);
+      clock3d.setTheme(theme);
     },
     setGlow(glow) {
       starfield.setGlow(glow);
       nebula.setGlow(glow);
       particles.setGlow(glow);
+      clock3d.setGlow(glow);
     },
     setNebulaEnabled(enabled) {
       nebula.setEnabled(enabled);
@@ -135,10 +146,14 @@ function createCosmosStage(canvas, settingsStore) {
     setShootingStarsEnabled(enabled) {
       particles.setShootingStarsEnabled(enabled);
     },
+    setFractureEnabled(enabled) {
+      clock3d.setFractureEnabled(enabled);
+    },
     dispose() {
       starfield.dispose();
       nebula.dispose();
       particles.dispose();
+      clock3d.dispose();
       renderer.dispose();
     },
   };
@@ -155,26 +170,22 @@ function bootstrap() {
 
   svg.replaceChildren();
 
-  // Build layered SVG celestial instruments
+  // Build stationary SVG celestial sky (constellations, sweeping arcs, Moon medallion, Sidereal compass)
   const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
   const constellations = createConstellationLayer(svg);
   const astrolabe = buildAstrolabe(svg, ringRegistry, {
     crystallineFracture: settings.get().crystallineFracture,
+    use3DClock: true,
   });
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage, glow, clock-only hover parallax, dashboard & interactions
+  // Build WebGL 3D atmospheric stage + Build123d 3D cylindrical astrolabe
   const cosmos = createCosmosStage(canvas, settings);
   const ambientGlow = createAmbientGlowController({
     svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
-  });
-  const parallax = createParallaxController({
-    clockElement: astrolabe.clockBody,
-    cylinderLayers: astrolabe.cylinderLayers,
-    cylinderRibs: astrolabe.cylinderRibs,
   });
   const dashboard = createDashboardController();
   const interactions = createInteractionController({
@@ -191,9 +202,8 @@ function bootstrap() {
   function syncAstronomicalState() {
     const clock = getClockSnapshot(new Date(), settings.get().clockFormat24h);
 
-    ringRegistry.setAngle('hand-hour', clock.hour12AngleDeg);
-    ringRegistry.setAngle('hand-minute', clock.minuteAngleDeg);
-    ringRegistry.setAngle('hand-second', clock.secondAngleDeg);
+    // Drive real 3D CAD horological clock hands
+    cosmos.clock3d.setClockAngles(clock);
 
     const lunar = moon.update(clock.julianDate);
     const ephemeris = computeAstronomicalSnapshot(clock.julianDate, lunar);
@@ -204,17 +214,9 @@ function bootstrap() {
 
   syncAstronomicalState();
 
-  loop.subscribe((dt, elapsed) => {
+  loop.subscribe((dt) => {
     const state = settings.get();
     syncAstronomicalState();
-
-    parallax.update(dt, {
-      enabled: state.mouseParallaxEnabled,
-      strength: state.parallaxStrength,
-    });
-
-    ringRegistry.update(dt, elapsed, state.animationSpeed);
-    astrolabe.fracture.update(dt, state.animationSpeed);
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
     cosmos.update(dt, state);
   });
@@ -242,7 +244,7 @@ function bootstrap() {
       syncAstronomicalState();
     }
     if (changed.includes('crystallineFracture')) {
-      astrolabe.setFractureEnabled(state.crystallineFracture);
+      cosmos.setFractureEnabled(state.crystallineFracture);
     }
   });
 
@@ -261,14 +263,12 @@ function bootstrap() {
     window.__astraeumDev = {
       settings,
       loop,
-      ringRegistry,
       astrolabe,
       constellations,
       moon,
       compass,
       cosmos,
       dashboard,
-      parallax,
       interactions,
       setTheme: (colorTheme) => settings.update({ colorTheme }),
       setMode: (mode) => dashboard.setMode(mode),
