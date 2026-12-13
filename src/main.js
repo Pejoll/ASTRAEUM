@@ -115,14 +115,14 @@ function bootstrap() {
     setIfChanged('utc', dom.utc, snap.utcOffset);
     setIfChanged('meridian', dom.meridian, `MERIDIAN · ${snap.utcOffset}`);
 
-    // Align mechanical hands to real local OS time (24h dial hour hand + 60m minute + 60s sweep)
-    ringRegistry.setAngle('hand-hour', snap.hour24AngleDeg);
+    // Align mechanical hands to real local OS time (12h Roman dial hour hand + 60m minute + 60s sweep)
+    ringRegistry.setAngle('hand-hour', snap.hour12AngleDeg);
     ringRegistry.setAngle('hand-minute', snap.minuteAngleDeg);
     ringRegistry.setAngle('hand-second', snap.secondAngleDeg);
 
     // Update live offline lunar phase medallion & footer readout
     const lunarData = moon.update(snap.julianDate);
-    setIfChanged('lunar', dom.lunar, `${lunarData.phaseName} · ${lunarData.illuminationPercent.toFixed(0)}%`);
+    setIfChanged('lunar', dom.lunar, `${lunarData.phaseName} · ${lunarData.illuminationPercent.toFixed(0)}% LIT`);
 
     // Align celestial compass azimuth to current solar hour angle (0 deg at 00:00, 180 deg at 12:00)
     compass.setAzimuth(snap.hour24AngleDeg);

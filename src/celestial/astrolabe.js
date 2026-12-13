@@ -262,13 +262,13 @@ function buildVernierRing(cx, cy) {
   g.appendChild(svgEl('circle', { cx, cy, r: 461, class: 'ring-hairline-faint' }));
   g.appendChild(svgEl('circle', { cx, cy, r: 424, class: 'ring-stroke-luminous' }));
 
-  // 240 precision vernier ticks (1.5 deg spacing)
+  // 240 precision vernier ticks (1.5 deg spacing; aligned to 12 hours and 60 minutes)
   for (let i = 0; i < 240; i++) {
     const deg = i * 1.5;
-    const isMajor = i % 10 === 0; // every 15 deg (24 divisions)
-    const isMedium = !isMajor && i % 5 === 0; // every 7.5 deg
+    const isMajor = i % 20 === 0; // every 30 deg (12 hours / 5-minute marks)
+    const isMedium = !isMajor && i % 4 === 0; // every 6 deg (60 minute marks)
     const rOuter = 460;
-    const rInner = isMajor ? 429 : isMedium ? 439 : 448;
+    const rInner = isMajor ? 428 : isMedium ? 439 : 449;
     const p1 = polar(cx, cy, rOuter, deg);
     const p2 = polar(cx, cy, rInner, deg);
 
@@ -312,6 +312,7 @@ function buildFacetedHourDial(cx, cy) {
   g.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'ring-stroke-luminous' }));
   g.appendChild(svgEl('circle', { cx, cy, r: 316, class: 'ring-hairline-faint' }));
 
+  const romanHours = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
   const sectorSpan = 30;
   const gap = 2.6;
 
@@ -337,13 +338,13 @@ function buildFacetedHourDial(cx, cy) {
     );
 
     // Subtle flanking diamonds inside each cell
-    for (const offset of [-8.2, 8.2]) {
+    for (const offset of [-9.2, 9.2]) {
       const dp = polar(cx, cy, 369, centerDeg + offset);
-      g.appendChild(svgEl('path', { d: diamondPath(dp.x, dp.y, 2.8, 2.8), class: 'ring-diamond-soft' }));
+      g.appendChild(svgEl('path', { d: diamondPath(dp.x, dp.y, 2.6, 2.6), class: 'ring-diamond-soft' }));
     }
 
-    // Radial 24-hour serif numeral (00, 02, 04 ... 22)
-    const label = String(i * 2).padStart(2, '0');
+    // Radial 12-hour Roman numeral (XII, I .. XI)
+    const label = romanHours[i];
     const np = polar(cx, cy, 369, centerDeg);
     // Keep bottom numerals readable by rotating cleanly along tangent
     const textRot = centerDeg > 90 && centerDeg < 270 ? centerDeg + 180 : centerDeg;
@@ -762,9 +763,10 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
     id: 'hour-dial',
     element: hourDial,
     radius: 414,
-    speedDegPerSec: 0.12,
+    speedDegPerSec: 0,
     direction: 1,
     offsetDeg: 0,
+    mode: 'static',
   });
   ringRegistry.register({
     id: 'celestial-glyphs',
