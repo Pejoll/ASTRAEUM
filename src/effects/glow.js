@@ -3,15 +3,15 @@
  * and gentle organic 3D perspective breathing + interactive parallax tilt on secondary medallion discs.
  * Driven exclusively by the centralized animation loop (zero CSS infinite animations).
  */
-export function createAmbientGlowController({ svg, moonDiscElement, compassDiscElement }) {
-  const starNodes = Array.from(svg.querySelectorAll('.star-node')).map((el, idx) => ({
+export function createAmbientGlowController({ rootElement, moonDiscElement, compassDiscElement }) {
+  const starNodes = Array.from(rootElement.querySelectorAll('.star-node')).map((el, idx) => ({
     el,
     phase: idx * 1.17 + 0.4,
     speed: 0.75 + (idx % 4) * 0.24,
   }));
 
-  const coreAura = svg.querySelector('.core-aura');
-  const instrumentAura = svg.querySelector('.instrument-aura');
+  const coreAura = rootElement.querySelector('.core-aura');
+  const instrumentAura = rootElement.querySelector('.instrument-aura');
 
   let simTime = 0;
 

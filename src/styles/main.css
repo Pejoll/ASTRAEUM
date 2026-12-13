@@ -156,10 +156,57 @@ body {
   pointer-events: none;
 }
 
+.stage-16x9 {
+  position: relative;
+  width: min(100vw, calc(100vh * 16 / 9));
+  height: min(100vh, calc(100vw * 9 / 16));
+  --z-unit: calc(min(100vh, calc(100vw * 9 / 16)) * 0.001);
+}
+
 .astrolabe-svg {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   overflow: visible;
+}
+
+/* True 3D Multi-Plane Volumetric Clock Rig centered pixel-identically at (1340, 645) of 2560x1440 */
+.astrolabe-3d-viewport {
+  position: absolute;
+  left: 52.34375%;
+  top: 44.79167%;
+  width: 48.4375%;
+  height: 86.11111%;
+  transform: translate(-50%, -50%);
+  perspective: calc(var(--z-unit) * 1050);
+  pointer-events: none;
+}
+
+.astrolabe-3d-rig {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  will-change: transform;
+  pointer-events: none;
+}
+
+.clock-plane-3d {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform: translateZ(calc(var(--plane-z, 0) * var(--z-unit)));
+  pointer-events: none;
+}
+
+.clock-plane-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  pointer-events: none;
 }
 
 .layer-interface {

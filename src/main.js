@@ -148,28 +148,30 @@ function bootstrap() {
   const settings = createSettingsStore();
   const canvas = document.getElementById('cosmos-canvas');
   const svg = document.getElementById('astrolabe-svg');
+  const clockRig = document.getElementById('astrolabe-3d-rig');
+  const celestialStage = document.getElementById('celestial-stage');
 
-  if (!canvas || !svg) {
+  if (!canvas || !svg || !clockRig || !celestialStage) {
     throw new Error('ASTRAEUM root layers missing from DOM.');
   }
 
   svg.replaceChildren();
 
-  // Build layered SVG celestial instruments
+  // Build layered SVG celestial instruments (stationary sky + 7-plane true 3D volumetric clock)
   const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
   const constellations = createConstellationLayer(svg);
-  const astrolabe = buildAstrolabe(svg, ringRegistry);
+  const astrolabe = buildAstrolabe(svg, clockRig, ringRegistry);
   const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage, glow, clock-only hover parallax, dashboard & interactions
+  // Build WebGL 3D atmospheric stage, glow, true 3D clock hover parallax, dashboard & interactions
   const cosmos = createCosmosStage(canvas, settings);
   const ambientGlow = createAmbientGlowController({
-    svg,
+    rootElement: celestialStage,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
-  const parallax = createParallaxController({ clockElement: astrolabe.clockBody });
+  const parallax = createParallaxController({ clockRig });
   const dashboard = createDashboardController();
   const interactions = createInteractionController({
     svg,
@@ -205,6 +207,7 @@ function bootstrap() {
     parallax.update(dt, {
       enabled: state.mouseParallaxEnabled,
       strength: state.parallaxStrength,
+      animationSpeed: state.animationSpeed,
     });
 
     ringRegistry.update(dt, elapsed, state.animationSpeed);

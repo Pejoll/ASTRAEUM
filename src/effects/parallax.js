@@ -1,13 +1,14 @@
 /**
- * Clock-focused damped 3D hover parallax controller.
- * Moves and tilts ONLY the central mechanical astrolabe clock in response to pointer movement,
- * leaving the entire cosmic background, mist, arcs, constellations, and side medallions anchored.
+ * Volumetric 3D hover controller for the multi-plane CSS preserve-3d astrolabe rig.
+ * Tilts ONLY `#astrolabe-3d-rig` in true 3D perspective so its 7 Z-separated rings, hands,
+ * and central core visibly separate in depth, while the entire background stays anchored.
  */
-export function createParallaxController({ clockElement }) {
+export function createParallaxController({ clockRig }) {
   let targetX = 0;
   let targetY = 0;
   let currentX = 0;
   let currentY = 0;
+  let simTime = 0;
 
   function onPointerMove(e) {
     const w = window.innerWidth || 1;
@@ -25,25 +26,32 @@ export function createParallaxController({ clockElement }) {
   window.addEventListener('pointerleave', onPointerLeave, { passive: true });
   window.addEventListener('blur', onPointerLeave, { passive: true });
 
-  function update(dt, { enabled = true, strength = 1.0 } = {}) {
+  function update(dt, { enabled = true, strength = 1.0, animationSpeed = 1.0 } = {}) {
+    if (animationSpeed > 0) {
+      simTime += dt * animationSpeed;
+    }
+
     const effectiveStrength = enabled ? Math.max(0, Math.min(2, strength)) : 0;
     const goalX = targetX * effectiveStrength;
     const goalY = targetY * effectiveStrength;
 
-    // Frame-rate-independent exponential smoothing (silky at both 30 FPS and 60 FPS)
-    const smoothing = 1 - Math.exp(-4.5 * dt);
+    // Frame-rate-independent exponential damping for heavy horological inertia
+    const smoothing = 1 - Math.exp(-4.2 * dt);
     currentX += (goalX - currentX) * smoothing;
     currentY += (goalY - currentY) * smoothing;
 
     if (Math.abs(currentX) < 0.0004 && Math.abs(goalX) < 0.0004) currentX = 0;
     if (Math.abs(currentY) < 0.0004 && Math.abs(goalY) < 0.0004) currentY = 0;
 
-    if (clockElement) {
-      const rotY = currentX * 6.0;
-      const rotX = -currentY * 4.5;
-      const shiftX = currentX * 16;
-      const shiftY = currentY * 11;
-      clockElement.style.transform = `perspective(1600px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
+    if (clockRig) {
+      // Gentle subtle idle 3D float + expressive cursor-driven 3D tilt revealing multi-plane Z depth
+      const idleRotY = animationSpeed > 0 ? Math.sin(simTime * 0.22) * 2.4 : 0;
+      const idleRotX = animationSpeed > 0 ? Math.cos(simTime * 0.17) * 1.6 : 0;
+
+      const rotY = currentX * 15.5 + idleRotY;
+      const rotX = -currentY * 12.5 + idleRotX;
+
+      clockRig.style.transform = `rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
     }
 
     return { x: currentX, y: currentY };
