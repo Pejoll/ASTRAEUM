@@ -1,9 +1,9 @@
 /**
- * Multi-layer damped 3D mouse parallax controller.
- * Smoothly interpolates pointer coordinates in [-1, 1] using frame-rate-independent
- * exponential damping and distributes layered depth motion across WebGL, SVG, and mist.
+ * Clock-focused damped 3D hover parallax controller.
+ * Moves and tilts ONLY the central mechanical astrolabe clock in response to pointer movement,
+ * leaving the entire cosmic background, mist, arcs, constellations, and side medallions anchored.
  */
-export function createParallaxController({ celestialStage, atmosphereLayer }) {
+export function createParallaxController({ clockElement }) {
   let targetX = 0;
   let targetY = 0;
   let currentX = 0;
@@ -31,28 +31,19 @@ export function createParallaxController({ celestialStage, atmosphereLayer }) {
     const goalY = targetY * effectiveStrength;
 
     // Frame-rate-independent exponential smoothing (silky at both 30 FPS and 60 FPS)
-    const smoothing = 1 - Math.exp(-4.2 * dt);
+    const smoothing = 1 - Math.exp(-4.5 * dt);
     currentX += (goalX - currentX) * smoothing;
     currentY += (goalY - currentY) * smoothing;
 
-    // Snap tiny residuals to 0 so idle state settles cleanly
     if (Math.abs(currentX) < 0.0004 && Math.abs(goalX) < 0.0004) currentX = 0;
     if (Math.abs(currentY) < 0.0004 && Math.abs(goalY) < 0.0004) currentY = 0;
 
-    // 1. Midground SVG Celestial Stage: subtle 3D perspective tilt + planar shift
-    if (celestialStage) {
-      const rotY = currentX * 4.2;
-      const rotX = -currentY * 2.8;
-      const shiftX = currentX * 11;
-      const shiftY = currentY * 7;
-      celestialStage.style.transform = `perspective(1800px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
-    }
-
-    // 2. Background atmospheric mist depth counter-shift (scaled slightly to prevent edge exposure)
-    if (atmosphereLayer) {
-      const mistX = -currentX * 12;
-      const mistY = -currentY * 8;
-      atmosphereLayer.style.transform = `translate3d(${mistX.toFixed(2)}px, ${mistY.toFixed(2)}px, 0) scale(1.03)`;
+    if (clockElement) {
+      const rotY = currentX * 6.0;
+      const rotX = -currentY * 4.5;
+      const shiftX = currentX * 16;
+      const shiftY = currentY * 11;
+      clockElement.style.transform = `perspective(1600px) translate3d(${shiftX.toFixed(2)}px, ${shiftY.toFixed(2)}px, 0) rotateY(${rotY.toFixed(3)}deg) rotateX(${rotX.toFixed(3)}deg)`;
     }
 
     return { x: currentX, y: currentY };

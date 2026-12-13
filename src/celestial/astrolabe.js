@@ -730,8 +730,12 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
 
   const stage = svgEl('g', { id: 'astrolabe-assembly', class: 'astrolabe-assembly' });
 
-  // 1. Background sweeping arcs
+  // 1. Background sweeping arcs (anchored to sky, unaffected by clock hover parallax)
   stage.appendChild(buildSweepingArcs(cx, cy));
+
+  // Clock body wrapper: isolates 3D hover parallax strictly to the central mechanical clock
+  const clockBody = svgEl('g', { id: 'astrolabe-clock-body', class: 'astrolabe-clock-body' });
+  clockBody.style.transformOrigin = `${cx}px ${cy}px`;
 
   // 2. Stationary outer luminescence, soft bezel rim blooms & dark cosmic dial cavity
   const baseBackdrop = svgEl('g', { id: 'layer-astrolabe-backdrop' });
@@ -741,7 +745,7 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-wide' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 468, class: 'rim-bloom-tight' }));
   baseBackdrop.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'rim-bloom-inner' }));
-  stage.appendChild(baseBackdrop);
+  clockBody.appendChild(baseBackdrop);
 
   // 3-7. Concentric independently controllable mechanical rings
   const outerHalo = buildOuterHaloRing(cx, cy);
@@ -750,11 +754,11 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
   const glyphRing = buildCelestialGlyphRing(cx, cy);
   const innerRete = buildInnerReteRing(cx, cy);
 
-  stage.appendChild(outerHalo);
-  stage.appendChild(vernier);
-  stage.appendChild(hourDial);
-  stage.appendChild(glyphRing);
-  stage.appendChild(innerRete);
+  clockBody.appendChild(outerHalo);
+  clockBody.appendChild(vernier);
+  clockBody.appendChild(hourDial);
+  clockBody.appendChild(glyphRing);
+  clockBody.appendChild(innerRete);
 
   // Register every ring with distinct slow mechanical velocities for Milestone 3 animation
   ringRegistry.register({
@@ -801,7 +805,7 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
 
   // 8. Real-time clock hands
   const hands = buildClockHands(cx, cy);
-  stage.appendChild(hands.container);
+  clockBody.appendChild(hands.container);
 
   ringRegistry.register({ id: 'hand-hour', element: hands.hourHand, radius: 208, mode: 'clock' });
   ringRegistry.register({ id: 'hand-minute', element: hands.minuteHand, radius: 304, mode: 'clock' });
@@ -809,12 +813,14 @@ export function buildAstrolabe(svg, ringRegistry, { cx = ASTROLABE_CENTER.cx, cy
 
   // 9. Central luminous observatory emblem
   const core = buildCentralCore(cx, cy);
-  stage.appendChild(core);
+  clockBody.appendChild(core);
 
+  stage.appendChild(clockBody);
   svg.appendChild(stage);
 
   return {
     stage,
+    clockBody,
     core,
     hands,
     rings: { outerHalo, vernier, hourDial, glyphRing, innerRete },
