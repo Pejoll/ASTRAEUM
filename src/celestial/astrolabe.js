@@ -333,8 +333,14 @@ function buildVernierRing(cx, cy) {
 function buildFacetedHourDial(cx, cy, fractureEnabled = true) {
   const g = svgEl('g', { id: 'ring-hour-dial', class: 'astrolabe-ring ring-hour-dial' });
 
-  // Framing bevel rims (subtly interrupted over the upper-left fracture arc when fractured)
-  g.appendChild(svgEl('circle', { cx, cy, r: 416, class: 'ring-hairline' }));
+  // Framing bevel rims: outer r=416 rim breaks open over 255°..346° when crystalline fracture is active
+  const outerRimIntact = svgEl('circle', { cx, cy, r: 416, class: 'ring-hairline' });
+  const outerRimFractured = svgEl('path', {
+    d: describeArc(cx, cy, 416, 346, 615, 1),
+    class: 'ring-hairline',
+  });
+  g.appendChild(outerRimIntact);
+  g.appendChild(outerRimFractured);
   g.appendChild(svgEl('circle', { cx, cy, r: 322, class: 'ring-stroke-luminous' }));
   g.appendChild(svgEl('circle', { cx, cy, r: 316, class: 'ring-hairline-faint' }));
 
@@ -419,6 +425,8 @@ function buildFacetedHourDial(cx, cy, fractureEnabled = true) {
   function setFractureEnabled(enabled) {
     const on = Boolean(enabled);
     intactUpperLeft.style.display = on ? 'none' : '';
+    outerRimIntact.style.display = on ? 'none' : '';
+    outerRimFractured.style.display = on ? '' : 'none';
     fracture.setEnabled(on);
   }
 
