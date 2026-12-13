@@ -33,14 +33,6 @@
   color: color-mix(in srgb, var(--color-ink-sky) 88%, transparent);
 }
 
-.ephem-note {
-  margin-top: clamp(2px, 0.25vh, 4px);
-  font-family: var(--font-sans);
-  font-size: clamp(7px, 0.68vh, 10px);
-  letter-spacing: 0.18em;
-  color: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
-}
-
 /* Optional lunar detail strip (anchored cleanly beneath Moon medallion area) */
 .moon-detail-strip {
   position: absolute;
