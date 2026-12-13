@@ -1,0 +1,351 @@
+:root {
+  /* Default Theme: Astraeum Violet */
+  --color-bg-deep: #171322;
+  --color-bg-mid: #211b35;
+  --color-bg-indigo: #29233f;
+  --color-accent-primary: #a995d8;
+  --color-accent-pale: #c9b8ef;
+  --color-ink-sky: #e7e2f2;
+  --color-ink-muted: #777b9f;
+  --color-mist-light: #f0edf7;
+  --color-ink-horizon: #211b35;
+  --color-ink-horizon-muted: #554f73;
+
+  --font-serif: 'Cormorant Garamond', Georgia, serif;
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, monospace;
+
+  --frame-inset: clamp(20px, 2.3vh, 38px);
+  --glow-intensity: 1;
+}
+
+[data-theme='sapphire'] {
+  --color-bg-deep: #0e1628;
+  --color-bg-mid: #16223c;
+  --color-bg-indigo: #1f3052;
+  --color-accent-primary: #8baae3;
+  --color-accent-pale: #bcd0f5;
+  --color-ink-sky: #e4ebf7;
+  --color-ink-muted: #7383a8;
+  --color-mist-light: #e9eff8;
+  --color-ink-horizon: #15213a;
+  --color-ink-horizon-muted: #4b5c80;
+}
+
+[data-theme='obsidian'] {
+  --color-bg-deep: #111218;
+  --color-bg-mid: #1a1c25;
+  --color-bg-indigo: #252835;
+  --color-accent-primary: #aeb3c7;
+  --color-accent-pale: #d3d7e4;
+  --color-ink-sky: #eaecf2;
+  --color-ink-muted: #7c8194;
+  --color-mist-light: #eef0f5;
+  --color-ink-horizon: #1a1c25;
+  --color-ink-horizon-muted: #53586b;
+}
+
+[data-theme='gilded'] {
+  --color-bg-deep: #151424;
+  --color-bg-mid: #1e1c32;
+  --color-bg-indigo: #2a2742;
+  --color-accent-primary: #cbb384;
+  --color-accent-pale: #e3d3b1;
+  --color-ink-sky: #f1ede4;
+  --color-ink-muted: #8c869c;
+  --color-mist-light: #f2eee6;
+  --color-ink-horizon: #1f1c30;
+  --color-ink-horizon-muted: #5e5870;
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background-color: var(--color-bg-deep);
+  color: var(--color-ink-sky);
+  font-family: var(--font-sans);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  user-select: none;
+}
+
+.astraeum-viewport {
+  position: relative;
+  width: 100vw;
+  height: 100vh;
+  overflow: hidden;
+  background: linear-gradient(
+    180deg,
+    var(--color-bg-deep) 0%,
+    var(--color-bg-mid) 42%,
+    var(--color-bg-indigo) 62%,
+    color-mix(in srgb, var(--color-accent-primary) 55%, var(--color-mist-light)) 82%,
+    var(--color-mist-light) 100%
+  );
+}
+
+.layer {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.layer-cosmos {
+  z-index: 0;
+  display: block;
+}
+
+.layer-atmosphere {
+  z-index: 1;
+  pointer-events: none;
+  background:
+    radial-gradient(
+      ellipse 72% 48% at 50% 98%,
+      color-mix(in srgb, var(--color-mist-light) 82%, transparent) 0%,
+      color-mix(in srgb, var(--color-accent-pale) 26%, transparent) 46%,
+      transparent 76%
+    ),
+    radial-gradient(
+      circle at 52% 46%,
+      color-mix(in srgb, var(--color-accent-primary) calc(16% * var(--glow-intensity)), transparent) 0%,
+      transparent 44%
+    );
+}
+
+.layer-celestial {
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  pointer-events: none;
+}
+
+.astrolabe-svg {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+
+.layer-interface {
+  z-index: 3;
+  pointer-events: none;
+}
+
+/* Architectural hairline frame */
+.frame-border {
+  position: absolute;
+  inset: var(--frame-inset);
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 16%, transparent);
+}
+
+.frame-tick {
+  position: absolute;
+  font-family: var(--font-mono);
+  font-size: clamp(10px, 0.9vh, 14px);
+  line-height: 1;
+  color: color-mix(in srgb, var(--color-accent-pale) 55%, transparent);
+}
+
+.frame-tick-tl {
+  top: -0.65em;
+  left: -0.35em;
+}
+
+.frame-tick-tr {
+  top: -0.65em;
+  right: -0.35em;
+}
+
+.frame-tick-bl {
+  bottom: -0.65em;
+  left: -0.35em;
+  color: color-mix(in srgb, var(--color-ink-horizon) 45%, transparent);
+}
+
+.frame-tick-br {
+  bottom: -0.65em;
+  right: -0.35em;
+  color: color-mix(in srgb, var(--color-ink-horizon) 45%, transparent);
+}
+
+/* Header (Top Left) */
+.observatory-header {
+  position: absolute;
+  top: calc(var(--frame-inset) + clamp(22px, 3.2vh, 48px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+}
+
+.observatory-title {
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: clamp(26px, 3vh, 46px);
+  letter-spacing: 0.24em;
+  color: var(--color-ink-sky);
+  line-height: 1.05;
+}
+
+.observatory-subtitle {
+  margin-top: 6px;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(14px, 1.5vh, 22px);
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-accent-pale) 80%, transparent);
+}
+
+/* Top Right Status */
+.observatory-status {
+  position: absolute;
+  top: calc(var(--frame-inset) + clamp(26px, 3.4vh, 52px));
+  right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  text-align: right;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.status-primary {
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(11px, 1.05vh, 15px);
+  letter-spacing: 0.2em;
+  color: var(--color-ink-sky);
+}
+
+.status-secondary {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: clamp(10px, 0.85vh, 13px);
+  letter-spacing: 0.14em;
+  color: color-mix(in srgb, var(--color-accent-pale) 65%, transparent);
+}
+
+/* Left Vertical Margin Marking */
+.vertical-meridian-tag {
+  position: absolute;
+  top: 32%;
+  left: calc(var(--frame-inset) + clamp(10px, 1vw, 18px));
+  writing-mode: vertical-rl;
+  transform: rotate(180deg);
+  font-family: var(--font-mono);
+  font-size: clamp(9px, 0.8vh, 12px);
+  letter-spacing: 0.22em;
+  color: color-mix(in srgb, var(--color-accent-pale) 45%, transparent);
+}
+
+/* Bottom Left Primary Editorial Clock (Horizon Mist Zone) */
+.primary-readout {
+  position: absolute;
+  bottom: calc(var(--frame-inset) + clamp(26px, 4.4vh, 66px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  color: var(--color-ink-horizon);
+  min-width: clamp(240px, 21vw, 420px);
+}
+
+.readout-eyebrow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-sans);
+  font-weight: 400;
+  font-size: clamp(10px, 0.95vh, 14px);
+  letter-spacing: 0.18em;
+  color: var(--color-ink-horizon-muted);
+}
+
+.readout-rule {
+  margin: clamp(8px, 1vh, 14px) 0 clamp(6px, 0.9vh, 12px);
+  height: 1px;
+  width: 100%;
+  background: linear-gradient(
+    90deg,
+    color-mix(in srgb, var(--color-ink-horizon) 36%, transparent) 0%,
+    color-mix(in srgb, var(--color-ink-horizon) 10%, transparent) 78%,
+    transparent 100%
+  );
+}
+
+.readout-time-row {
+  display: flex;
+  align-items: baseline;
+  gap: clamp(10px, 1vw, 18px);
+}
+
+.readout-time {
+  font-family: var(--font-serif);
+  font-weight: 300;
+  font-size: clamp(54px, 6.8vh, 104px);
+  line-height: 0.92;
+  letter-spacing: 0.02em;
+  font-variant-numeric: lining-nums tabular-nums;
+  color: var(--color-ink-horizon);
+}
+
+.readout-meta {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+
+.readout-seconds {
+  font-family: var(--font-mono);
+  font-weight: 300;
+  font-size: clamp(13px, 1.35vh, 20px);
+  color: var(--color-ink-horizon-muted);
+}
+
+.readout-meridiem {
+  font-family: var(--font-sans);
+  font-weight: 500;
+  font-size: clamp(10px, 0.95vh, 13px);
+  letter-spacing: 0.14em;
+  color: var(--color-ink-horizon-muted);
+}
+
+.readout-mode-label {
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(13px, 1.3vh, 19px);
+  color: var(--color-ink-horizon-muted);
+}
+
+.readout-footer {
+  margin-top: clamp(10px, 1.3vh, 18px);
+  padding-top: clamp(8px, 1vh, 12px);
+  border-top: 1px solid color-mix(in srgb, var(--color-ink-horizon) 18%, transparent);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-weight: 400;
+  font-size: clamp(10px, 0.9vh, 13px);
+  letter-spacing: 0.1em;
+  color: var(--color-ink-horizon-muted);
+}
+
+.dashboard-hidden .observatory-header,
+.dashboard-hidden .observatory-status,
+.dashboard-hidden .vertical-meridian-tag,
+.dashboard-hidden .primary-readout {
+  opacity: 0;
+  transition: opacity 0.4s ease;
+}
+
+.observatory-header,
+.observatory-status,
+.vertical-meridian-tag,
+.primary-readout {
+  transition: opacity 0.4s ease;
+}

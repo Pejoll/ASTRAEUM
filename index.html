@@ -1,0 +1,78 @@
+<!doctype html>
+<html lang="en" data-theme="violet">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>ASTRAEUM — Interactive Celestial Observatory</title>
+    <link rel="stylesheet" href="./assets/fonts/fonts.css" />
+  </head>
+  <body>
+    <main id="astraeum-root" class="astraeum-viewport" aria-label="ASTRAEUM Celestial Observatory">
+      <!-- Layer 0: Three.js Atmospheric WebGL Canvas -->
+      <canvas id="cosmos-canvas" class="layer layer-cosmos" aria-hidden="true"></canvas>
+
+      <!-- Layer 1: Atmospheric Horizon Mist & Subtle Depth Gradients -->
+      <div class="layer layer-atmosphere" aria-hidden="true"></div>
+
+      <!-- Layer 2: Precision SVG Celestial Stage -->
+      <div id="celestial-stage" class="layer layer-celestial">
+        <svg
+          id="astrolabe-svg"
+          class="astrolabe-svg"
+          viewBox="0 0 2560 1440"
+          preserveAspectRatio="xMidYMid meet"
+          role="img"
+          aria-label="ASTRAEUM Celestial Instrument"
+        ></svg>
+      </div>
+
+      <!-- Layer 3: Editorial Frame & Instrument-Integrated Typography -->
+      <div id="interface-layer" class="layer layer-interface">
+        <div class="frame-border" aria-hidden="true">
+          <span class="frame-tick frame-tick-tl">+</span>
+          <span class="frame-tick frame-tick-tr">+</span>
+          <span class="frame-tick frame-tick-bl">+</span>
+          <span class="frame-tick frame-tick-br">+</span>
+        </div>
+
+        <header class="observatory-header">
+          <h1 class="observatory-title">ASTRAEUM</h1>
+          <p class="observatory-subtitle">celestial observatory</p>
+        </header>
+
+        <aside class="observatory-status" aria-label="Observatory epoch">
+          <span class="status-primary" id="status-sector">ZENITH SECTOR IV</span>
+          <span class="status-secondary" id="status-epoch">SIDEREAL LOCK · ONLINE</span>
+        </aside>
+
+        <div class="vertical-meridian-tag" aria-hidden="true">
+          <span id="meridian-label">MERIDIAN · UTC+00:00</span>
+        </div>
+
+        <section class="primary-readout" aria-label="Local astronomical time">
+          <div class="readout-eyebrow">
+            <span id="readout-day">SUNDAY</span>
+            <span class="eyebrow-dot">·</span>
+            <span id="readout-date">13 DECEMBER 2026</span>
+          </div>
+          <div class="readout-rule" aria-hidden="true"></div>
+          <div class="readout-time-row">
+            <time id="readout-time" class="readout-time">00:00</time>
+            <div class="readout-meta">
+              <span id="readout-seconds" class="readout-seconds">:00</span>
+              <span id="readout-meridiem" class="readout-meridiem"></span>
+              <span id="readout-mode-label" class="readout-mode-label">observatory</span>
+            </div>
+          </div>
+          <div class="readout-footer">
+            <span id="readout-utc">UTC+00:00</span>
+            <span class="footer-sep">·</span>
+            <span id="readout-lunar">LUNAR PHASE — PENDING</span>
+          </div>
+        </section>
+      </div>
+    </main>
+
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>
