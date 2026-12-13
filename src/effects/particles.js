@@ -178,19 +178,18 @@ export function createParticleSystem(
   let currentGlow = glow;
 
   function spawnMeteor(m) {
-    // Graceful upper-sky diagonal trajectories (upper-left -> right or upper-right -> left)
-    const leftToRight = Math.random() > 0.38;
-    const angleDeg = leftToRight ? -(14 + Math.random() * 16) : -(150 + Math.random() * 16);
+    // Unified celestial flow: glide smoothly from upper-right toward lower-left parallel to the ecliptic sweep
+    const angleDeg = -(158 + Math.random() * 10);
     const rad = (angleDeg * Math.PI) / 180;
-    const speed = 7.5 + Math.random() * 4.5;
-    const length = 2.0 + Math.random() * 1.4;
+    const speed = 7.2 + Math.random() * 3.8;
+    const length = 2.1 + Math.random() * 1.3;
 
-    m.startX = leftToRight ? -(6 + Math.random() * 6) : 6 + Math.random() * 6;
-    m.startY = 2.4 + Math.random() * 3.6;
+    m.startX = 5.5 + Math.random() * 6.5;
+    m.startY = 2.6 + Math.random() * 3.4;
     m.z = -4.2 + Math.random() * 1.8;
     m.vx = Math.cos(rad) * speed;
     m.vy = Math.sin(rad) * speed;
-    m.duration = 0.85 + Math.random() * 0.45;
+    m.duration = 0.9 + Math.random() * 0.45;
     m.age = 0;
     m.active = true;
 
