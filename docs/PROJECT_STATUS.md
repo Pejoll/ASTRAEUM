@@ -43,10 +43,13 @@
   - Clickable constellations highlighting star lines and revealing J2000 coordinates.
 - Prepared `src/core/settings.js` with continuous intensity settings (`nebulaIntensity`, `dustIntensity`, `meteorIntensity`, `parallaxStrength`, `crystallineFracture`) for Milestone 6's Wallpaper Engine sliders.
 
-### 3D CAD Cylindrical Astrolabe Upgrade ✅
-- Authored parametric Build123d / OpenCASCADE script (`cad/build_clock.py`) generating 12 named 3D B-Rep horological solids (`cylinder_case` with 72 machined longitudinal coin-edge flutes & stepped recessed chamber, `ring_outer_halo` with 4 cardinal lugs, 60-tick raised `ring_vernier`, beveled `dial_intact_main` / `dial_intact_upper_left`, 26 jagged 3D beveled `crystal_shards`, `ring_celestial_glyphs`, `ring_inner_rete`, 3D sculpted `hand_hour` / `hand_minute` / `hand_second`, and domed `central_core`), exported offline to `public/assets/models/astraeum_clock.glb` (`297.4 KB`, `14,730` tris) and verified in the GemCAD 3D viewer.
-- Built `src/celestial/clock-3d.js` loading `astraeum_clock.glb` into Three.js with subdued offline studio PBR reflections (`RoomEnvironment` + `PMREMGenerator` at `0.28`), dark smoked-amethyst/obsidian materials, flat-shaded crystal bevels with crisp `EdgesGeometry` highlights, high-DPI procedural `CanvasTexture` overlays (Roman numerals `XII`–`XI`, curved inscriptions, pointed Gothic lancet filigree, central observatory eye emblem), independent 3D ring motion, live clock hands, and damped clock-only 3D hover tilt (leaving the entire background calm and anchored).
-- Verified at `2560×1440` (`0` console/page/network errors, `astraeum_clock.glb` HTTP `200`, `npm run build` in `1.45s`).
+### 3D CAD Cylindrical Astrolabe Upgrade (v2 + Custom GLSL Shaders) ✅
+- Authored remade v2 parametric Build123d / OpenCASCADE horological model (`cad/build_clock.py` → `public/assets/models/astraeum_clock.glb`, `565.1 KB`, `28,426` tris): 96 fine coin-edge watch-case flutes, multi-tier chamfered bezel shoulders, 3-tier recessed astronomical chamber, slender machined outer gimbal ring, 60 tapered raised vernier indices, beveled smoked-amethyst Roman cartouches, 70 sleek razor-thin 3D shattered crystal plates & splinters, pitched-facet 3D dauphine hands, and a tiered central tourbillon hub.
+- Authored custom GLSL horological shaders (`src/celestial/clock-shaders.js`) and wired them into `src/celestial/clock-3d.js` (zero CAD wireframe outlines, zero external HDRI/CDN dependencies):
+  - **Brushed Anisotropic Titanium & Fresnel Rim-Light Shader** (procedural circular watchmaker satin grain + cool moonlight grazing rims).
+  - **Refractive Smoked-Amethyst & Shattered Crystal Glass Shader** (screen-space flat facet normals, Schlick Fresnel luminous crystal edges, subtle internal caustic sheen, and violet-ice dispersion).
+  - **Curved Anti-Reflective Sapphire Watch-Crystal Dome Shader** gliding softly over the recessed chamber on tilt.
+- Verified at `2560×1440` (`0` console/page/GLSL/network errors, `astraeum_clock.glb` HTTP `200`, `npm run build` in `1.63s`).
 
 ---
 

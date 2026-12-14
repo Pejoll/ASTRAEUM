@@ -1,92 +1,84 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
-import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
 import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
+import {
+  createBrushedMetalShaderMaterial,
+  createCrystalGlassShaderMaterial,
+  createSapphireDomeMaterial,
+} from './clock-shaders.js';
 
 const THEME_3D_PALETTES = {
   violet: {
-    caseColor: 0x29233f,
-    caseEmissive: 0x19142b,
-    metalDark: 0x43386b,
-    metalMid: 0x625394,
+    caseBase: 0x221b38,
+    metalDark: 0x352c57,
+    metalMid: 0x524582,
     metalBright: 0xe7e2f2,
-    crystalMain: 0x362d59,
-    crystalEmissive: 0x201a38,
-    shardColor: 0x8673bd,
-    shardEmissive: 0x3b2f66,
-    edgeHex: 0xc9b8ef,
-    edgeBrightHex: 0xf0edf7,
-    keyLight: 0xf0edf7,
-    rimLight: 0xa995d8,
-    coreLight: 0xc9b8ef,
+    rimColor: 0xb9a4e8,
+    crystalDeep: 0x1e1738,
+    crystalMid: 0x3e3269,
+    shardDeep: 0x453578,
+    shardMid: 0x9b86d9,
+    edgeBright: 0xf0edf7,
+    dispersion: 0xa4c8ff,
     textHex: '#ECE7F8',
     accentHex: '#C9B8EF',
-    bgDarkHex: '#1D1730',
-    haloInner: 'rgba(185, 166, 232, 0.34)',
-    haloMid: 'rgba(145, 125, 200, 0.14)',
+    bgDarkHex: '#18132B',
+    haloInner: 'rgba(185, 166, 232, 0.32)',
+    haloMid: 'rgba(145, 125, 200, 0.13)',
   },
   sapphire: {
-    caseColor: 0x111c33,
-    caseEmissive: 0x060c18,
-    metalDark: 0x1d2e52,
-    metalMid: 0x314a7d,
-    metalBright: 0xdbe6fa,
-    crystalMain: 0x162647,
-    crystalEmissive: 0x0a1326,
-    shardColor: 0x395894,
-    shardEmissive: 0x17294d,
-    edgeHex: 0xbcd0f5,
-    edgeBrightHex: 0xeef4fc,
-    keyLight: 0xe8f1ff,
-    rimLight: 0x8baae3,
-    coreLight: 0xbcd0f5,
+    caseBase: 0x13203b,
+    metalDark: 0x203561,
+    metalMid: 0x36558f,
+    metalBright: 0xe6eefc,
+    rimColor: 0x9cbcf2,
+    crystalDeep: 0x121e3b,
+    crystalMid: 0x274075,
+    shardDeep: 0x2b4782,
+    shardMid: 0x7ea7eb,
+    edgeBright: 0xeef4fc,
+    dispersion: 0xb8e6ff,
     textHex: '#E8EFFB',
     accentHex: '#BCD0F5',
     bgDarkHex: '#0E1628',
-    haloInner: 'rgba(166, 195, 242, 0.28)',
-    haloMid: 'rgba(116, 150, 214, 0.11)',
+    haloInner: 'rgba(166, 195, 242, 0.30)',
+    haloMid: 'rgba(116, 150, 214, 0.12)',
   },
   obsidian: {
-    caseColor: 0x15171f,
-    caseEmissive: 0x07080c,
-    metalDark: 0x262936,
-    metalMid: 0x404559,
-    metalBright: 0xe6e8f0,
-    crystalMain: 0x1d202b,
-    crystalEmissive: 0x0d0e14,
-    shardColor: 0x4d5266,
-    shardEmissive: 0x20232e,
-    edgeHex: 0xcbd0de,
-    edgeBrightHex: 0xf4f5f9,
-    keyLight: 0xf4f5fa,
-    rimLight: 0xaeb3c7,
-    coreLight: 0xd3d7e4,
+    caseBase: 0x181a24,
+    metalDark: 0x2a2e3d,
+    metalMid: 0x474c61,
+    metalBright: 0xf0f2f7,
+    rimColor: 0xc2c7d8,
+    crystalDeep: 0x171924,
+    crystalMid: 0x323647,
+    shardDeep: 0x3f4459,
+    shardMid: 0x9fa5ba,
+    edgeBright: 0xf5f6fa,
+    dispersion: 0xc9d8f5,
     textHex: '#EFF1F6',
     accentHex: '#D3D7E4',
     bgDarkHex: '#12131A',
-    haloInner: 'rgba(205, 210, 224, 0.25)',
+    haloInner: 'rgba(205, 210, 224, 0.26)',
     haloMid: 'rgba(155, 160, 180, 0.10)',
   },
   gilded: {
-    caseColor: 0x19172b,
-    caseEmissive: 0x080712,
-    metalDark: 0x2d2842,
-    metalMid: 0x574c63,
-    metalBright: 0xf0e6d2,
-    crystalMain: 0x211d36,
-    crystalEmissive: 0x0f0d1c,
-    shardColor: 0x6b5c49,
-    shardEmissive: 0x2b2319,
-    edgeHex: 0xdfd0b0,
-    edgeBrightHex: 0xf7f2e6,
-    keyLight: 0xfaf3e3,
-    rimLight: 0xcbb384,
-    coreLight: 0xe3d3b1,
+    caseBase: 0x1d1a30,
+    metalDark: 0x332d4a,
+    metalMid: 0x635568,
+    metalBright: 0xf5efe2,
+    rimColor: 0xdcc596,
+    crystalDeep: 0x1c1830,
+    crystalMid: 0x3e3559,
+    shardDeep: 0x57493d,
+    shardMid: 0xc9b081,
+    edgeBright: 0xfaf4e6,
+    dispersion: 0xebd7ff,
     textHex: '#F3EFE6',
     accentHex: '#E3D3B1',
     bgDarkHex: '#151424',
-    haloInner: 'rgba(222, 203, 166, 0.28)',
-    haloMid: 'rgba(184, 160, 118, 0.11)',
+    haloInner: 'rgba(222, 203, 166, 0.30)',
+    haloMid: 'rgba(184, 160, 118, 0.12)',
   },
 };
 
@@ -116,10 +108,6 @@ function drawCurvedText(ctx, text, cx, cy, radius, startDeg, endDeg, reverse = f
   ctx.restore();
 }
 
-/**
- * Generates high-DPI transparent Roman numeral texture (12h dial, XII..XI)
- * aligned directly onto the 3D beveled smoked-amethyst crystal cartouches.
- */
 function createRomanDialTexture({ textHex, accentHex, fractureEnabled, maxAnisotropy }) {
   const size = 2048;
   const canvas = document.createElement('canvas');
@@ -131,7 +119,7 @@ function createRomanDialTexture({ textHex, accentHex, fractureEnabled, maxAnisot
 
   ctx.clearRect(0, 0, size, size);
 
-  const rMid = size * 0.5 * 0.797;
+  const rMid = size * 0.5 * 0.796;
   const romanHours = ['XII', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI'];
 
   for (let i = 0; i < 12; i++) {
@@ -153,12 +141,12 @@ function createRomanDialTexture({ textHex, accentHex, fractureEnabled, maxAnisot
     ctx.textAlign = 'center';
     ctx.textBaseline = 'middle';
     ctx.fillStyle = textHex;
-    ctx.globalAlpha = isFractured ? 0.8 : 0.94;
+    ctx.globalAlpha = isFractured ? 0.8 : 0.95;
     ctx.fillText(romanHours[i], 0, 0);
 
     if (!isFractured) {
       ctx.fillStyle = accentHex;
-      ctx.globalAlpha = 0.65;
+      ctx.globalAlpha = 0.68;
       for (const dx of [-124, 124]) {
         ctx.beginPath();
         ctx.moveTo(dx, -6);
@@ -179,10 +167,6 @@ function createRomanDialTexture({ textHex, accentHex, fractureEnabled, maxAnisot
   return tex;
 }
 
-/**
- * Generates high-DPI curved astronomical inscriptions + fine outer orbital hairlines
- * attached to the 3D `ring_outer_halo`.
- */
 function createOuterInscriptionTexture({ textHex, accentHex, maxAnisotropy }) {
   const size = 2048;
   const canvas = document.createElement('canvas');
@@ -200,14 +184,14 @@ function createOuterInscriptionTexture({ textHex, accentHex, maxAnisotropy }) {
   ctx.lineWidth = 2.0;
   ctx.setLineDash([120, 34, 18, 34]);
   ctx.beginPath();
-  ctx.arc(cx, cy, 1.195 * pxPerUnit, 0, Math.PI * 2);
+  ctx.arc(cx, cy, 1.185 * pxPerUnit, 0, Math.PI * 2);
   ctx.stroke();
   ctx.setLineDash([]);
 
   ctx.font = '400 26px "Inter", sans-serif';
   ctx.fillStyle = textHex;
   ctx.globalAlpha = 0.78;
-  const rText = 1.052 * pxPerUnit;
+  const rText = 1.045 * pxPerUnit;
   drawCurvedText(ctx, 'ZENITH MERIDIAN  ·  SECTOR I', cx, cy, rText, 14, 76, false);
   drawCurvedText(ctx, 'ECLIPTIC LONGITUDE  ·  EPOCH J2000', cx, cy, rText + 10, 168, 102, true);
   drawCurvedText(ctx, 'CELESTIAL EQUATOR  ·  SECTOR III', cx, cy, rText + 10, 258, 192, true);
@@ -220,10 +204,6 @@ function createOuterInscriptionTexture({ textHex, accentHex, maxAnisotropy }) {
   return tex;
 }
 
-/**
- * Generates razor-fine pointed 12-petal Gothic lancet filigree + sidereal markings
- * rotating cleanly inside the deep recessed 3D chamber.
- */
 function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
   const size = 1536;
   const canvas = document.createElement('canvas');
@@ -265,11 +245,10 @@ function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
     ctx.restore();
   }
 
-  // Concentric fine altitude rings
   ctx.strokeStyle = accentHex;
   for (const [r, alpha, lw] of [
-    [0.57, 0.32, 1.8],
-    [0.48, 0.22, 1.4],
+    [0.57, 0.34, 1.8],
+    [0.48, 0.24, 1.4],
     [0.37, 0.16, 1.2],
     [0.26, 0.34, 1.6],
   ]) {
@@ -280,12 +259,10 @@ function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
     ctx.stroke();
   }
 
-  // Sharp-pointed Gothic lancet filigree crowns
-  strokePointedCrown(12, 0.26, 0.545, 0.39, 0, 0.46, 2.0);
-  strokePointedCrown(12, 0.22, 0.445, 0.32, 15, 0.28, 1.5);
+  strokePointedCrown(12, 0.26, 0.545, 0.39, 0, 0.48, 2.0);
+  strokePointedCrown(12, 0.22, 0.445, 0.32, 15, 0.3, 1.5);
   strokePointedCrown(8, 0.19, 0.37, 0.27, 22.5, 0.22, 1.3);
 
-  // 12 ultra-fine radial meridian lines
   ctx.globalAlpha = 0.16;
   ctx.lineWidth = 1.2;
   for (let i = 0; i < 12; i++) {
@@ -297,11 +274,10 @@ function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
     ctx.stroke();
   }
 
-  // Sidereal hour-angle micro markings (00h..21h) + 4-point star sparkles
   const hours = ['00h', '03h', '06h', '09h', '12h', '15h', '18h', '21h'];
   ctx.font = '300 22px "JetBrains Mono", monospace';
   ctx.fillStyle = textHex;
-  ctx.globalAlpha = 0.62;
+  ctx.globalAlpha = 0.64;
   ctx.textAlign = 'center';
   ctx.textBaseline = 'middle';
   hours.forEach((label, idx) => {
@@ -314,9 +290,8 @@ function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
     ctx.restore();
   });
 
-  // 4 cardinal luminous four-point star nodes
   ctx.fillStyle = textHex;
-  ctx.globalAlpha = 0.85;
+  ctx.globalAlpha = 0.88;
   for (let i = 0; i < 4; i++) {
     const [sx, sy] = pxy(0.57, i * 90);
     ctx.beginPath();
@@ -339,9 +314,6 @@ function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
   return tex;
 }
 
-/**
- * Generates the signature dark obsidian observatory eye/aperture emblem seated on the 3D central hub.
- */
 function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy }) {
   const size = 512;
   const canvas = document.createElement('canvas');
@@ -353,21 +325,19 @@ function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy 
 
   ctx.clearRect(0, 0, size, size);
 
-  // Dark obsidian circular aperture face
   ctx.fillStyle = bgDarkHex;
   ctx.beginPath();
   ctx.arc(cx, cy, 232, 0, Math.PI * 2);
   ctx.fill();
 
-  // Concentric luminous aperture rings
   ctx.strokeStyle = accentHex;
-  ctx.globalAlpha = 0.65;
+  ctx.globalAlpha = 0.68;
   ctx.lineWidth = 4;
   ctx.beginPath();
   ctx.arc(cx, cy, 224, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.globalAlpha = 0.35;
+  ctx.globalAlpha = 0.36;
   ctx.lineWidth = 3;
   ctx.setLineDash([8, 16]);
   ctx.beginPath();
@@ -376,15 +346,14 @@ function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy 
   ctx.setLineDash([]);
 
   ctx.strokeStyle = textHex;
-  ctx.globalAlpha = 0.84;
+  ctx.globalAlpha = 0.86;
   ctx.lineWidth = 4.5;
   ctx.beginPath();
   ctx.arc(cx, cy, 152, 0, Math.PI * 2);
   ctx.stroke();
 
-  // Subtle 8-point compass star burst
   ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.2;
+  ctx.globalAlpha = 0.22;
   ctx.beginPath();
   for (let i = 0; i < 16; i++) {
     const r = i % 4 === 0 ? 140 : i % 2 === 0 ? 82 : 34;
@@ -397,7 +366,6 @@ function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy 
   ctx.closePath();
   ctx.fill();
 
-  // Signature stylized observatory eye aperture
   ctx.fillStyle = bgDarkHex;
   ctx.strokeStyle = textHex;
   ctx.globalAlpha = 0.96;
@@ -410,9 +378,8 @@ function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy 
   ctx.fill();
   ctx.stroke();
 
-  // Luminous iris & central 4-point starlight pupil
   ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.32;
+  ctx.globalAlpha = 0.34;
   ctx.beginPath();
   ctx.arc(cx, cy, 42, 0, Math.PI * 2);
   ctx.fill();
@@ -464,9 +431,9 @@ function createHaloGlowTexture({ haloInner, haloMid }) {
 }
 
 /**
- * Loads the Build123d parametric 3D cylindrical astrolabe (`./assets/models/astraeum_clock.glb`)
- * into the Three.js scene with dark nocturnal smoked-amethyst PBR materials, crisp bevel
- * edge-highlights, high-DPI engraved filigree/Roman/core overlays, live hands, and damped 3D tilt.
+ * Loads the v2 Build123d luxury horological 3D cylindrical astrolabe (`./assets/models/astraeum_clock.glb`)
+ * shaded with custom GLSL brushed titanium, refractive cut amethyst & shattered crystal glass,
+ * and a curved anti-reflective sapphire watch crystal dome.
  */
 export function createClock3D(
   scene,
@@ -477,119 +444,69 @@ export function createClock3D(
   const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const palette = THEME_3D_PALETTES[theme] || THEME_3D_PALETTES.violet;
 
-  // Subdued nocturnal studio reflections (avoid blinding white lightbox blowouts!)
-  const pmrem = new THREE.PMREMGenerator(renderer);
-  const envTex = pmrem.fromScene(new RoomEnvironment(), 0.04).texture;
-  scene.environment = envTex;
-  scene.environmentIntensity = 0.28;
-
   const clockRoot = new THREE.Group();
   clockRoot.name = 'astraeum_clock_3d_root';
   scene.add(clockRoot);
 
-  // Restrained nocturnal moonlight lighting rig (prevents specular white blowouts on flat Roman cells)
-  const ambientLight = new THREE.AmbientLight(palette.rimLight, 0.68);
-  const keyLight = new THREE.DirectionalLight(palette.keyLight, 0.92);
-  keyLight.position.set(-4.5, 5.5, 8.5);
-
-  const rimLight = new THREE.DirectionalLight(palette.rimLight, 0.95);
-  rimLight.position.set(5.5, -4.5, 4.0);
-
-  const backRimLight = new THREE.DirectionalLight(palette.coreLight, 0.75);
-  backRimLight.position.set(0.0, 4.0, -5.0);
-
-  const corePointLight = new THREE.PointLight(palette.coreLight, 1.15 * glow, 5.5, 1.8);
-  corePointLight.position.set(0, 0, 0.48);
-  clockRoot.add(corePointLight);
-
-  scene.add(ambientLight, keyLight, rimLight, backRimLight);
-
-  // Color-true cosmic violet-lavender PBR materials harmonized with the SVG observatory
+  // Custom GLSL horological shader materials (no CAD wireframe outlines!)
   const materials = {
-    case: new THREE.MeshStandardMaterial({
-      color: palette.caseColor,
-      emissive: palette.caseEmissive,
-      emissiveIntensity: 0.72,
-      metalness: 0.48,
-      roughness: 0.42,
-      envMapIntensity: 0.42,
-    }),
-    metalDark: new THREE.MeshStandardMaterial({
-      color: palette.metalDark,
-      emissive: palette.caseEmissive,
-      emissiveIntensity: 0.52,
-      metalness: 0.52,
-      roughness: 0.38,
-      envMapIntensity: 0.42,
-    }),
-    metalMid: new THREE.MeshStandardMaterial({
-      color: palette.metalMid,
-      emissive: palette.caseEmissive,
-      emissiveIntensity: 0.42,
-      metalness: 0.5,
+    case: createBrushedMetalShaderMaterial({
+      baseColor: palette.caseBase,
+      highlightColor: palette.metalBright,
+      rimColor: palette.rimColor,
+      metalness: 0.78,
       roughness: 0.36,
-      envMapIntensity: 0.45,
+      rimStrength: 0.72,
+      brushStrength: 0.14,
     }),
-    // Anti-glare smoked amethyst crystal so XII..VIII numerals stay crisp at every tilt angle
-    crystalMain: new THREE.MeshPhysicalMaterial({
-      color: palette.crystalMain,
-      emissive: palette.crystalEmissive,
-      emissiveIntensity: 0.74,
-      metalness: 0.12,
-      roughness: 0.44,
-      clearcoat: 0.22,
-      clearcoatRoughness: 0.32,
-      flatShading: true,
-      envMapIntensity: 0.36,
+    metalDark: createBrushedMetalShaderMaterial({
+      baseColor: palette.metalDark,
+      highlightColor: palette.metalBright,
+      rimColor: palette.rimColor,
+      metalness: 0.82,
+      roughness: 0.32,
+      rimStrength: 0.85,
+      brushStrength: 0.12,
     }),
-    shards: new THREE.MeshPhysicalMaterial({
-      color: palette.shardColor,
-      emissive: palette.shardEmissive,
-      emissiveIntensity: 0.58,
-      metalness: 0.14,
-      roughness: 0.18,
-      clearcoat: 0.65,
-      clearcoatRoughness: 0.16,
-      flatShading: true,
-      transparent: true,
-      opacity: 0.76,
-      envMapIntensity: 0.6,
-    }),
-    hands: new THREE.MeshStandardMaterial({
-      color: palette.metalBright,
-      emissive: palette.edgeHex,
-      emissiveIntensity: 0.38,
-      metalness: 0.45,
+    metalMid: createBrushedMetalShaderMaterial({
+      baseColor: palette.metalMid,
+      highlightColor: palette.edgeBright,
+      rimColor: palette.rimColor,
+      metalness: 0.86,
       roughness: 0.26,
-      envMapIntensity: 0.5,
+      rimStrength: 0.9,
+      brushStrength: 0.16,
     }),
-    core: new THREE.MeshStandardMaterial({
-      color: palette.caseColor,
-      emissive: palette.caseEmissive,
-      emissiveIntensity: 0.65,
-      metalness: 0.5,
-      roughness: 0.34,
-      envMapIntensity: 0.42,
+    hands: createBrushedMetalShaderMaterial({
+      baseColor: palette.metalBright,
+      highlightColor: 0xffffff,
+      rimColor: palette.edgeBright,
+      metalness: 0.68,
+      roughness: 0.22,
+      rimStrength: 0.55,
+      brushStrength: 0.06,
     }),
-  };
-
-  // Crisp luminous silver-lavender bevel edge lines
-  const edgeMaterials = {
-    subtle: new THREE.LineBasicMaterial({
-      color: palette.edgeHex,
-      transparent: true,
-      opacity: 0.3,
+    crystalMain: createCrystalGlassShaderMaterial({
+      deepColor: palette.crystalDeep,
+      midColor: palette.crystalMid,
+      edgeColor: palette.rimColor,
+      dispersionColor: palette.dispersion,
+      opacity: 0.96,
+      fresnelPower: 3.0,
+      fresnelIntensity: 0.65,
+      specIntensity: 0.38,
     }),
-    soft: new THREE.LineBasicMaterial({
-      color: palette.edgeHex,
-      transparent: true,
-      opacity: 0.58,
+    shards: createCrystalGlassShaderMaterial({
+      deepColor: palette.shardDeep,
+      midColor: palette.shardMid,
+      edgeColor: palette.edgeBright,
+      dispersionColor: palette.dispersion,
+      opacity: 0.78,
+      fresnelPower: 2.2,
+      fresnelIntensity: 1.15,
+      specIntensity: 0.92,
     }),
-    bright: new THREE.LineBasicMaterial({
-      color: palette.edgeBrightHex,
-      transparent: true,
-      opacity: 0.84,
-    }),
+    sapphireDome: createSapphireDomeMaterial({ tintColor: palette.rimColor }),
   };
 
   // Soft lavender halo glow disc seated cleanly behind the 3D cylinder
@@ -602,7 +519,7 @@ export function createClock3D(
     blending: THREE.AdditiveBlending,
   });
   const haloMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.75, 2.75), haloMat);
-  haloMesh.position.z = -0.27;
+  haloMesh.position.z = -0.25;
   clockRoot.add(haloMesh);
 
   let currentTheme = theme;
@@ -612,38 +529,37 @@ export function createClock3D(
   let romanTex = createRomanDialTexture({ ...palette, fractureEnabled: currentFracture, maxAnisotropy });
   const romanMat = new THREE.MeshBasicMaterial({ map: romanTex, transparent: true, depthWrite: false });
   const romanMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), romanMat);
-  romanMesh.position.z = 0.028;
+  romanMesh.position.z = 0.025;
   clockRoot.add(romanMesh);
 
   let outerTextTex = createOuterInscriptionTexture({ ...palette, maxAnisotropy });
   const outerTextMat = new THREE.MeshBasicMaterial({ map: outerTextTex, transparent: true, depthWrite: false });
   const outerTextMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 2.48), outerTextMat);
-  outerTextMesh.position.z = -0.068;
+  outerTextMesh.position.z = -0.064;
 
   // Razor-crisp pointed Gothic lancet filigree disc rotating inside the deep 3D chamber
   let reteTex = createInnerReteFiligreeTexture({ ...palette, maxAnisotropy });
   const reteMat = new THREE.MeshBasicMaterial({ map: reteTex, transparent: true, depthWrite: false });
   const reteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.36), reteMat);
-  reteMesh.position.z = -0.09;
+  reteMesh.position.z = -0.088;
   clockRoot.add(reteMesh);
 
-  // Signature obsidian observatory eye emblem cleanly above the 14.2mm central hub top
+  // Signature obsidian observatory eye emblem cleanly seated inside the tiered central hub (top = 12.8mm)
   let coreTex = createCoreEmblemTexture({ ...palette, maxAnisotropy });
   const coreEmblemMat = new THREE.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false });
-  const coreEmblemMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.245, 0.245), coreEmblemMat);
-  coreEmblemMesh.position.z = 0.146;
+  const coreEmblemMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.215), coreEmblemMat);
+  coreEmblemMesh.position.z = 0.132;
   clockRoot.add(coreEmblemMesh);
 
-  const parts = {};
-  const edgeGeometries = [];
-  let loaded = false;
+  // Subtle curved anti-reflective sapphire watch-crystal dome glazing over the inner chamber
+  const domeGeo = new THREE.SphereGeometry(2.35, 48, 24, 0, Math.PI * 2, 0, 0.3);
+  domeGeo.rotateX(Math.PI / 2);
+  const domeMesh = new THREE.Mesh(domeGeo, materials.sapphireDome);
+  domeMesh.position.z = -2.23; // Apex sits gently at z = +0.12 over the chamber and hands
+  clockRoot.add(domeMesh);
 
-  function addCrispEdges(mesh, lineMat, thresholdDeg = 20) {
-    const eGeo = new THREE.EdgesGeometry(mesh.geometry, thresholdDeg);
-    edgeGeometries.push(eGeo);
-    const lines = new THREE.LineSegments(eGeo, lineMat);
-    mesh.add(lines);
-  }
+  const parts = {};
+  let loaded = false;
 
   const loader = new GLTFLoader();
   loader.load(
@@ -652,38 +568,29 @@ export function createClock3D(
       const model = gltf.scene;
 
       const partConfig = {
-        cylinder_case: { mat: materials.case, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 42 },
-        ring_outer_halo: { mat: materials.metalDark, creaseAngle: 0.45, edgeMat: edgeMaterials.soft, edgeAngle: 32 },
-        ring_vernier: { mat: materials.metalMid, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 35 },
-        dial_intact_main: { mat: materials.crystalMain, edgeMat: edgeMaterials.soft, edgeAngle: 22 },
-        dial_intact_upper_left: { mat: materials.crystalMain, edgeMat: edgeMaterials.soft, edgeAngle: 22 },
-        crystal_shards: { mat: materials.shards, edgeMat: edgeMaterials.bright, edgeAngle: 18 },
-        ring_celestial_glyphs: { mat: materials.metalDark, creaseAngle: 0.45, edgeMat: edgeMaterials.soft, edgeAngle: 30 },
-        ring_inner_rete: { mat: materials.metalDark, hidden: true },
-        hand_hour: { mat: materials.hands, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
-        hand_minute: { mat: materials.hands, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
+        cylinder_case: { mat: materials.case, creaseAngle: 0.44 },
+        ring_outer_halo: { mat: materials.metalDark, creaseAngle: 0.44 },
+        ring_vernier: { mat: materials.metalMid, creaseAngle: 0.44 },
+        dial_intact_main: { mat: materials.crystalMain },
+        dial_intact_upper_left: { mat: materials.crystalMain },
+        crystal_shards: { mat: materials.shards },
+        ring_celestial_glyphs: { mat: materials.metalDark, creaseAngle: 0.44 },
+        hand_hour: { mat: materials.hands },
+        hand_minute: { mat: materials.hands },
         hand_second: { mat: materials.hands },
-        central_core: { mat: materials.core, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 36 },
+        central_core: { mat: materials.case, creaseAngle: 0.44 },
       };
 
       model.traverse((obj) => {
         const cfg = partConfig[obj.name];
         if (!cfg) return;
         parts[obj.name] = obj;
-        if (cfg.hidden) {
-          obj.visible = false;
-          return;
-        }
         const applyToMesh = (mesh) => {
           mesh.material = cfg.mat;
-          // Creased normals keep curved cylinder flutes silky smooth while preserving 100% razor-sharp 90 deg rims!
           if (cfg.creaseAngle) {
             const oldGeo = mesh.geometry;
             mesh.geometry = toCreasedNormals(oldGeo, cfg.creaseAngle);
             oldGeo.dispose();
-          }
-          if (cfg.edgeMat) {
-            addCrispEdges(mesh, cfg.edgeMat, cfg.edgeAngle);
           }
         };
         if (obj.isMesh) applyToMesh(obj);
@@ -772,6 +679,17 @@ export function createClock3D(
     document.fonts.ready.then(() => rebuildRomanTexture());
   }
 
+  function syncGlowUniforms(val) {
+    for (const mat of Object.values(materials)) {
+      if (mat.uniforms && mat.uniforms.uGlow) {
+        mat.uniforms.uGlow.value = val;
+      }
+    }
+    haloMat.opacity = 0.9 * Math.min(1.4, Math.max(0.15, val));
+  }
+
+  syncGlowUniforms(currentGlow);
+
   return {
     root: clockRoot,
     isLoaded: () => loaded,
@@ -793,30 +711,32 @@ export function createClock3D(
       currentTheme = nextTheme;
       const p = THEME_3D_PALETTES[currentTheme] || THEME_3D_PALETTES.violet;
 
-      materials.case.color.setHex(p.caseColor);
-      materials.case.emissive.setHex(p.caseEmissive);
-      materials.metalDark.color.setHex(p.metalDark);
-      materials.metalDark.emissive.setHex(p.caseEmissive);
-      materials.metalMid.color.setHex(p.metalMid);
-      materials.metalMid.emissive.setHex(p.caseEmissive);
-      materials.crystalMain.color.setHex(p.crystalMain);
-      materials.crystalMain.emissive.setHex(p.crystalEmissive);
-      materials.shards.color.setHex(p.shardColor);
-      materials.shards.emissive.setHex(p.shardEmissive);
-      materials.hands.color.setHex(p.metalBright);
-      materials.hands.emissive.setHex(p.edgeHex);
-      materials.core.color.setHex(p.caseColor);
-      materials.core.emissive.setHex(p.caseEmissive);
+      materials.case.uniforms.uBaseColor.value.setHex(p.caseBase);
+      materials.case.uniforms.uHighlightColor.value.setHex(p.metalBright);
+      materials.case.uniforms.uRimColor.value.setHex(p.rimColor);
 
-      edgeMaterials.subtle.color.setHex(p.edgeHex);
-      edgeMaterials.soft.color.setHex(p.edgeHex);
-      edgeMaterials.bright.color.setHex(p.edgeBrightHex);
+      materials.metalDark.uniforms.uBaseColor.value.setHex(p.metalDark);
+      materials.metalDark.uniforms.uHighlightColor.value.setHex(p.metalBright);
+      materials.metalDark.uniforms.uRimColor.value.setHex(p.rimColor);
 
-      ambientLight.color.setHex(p.rimLight);
-      keyLight.color.setHex(p.keyLight);
-      rimLight.color.setHex(p.rimLight);
-      backRimLight.color.setHex(p.coreLight);
-      corePointLight.color.setHex(p.coreLight);
+      materials.metalMid.uniforms.uBaseColor.value.setHex(p.metalMid);
+      materials.metalMid.uniforms.uHighlightColor.value.setHex(p.edgeBright);
+      materials.metalMid.uniforms.uRimColor.value.setHex(p.rimColor);
+
+      materials.hands.uniforms.uBaseColor.value.setHex(p.metalBright);
+      materials.hands.uniforms.uRimColor.value.setHex(p.edgeBright);
+
+      materials.crystalMain.uniforms.uDeepColor.value.setHex(p.crystalDeep);
+      materials.crystalMain.uniforms.uMidColor.value.setHex(p.crystalMid);
+      materials.crystalMain.uniforms.uEdgeColor.value.setHex(p.rimColor);
+      materials.crystalMain.uniforms.uDispersionColor.value.setHex(p.dispersion);
+
+      materials.shards.uniforms.uDeepColor.value.setHex(p.shardDeep);
+      materials.shards.uniforms.uMidColor.value.setHex(p.shardMid);
+      materials.shards.uniforms.uEdgeColor.value.setHex(p.edgeBright);
+      materials.shards.uniforms.uDispersionColor.value.setHex(p.dispersion);
+
+      materials.sapphireDome.uniforms.uTint.value.setHex(p.rimColor);
 
       rebuildRomanTexture();
 
@@ -833,8 +753,7 @@ export function createClock3D(
     },
     setGlow(value) {
       currentGlow = Math.max(0, Math.min(1.5, value));
-      corePointLight.intensity = 1.5 * currentGlow;
-      haloMat.opacity = 0.9 * Math.min(1.4, Math.max(0.15, currentGlow));
+      syncGlowUniforms(currentGlow);
     },
     update(dt, { animationSpeed = 1.0, mouseParallaxEnabled = true, parallaxStrength = 1.0 } = {}) {
       const effStrength = mouseParallaxEnabled ? Math.max(0, Math.min(2, parallaxStrength)) : 0;
@@ -847,12 +766,14 @@ export function createClock3D(
       if (Math.abs(smoothX) < 0.0004 && Math.abs(goalX) < 0.0004) smoothX = 0;
       if (Math.abs(smoothY) < 0.0004 && Math.abs(goalY) < 0.0004) smoothY = 0;
 
-      // True 3D cylindrical turn around Y & X exposing machined flutes, recessed chamber & 3D shards
       clockRoot.rotation.y = smoothX * 0.42;
       clockRoot.rotation.x = smoothY * 0.32;
 
       if (animationSpeed > 0) {
         simTime += dt * animationSpeed;
+
+        materials.crystalMain.uniforms.uTime.value = simTime;
+        materials.shards.uniforms.uTime.value = simTime;
 
         if (parts.ring_outer_halo) {
           parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(simTime * 0.35);
@@ -868,7 +789,6 @@ export function createClock3D(
         if (parts.crystal_shards && currentFracture) {
           parts.crystal_shards.position.z = Math.sin(simTime * 0.65) * 0.014;
         }
-        corePointLight.intensity = (1.35 + 0.25 * Math.sin(simTime * 0.7)) * currentGlow;
       }
     },
     dispose() {
@@ -880,17 +800,14 @@ export function createClock3D(
       reteTex.dispose();
       coreTex.dispose();
       haloTex.dispose();
-      envTex.dispose();
-      pmrem.dispose();
-      for (const g of edgeGeometries) g.dispose();
+      domeGeo.dispose();
       for (const m of Object.values(materials)) m.dispose();
-      for (const m of Object.values(edgeMaterials)) m.dispose();
       romanMat.dispose();
       outerTextMat.dispose();
       reteMat.dispose();
       coreEmblemMat.dispose();
       haloMat.dispose();
-      scene.remove(clockRoot, ambientLight, keyLight, rimLight, backRimLight);
+      scene.remove(clockRoot);
     },
   };
 }
