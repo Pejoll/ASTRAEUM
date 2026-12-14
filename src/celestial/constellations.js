@@ -17,7 +17,7 @@ const SKY_PX_PER_HA_DEG = 11.4;
 const SKY_PX_PER_DEC_DEG = 7.4;
 
 /**
- * 36 iconic real constellations visible across the year from Malaysia (3.14°N, 101.69°E)
+ * 42 iconic real constellations visible across the year from Malaysia (3.14°N, 101.69°E)
  * with authentic J2000 Right Ascension (hours), Declination (degrees), and visual magnitude (mag).
  */
 const REAL_CONSTELLATIONS = [
@@ -546,6 +546,87 @@ const REAL_CONSTELLATIONS = [
     ],
     edges: [[4, 0], [0, 1], [1, 2], [2, 3]],
   },
+  {
+    id: 'lynx',
+    name: 'LYNX',
+    alphaStar: 'ALPHA LYN',
+    coords: 'RA 09h 21m · DEC +34°',
+    stars: [
+      { ra: 9.3509, dec: 34.3926, mag: 3.13 }, // 0 Alpha Lyn
+      { ra: 9.2500, dec: 36.8026, mag: 3.82 }, // 1 38 Lyn
+      { ra: 8.3806, dec: 43.1881, mag: 4.25 }, // 2 31 Lyn
+      { ra: 7.3672, dec: 49.2111, mag: 4.35 }, // 3 21 Lyn
+      { ra: 6.9547, dec: 58.4228, mag: 4.35 }, // 4 15 Lyn
+      { ra: 6.3292, dec: 59.0072, mag: 4.42 }, // 5 2 Lyn
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]],
+  },
+  {
+    id: 'leo-minor',
+    name: 'LEO MINOR',
+    alphaStar: 'PRAECIPUA',
+    coords: 'RA 10h 53m · DEC +34°',
+    stars: [
+      { ra: 10.8886, dec: 34.2149, mag: 3.83 }, // 0 Praecipua (46 LMi)
+      { ra: 10.4647, dec: 36.7072, mag: 4.21 }, // 1 Beta LMi
+      { ra: 9.5703, dec: 36.3975, mag: 4.48 },  // 2 10 LMi
+      { ra: 10.1239, dec: 35.2447, mag: 4.48 }, // 3 21 LMi
+    ],
+    edges: [[2, 3], [3, 1], [1, 0], [0, 3]],
+  },
+  {
+    id: 'phoenix',
+    name: 'PHOENIX',
+    alphaStar: 'ANKAA',
+    coords: 'RA 00h 26m · DEC −42°',
+    stars: [
+      { ra: 0.4381, dec: -42.3060, mag: 2.39 }, // 0 Ankaa
+      { ra: 1.1014, dec: -46.7184, mag: 3.31 }, // 1 Beta Phe
+      { ra: 1.4728, dec: -43.3182, mag: 3.41 }, // 2 Gamma Phe
+      { ra: 1.5208, dec: -49.0728, mag: 3.95 }, // 3 Delta Phe
+      { ra: 0.1564, dec: -45.7474, mag: 3.88 }, // 4 Epsilon Phe
+    ],
+    edges: [[0, 4], [4, 1], [1, 0], [1, 2], [2, 3], [3, 1]],
+  },
+  {
+    id: 'fornax',
+    name: 'FORNAX',
+    alphaStar: 'DALIM',
+    coords: 'RA 03h 12m · DEC −29°',
+    stars: [
+      { ra: 3.2012, dec: -28.9876, mag: 3.87 }, // 0 Dalim (Alpha For)
+      { ra: 2.8189, dec: -32.4059, mag: 4.46 }, // 1 Beta For
+      { ra: 2.0750, dec: -29.2965, mag: 4.69 }, // 2 Nu For
+    ],
+    edges: [[0, 1], [1, 2]],
+  },
+  {
+    id: 'sculptor',
+    name: 'SCULPTOR',
+    alphaStar: 'ALPHA SCL',
+    coords: 'RA 00h 58m · DEC −29°',
+    stars: [
+      { ra: 0.9767, dec: -29.3574, mag: 4.31 },  // 0 Alpha Scl
+      { ra: 23.5488, dec: -37.8183, mag: 4.37 }, // 1 Beta Scl
+      { ra: 23.3136, dec: -32.5320, mag: 4.41 }, // 2 Gamma Scl
+      { ra: 23.8147, dec: -28.1301, mag: 4.59 }, // 3 Delta Scl
+    ],
+    edges: [[1, 2], [2, 3], [3, 0]],
+  },
+  {
+    id: 'columba',
+    name: 'COLUMBA',
+    alphaStar: 'PHACT',
+    coords: 'RA 05h 39m · DEC −34°',
+    stars: [
+      { ra: 5.6608, dec: -34.0741, mag: 2.64 }, // 0 Phact
+      { ra: 5.8494, dec: -35.7683, mag: 3.12 }, // 1 Wazn
+      { ra: 5.5200, dec: -35.4706, mag: 3.87 }, // 2 Epsilon Col
+      { ra: 6.3694, dec: -33.4364, mag: 3.85 }, // 3 Delta Col
+      { ra: 6.0131, dec: -42.8201, mag: 3.96 }, // 4 Eta Col
+    ],
+    edges: [[2, 0], [0, 1], [1, 3], [1, 4]],
+  },
 ];
 
 /**
@@ -758,12 +839,20 @@ export function createConstellationLayer(parentSvg, initialLocation = DEFAULT_OB
       let ly = Math.max(92, labelStar.y - 12);
       const anchor = nearRight ? 'end' : 'start';
 
-      // Guard top-left title & top-right Sagittarius Sector header from constellation label overlap
+      // Guard top-left title, top-right Sagittarius Sector header, Moon medallion, and Sidereal Compass from label overlap
       if ((lx > 2020 || (anchor === 'start' && lx > 1920)) && ly < 175) {
         ly = 185;
       }
       if (lx < 520 && ly < 175) {
         ly = 185;
+      }
+      // Sidereal Compass (2225, 675) + footer down to y=855
+      if (lx > 2060 && lx < 2390 && ly > 545 && ly < 868) {
+        ly = ly < 690 ? 528 : 882;
+      }
+      // Moon medallion (415, 345) + caption down to y=465
+      if (lx > 275 && lx < 555 && ly > 225 && ly < 475) {
+        ly = ly < 350 ? 210 : 492;
       }
 
       item.label.setAttribute('x', fmt(lx));
