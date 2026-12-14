@@ -37,6 +37,7 @@ from build123d import (
     Pos,
     Rectangle,
     Rot,
+    Text,
     chamfer,
     extrude,
 )
@@ -602,8 +603,18 @@ def build_vernier_ring():
     return bp.part
 
 
-def make_sector_cartouche(center_deg: float, span_deg: float = 27.4, r_in: float = R_DIAL_IN, r_out: float = R_DIAL_OUT):
-    """Creates a crisp beveled smoked-amethyst crystal cartouche solid."""
+ROMAN_FONT_PATH = "C:/Windows/Fonts/pala.ttf"
+ROMAN_HOURS = ["XII", "I", "II", "III", "IV", "V", "VI", "VII", "VIII", "IX", "X", "XI"]
+
+
+def make_sector_cartouche(
+    center_deg: float,
+    label: str,
+    span_deg: float = 27.4,
+    r_in: float = R_DIAL_IN,
+    r_out: float = R_DIAL_OUT,
+):
+    """Creates a beveled crystal cartouche with a physically 3D-engraved Roman numeral groove + recessed inlay."""
     half = span_deg * 0.5
     a0 = center_deg - half
     a1 = center_deg + half
@@ -611,26 +622,64 @@ def make_sector_cartouche(center_deg: float, span_deg: float = 27.4, r_in: float
 
     outer_pts = [polar_xy(r_out, a0 + (a1 - a0) * (i / n_arc)) for i in range(n_arc + 1)]
     inner_pts = [polar_xy(r_in, a1 - (a1 - a0) * (i / n_arc)) for i in range(n_arc + 1)]
-    poly_pts = outer_pts + inner_pts
+    # Reverse winding to CCW (+Z normal) so tapered extrusion rises cleanly from Z_DIAL_BASE (-5.8) to +2.0 mm
+    poly_pts = list(reversed(outer_pts + inner_pts))
 
-    with BuildPart() as bp:
+    z_top = Z_DIAL_BASE + DIAL_THICK  # +2.0 mm
+    engrave_depth = 1.35
+    r_mid = (r_in + r_out) * 0.5
+    cx, cy = polar_xy(r_mid, center_deg)
+    # Keep bottom numerals (IV..VIII) right-side-up for natural horological legibility
+    rot_z = -(center_deg + 180.0) if (90.0 < center_deg < 270.0) else -center_deg
+    font_size = 7.4 if len(label) >= 4 else (8.1 if len(label) == 3 else 8.7)
+
+    # 1. Crystal cartouche with physically Boolean-carved 3D intaglio Roman numeral + diamond grooves
+    with BuildPart() as bp_crystal:
         with BuildSketch(Plane.XY.offset(Z_DIAL_BASE)):
             Polygon(poly_pts, align=None)
         extrude(amount=DIAL_THICK, taper=7.5)
-    return bp.part
+
+        with BuildSketch(Plane.XY.offset(z_top - engrave_depth)):
+            with Locations(Pos(cx, cy) * Rot(0, 0, rot_z)):
+                Text(label, font_size=font_size, font_path=ROMAN_FONT_PATH, align=(Align.CENTER, Align.CENTER))
+                for dx in (-11.6, 11.6):
+                    with Locations((dx, 0.0)):
+                        Polygon([(0.0, 0.85), (0.85, 0.0), (0.0, -0.85), (-0.85, 0.0)], align=None)
+        extrude(amount=engrave_depth + 0.25, mode=Mode.SUBTRACT)
+
+    # 2. Recessed brushed metallic inlay seated deep at the floor of the carved 3D groove (0.95mm below surface)
+    with BuildPart() as bp_inlay:
+        with BuildSketch(Plane.XY.offset(z_top - engrave_depth + 0.04)):
+            with Locations(Pos(cx, cy) * Rot(0, 0, rot_z)):
+                Text(label, font_size=font_size, font_path=ROMAN_FONT_PATH, align=(Align.CENTER, Align.CENTER))
+                for dx in (-11.6, 11.6):
+                    with Locations((dx, 0.0)):
+                        Polygon([(0.0, 0.85), (0.85, 0.0), (0.0, -0.85), (-0.85, 0.0)], align=None)
+        extrude(amount=0.38)
+
+    return bp_crystal.part, bp_inlay.part
 
 
 def build_dial_cartouches():
-    """Returns (intact_main [XII, I..VIII], intact_upper_left [IX, X, XI])."""
+    """Returns (intact_main, intact_upper_left, inlay_main, inlay_upper_left)."""
     main_solids = []
     upper_left_solids = []
+    inlay_main = []
+    inlay_upper_left = []
     for idx in range(12):
-        solid = make_sector_cartouche(idx * 30.0)
+        crystal_solid, inlay_solid = make_sector_cartouche(idx * 30.0, ROMAN_HOURS[idx])
         if idx in (9, 10, 11):
-            upper_left_solids.append(solid)
+            upper_left_solids.append(crystal_solid)
+            inlay_upper_left.append(inlay_solid)
         else:
-            main_solids.append(solid)
-    return Compound(main_solids), Compound(upper_left_solids)
+            main_solids.append(crystal_solid)
+            inlay_main.append(inlay_solid)
+    return (
+        Compound(main_solids),
+        Compound(upper_left_solids),
+        Compound(inlay_main),
+        Compound(inlay_upper_left),
+    )
 
 
 def build_crystal_shards():
@@ -908,7 +957,7 @@ def build_and_export(out_dir: Path) -> Path:
     case_part = build_cylinder_case()
     halo_part = build_outer_halo()
     vernier_part = build_vernier_ring()
-    dial_main, dial_upper_left = build_dial_cartouches()
+    dial_main, dial_upper_left, inlay_main, inlay_upper_left = build_dial_cartouches()
     shards_part = build_crystal_shards()
     glyph_part = build_celestial_glyph_ring()
     hand_hour = build_hand_hour()
@@ -947,6 +996,8 @@ def build_and_export(out_dir: Path) -> Path:
         ("ring_vernier", vernier_part, 0.10, [201, 184, 239, 255], (0, 0, 0)),
         ("dial_intact_main", dial_main, 0.10, [74, 61, 118, 255], (0, 0, 0)),
         ("dial_intact_upper_left", dial_upper_left, 0.10, [74, 61, 118, 255], (0, 0, 0)),
+        ("dial_inlay_main", inlay_main, 0.08, [231, 226, 242, 255], (0, 0, 0)),
+        ("dial_inlay_upper_left", inlay_upper_left, 0.08, [231, 226, 242, 255], (0, 0, 0)),
         ("crystal_shards", shards_part, 0.12, [185, 168, 230, 255], (0, 0, 0)),
         ("ring_celestial_glyphs", glyph_part, 0.10, [169, 149, 216, 255], (0, 0, 0)),
         ("hand_hour", hand_hour, 0.10, [231, 226, 242, 255], (0, 0, 0)),

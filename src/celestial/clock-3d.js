@@ -629,6 +629,16 @@ export function createClock3D(
       shardMotion: 1.0,
     }),
     sapphireDome: createSapphireDomeMaterial({ tintColor: palette.rimColor }),
+    // Recessed brushed metallic inlay seated deep inside the 3D-engraved Roman numeral grooves
+    engravingInlay: createBrushedMetalShaderMaterial({
+      baseColor: palette.mechSilver,
+      highlightColor: palette.edgeBright,
+      rimColor: palette.rimColor,
+      metalness: 0.86,
+      roughness: 0.28,
+      rimStrength: 0.68,
+      brushStrength: 0.14,
+    }),
     // Haute Horlogerie Skeleton Movement Materials (Cal. 01 — fully theme-matched)
     mechPlate: createBrushedMetalShaderMaterial({
       baseColor: palette.mechPlate,
@@ -704,12 +714,6 @@ export function createClock3D(
   let currentFracture = Boolean(fractureEnabled);
   let currentGlow = glow;
 
-  let romanTex = createRomanDialTexture({ ...palette, fractureEnabled: currentFracture, maxAnisotropy });
-  const romanMat = new THREE.MeshBasicMaterial({ map: romanTex, transparent: true, depthWrite: false });
-  const romanMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.0, 2.0), romanMat);
-  romanMesh.position.z = 0.025;
-  clockRoot.add(romanMesh);
-
   let outerTextTex = createOuterInscriptionTexture({ ...palette, maxAnisotropy });
   const outerTextMat = new THREE.MeshBasicMaterial({ map: outerTextTex, transparent: true, depthWrite: false });
   const outerTextMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 2.48), outerTextMat);
@@ -756,6 +760,8 @@ export function createClock3D(
         ring_vernier: { mat: materials.metalMid, creaseAngle: 0.44 },
         dial_intact_main: { mat: materials.crystalMain },
         dial_intact_upper_left: { mat: materials.crystalMain },
+        dial_inlay_main: { mat: materials.engravingInlay },
+        dial_inlay_upper_left: { mat: materials.engravingInlay },
         crystal_shards: { mat: materials.shards, perShardMotion: true },
         ring_celestial_glyphs: { mat: materials.metalDark, creaseAngle: 0.44 },
         hand_hour: { mat: materials.hands },
@@ -824,18 +830,12 @@ export function createClock3D(
     if (parts.dial_intact_upper_left) {
       parts.dial_intact_upper_left.visible = !currentFracture;
     }
+    if (parts.dial_inlay_upper_left) {
+      parts.dial_inlay_upper_left.visible = !currentFracture;
+    }
     if (parts.crystal_shards) {
       parts.crystal_shards.visible = currentFracture;
     }
-  }
-
-  function rebuildRomanTexture() {
-    const p = THEME_3D_PALETTES[currentTheme] || THEME_3D_PALETTES.violet;
-    const next = createRomanDialTexture({ ...p, fractureEnabled: currentFracture, maxAnisotropy });
-    romanMat.map = next;
-    romanMat.needsUpdate = true;
-    romanTex.dispose();
-    romanTex = next;
   }
 
   function layoutToCamera() {
@@ -878,10 +878,6 @@ export function createClock3D(
   window.addEventListener('pointerleave', onPointerLeave, { passive: true });
   window.addEventListener('blur', onPointerLeave, { passive: true });
 
-  if (document.fonts && document.fonts.ready) {
-    document.fonts.ready.then(() => rebuildRomanTexture());
-  }
-
   function syncGlowUniforms(val) {
     for (const mat of Object.values(materials)) {
       if (mat.uniforms && mat.uniforms.uGlow) {
@@ -907,7 +903,6 @@ export function createClock3D(
       if (next === currentFracture) return;
       currentFracture = next;
       applyFractureVisibility();
-      rebuildRomanTexture();
     },
     setTheme(nextTheme) {
       if (nextTheme === currentTheme) return;
@@ -940,6 +935,10 @@ export function createClock3D(
       materials.shards.uniforms.uDispersionColor.value.setHex(p.dispersion);
 
       materials.sapphireDome.uniforms.uTint.value.setHex(p.rimColor);
+      materials.engravingInlay.uniforms.uBaseColor.value.setHex(p.mechSilver);
+      materials.engravingInlay.uniforms.uHighlightColor.value.setHex(p.edgeBright);
+      materials.engravingInlay.uniforms.uRimColor.value.setHex(p.rimColor);
+
       materials.mechPlate.uniforms.uBaseColor.value.setHex(p.mechPlate);
       materials.mechPlate.uniforms.uHighlightColor.value.setHex(p.metalBright);
       materials.mechPlate.uniforms.uRimColor.value.setHex(p.rimColor);
@@ -959,8 +958,6 @@ export function createClock3D(
       materials.mechRuby.uniforms.uMidColor.value.setHex(p.mechJewelMid);
       materials.mechRuby.uniforms.uEdgeColor.value.setHex(p.mechJewelEdge);
       materials.mechRuby.uniforms.uDispersionColor.value.setHex(p.dispersion);
-
-      rebuildRomanTexture();
 
       const swapTex = (mat, oldTex, nextTex) => {
         mat.map = nextTex;
@@ -1043,14 +1040,12 @@ export function createClock3D(
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('blur', onPointerLeave);
-      romanTex.dispose();
       outerTextTex.dispose();
       reteTex.dispose();
       coreTex.dispose();
       haloTex.dispose();
       domeGeo.dispose();
       for (const m of Object.values(materials)) m.dispose();
-      romanMat.dispose();
       outerTextMat.dispose();
       reteMat.dispose();
       coreEmblemMat.dispose();
