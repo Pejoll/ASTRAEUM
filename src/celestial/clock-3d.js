@@ -459,6 +459,99 @@ function createHaloGlowTexture({ haloInner, haloMid }) {
 }
 
 /**
+ * Splits a merged shard BufferGeometry into its individual disconnected 3D crystal pieces
+ * via union-find and attaches per-shard centroid (`aShardCenter`) + deterministic random
+ * motion seeds (`aShardSeed`) so all 181 shards drift and tumble independently on the GPU
+ * in a single draw call.
+ */
+function attachPerShardAttributes(geometry) {
+  const posAttr = geometry.attributes.position;
+  const vertCount = posAttr.count;
+  const parent = new Int32Array(vertCount);
+  for (let i = 0; i < vertCount; i++) parent[i] = i;
+
+  const find = (x) => {
+    while (parent[x] !== x) {
+      parent[x] = parent[parent[x]];
+      x = parent[x];
+    }
+    return x;
+  };
+  const unite = (a, b) => {
+    const ra = find(a);
+    const rb = find(b);
+    if (ra !== rb) parent[rb] = ra;
+  };
+
+  if (geometry.index) {
+    const idx = geometry.index.array;
+    for (let i = 0; i < idx.length; i += 3) {
+      unite(idx[i], idx[i + 1]);
+      unite(idx[i + 1], idx[i + 2]);
+    }
+  } else {
+    const posMap = new Map();
+    for (let i = 0; i < vertCount; i++) {
+      const key = `${Math.round(posAttr.getX(i) * 10000)},${Math.round(posAttr.getY(i) * 10000)},${Math.round(posAttr.getZ(i) * 10000)}`;
+      const prev = posMap.get(key);
+      if (prev !== undefined) unite(prev, i);
+      else posMap.set(key, i);
+    }
+    for (let i = 0; i < vertCount; i += 3) {
+      unite(i, i + 1);
+      unite(i + 1, i + 2);
+    }
+  }
+
+  const comps = new Map();
+  for (let i = 0; i < vertCount; i++) {
+    const root = find(i);
+    let c = comps.get(root);
+    if (!c) {
+      c = { sx: 0, sy: 0, sz: 0, count: 0 };
+      comps.set(root, c);
+    }
+    c.sx += posAttr.getX(i);
+    c.sy += posAttr.getY(i);
+    c.sz += posAttr.getZ(i);
+    c.count += 1;
+  }
+
+  // Deterministic per-shard random 4D seeds
+  let seedState = 27182818;
+  const nextRand = () => {
+    seedState = (seedState * 1664525 + 1013904223) >>> 0;
+    return seedState / 0xffffffff;
+  };
+
+  for (const c of comps.values()) {
+    c.cx = c.sx / c.count;
+    c.cy = c.sy / c.count;
+    c.cz = c.sz / c.count;
+    c.r0 = nextRand();
+    c.r1 = nextRand();
+    c.r2 = nextRand();
+    c.r3 = nextRand();
+  }
+
+  const centers = new Float32Array(vertCount * 3);
+  const seeds = new Float32Array(vertCount * 4);
+  for (let i = 0; i < vertCount; i++) {
+    const c = comps.get(find(i));
+    centers[i * 3] = c.cx;
+    centers[i * 3 + 1] = c.cy;
+    centers[i * 3 + 2] = c.cz;
+    seeds[i * 4] = c.r0;
+    seeds[i * 4 + 1] = c.r1;
+    seeds[i * 4 + 2] = c.r2;
+    seeds[i * 4 + 3] = c.r3;
+  }
+
+  geometry.setAttribute('aShardCenter', new THREE.BufferAttribute(centers, 3));
+  geometry.setAttribute('aShardSeed', new THREE.BufferAttribute(seeds, 4));
+}
+
+/**
  * Loads the v2 Build123d luxury horological 3D cylindrical astrolabe (`./assets/models/astraeum_clock.glb`)
  * shaded with custom GLSL brushed titanium, refractive cut amethyst & shattered crystal glass,
  * and a curved anti-reflective sapphire watch crystal dome.
@@ -533,6 +626,7 @@ export function createClock3D(
       fresnelPower: 2.2,
       fresnelIntensity: 1.15,
       specIntensity: 0.92,
+      shardMotion: 1.0,
     }),
     sapphireDome: createSapphireDomeMaterial({ tintColor: palette.rimColor }),
     // Haute Horlogerie Skeleton Movement Materials (Cal. 01 — fully theme-matched)
@@ -662,7 +756,7 @@ export function createClock3D(
         ring_vernier: { mat: materials.metalMid, creaseAngle: 0.44 },
         dial_intact_main: { mat: materials.crystalMain },
         dial_intact_upper_left: { mat: materials.crystalMain },
-        crystal_shards: { mat: materials.shards },
+        crystal_shards: { mat: materials.shards, perShardMotion: true },
         ring_celestial_glyphs: { mat: materials.metalDark, creaseAngle: 0.44 },
         hand_hour: { mat: materials.hands },
         hand_minute: { mat: materials.hands },
@@ -697,6 +791,9 @@ export function createClock3D(
             const oldGeo = mesh.geometry;
             mesh.geometry = toCreasedNormals(oldGeo, cfg.creaseAngle);
             oldGeo.dispose();
+          }
+          if (cfg.perShardMotion) {
+            attachPerShardAttributes(mesh.geometry);
           }
         };
         if (obj.isMesh) applyToMesh(obj);
@@ -939,10 +1036,6 @@ export function createClock3D(
         }
         if (parts.mech_tourbillon_cage) {
           parts.mech_tourbillon_cage.rotation.z = -simTime * ((Math.PI * 2) / 60);
-        }
-
-        if (parts.crystal_shards && currentFracture) {
-          parts.crystal_shards.position.z = Math.sin(simTime * 0.65) * 0.014;
         }
       }
     },

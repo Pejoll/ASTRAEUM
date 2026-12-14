@@ -149,6 +149,7 @@ export function createCrystalGlassShaderMaterial({
   fresnelPower = 2.6,
   fresnelIntensity = 0.95,
   specIntensity = 0.75,
+  shardMotion = 0.0,
 }) {
   return new THREE.ShaderMaterial({
     transparent: opacity < 0.99,
@@ -164,17 +165,63 @@ export function createCrystalGlassShaderMaterial({
       uFresnelPower: { value: fresnelPower },
       uFresnelIntensity: { value: fresnelIntensity },
       uSpecIntensity: { value: specIntensity },
+      uShardMotion: { value: shardMotion },
       uTime: { value: 0 },
       uGlow: { value: 1.0 },
     },
     vertexShader: `
+      attribute vec3 aShardCenter;
+      attribute vec4 aShardSeed;
+
+      uniform float uTime;
+      uniform float uShardMotion;
+
       varying vec3 vWorldPos;
       varying vec3 vViewPos;
       varying vec3 vLocalPos;
 
+      mat3 rotXYZ(vec3 a) {
+        float cx = cos(a.x), sx = sin(a.x);
+        float cy = cos(a.y), sy = sin(a.y);
+        float cz = cos(a.z), sz = sin(a.z);
+        mat3 rx = mat3(1.0, 0.0, 0.0,  0.0, cx, -sx,  0.0, sx, cx);
+        mat3 ry = mat3(cy, 0.0, sy,   0.0, 1.0, 0.0,  -sy, 0.0, cy);
+        mat3 rz = mat3(cz, -sz, 0.0,  sz, cz, 0.0,   0.0, 0.0, 1.0);
+        return rz * ry * rx;
+      }
+
       void main() {
-        vLocalPos = position;
-        vec4 worldPos = modelMatrix * vec4(position, 1.0);
+        vec3 pos = position;
+
+        if (uShardMotion > 0.001) {
+          float phase = aShardSeed.x * 6.2831853;
+          float speed = mix(0.42, 1.18, aShardSeed.y);
+          float t = uTime * speed + phase;
+
+          // Outer floating splinters drift & tumble more freely than inner snapped rim plates
+          float radialFree = mix(0.55, 1.45, smoothstep(0.68, 1.45, length(aShardCenter.xy)));
+
+          // Independent organic 3D zero-gravity tumbling per shard
+          vec3 tumble = vec3(
+            sin(t * 0.92 + aShardSeed.z * 5.0) * 0.22 + cos(t * 0.41 + aShardSeed.w * 4.0) * 0.11,
+            cos(t * 0.78 + aShardSeed.w * 6.2) * 0.24 + sin(t * 0.37 + aShardSeed.x * 3.0) * 0.10,
+            sin(t * 0.63 + aShardSeed.y * 7.1) * 0.16
+          ) * radialFree * uShardMotion;
+
+          // Independent 3D floating bob & gentle radial breathing per shard
+          vec2 radDir = normalize(aShardCenter.xy + vec2(0.0001));
+          float radialPulse = sin(t * 0.58 + aShardSeed.z * 4.3) * 0.016 * radialFree;
+          vec3 drift = vec3(
+            sin(t * 0.85 + aShardSeed.w * 5.1) * 0.015 + radDir.x * radialPulse,
+            cos(t * 0.71 + aShardSeed.x * 4.7) * 0.015 + radDir.y * radialPulse,
+            sin(t * 1.04 + aShardSeed.y * 6.3) * 0.024
+          ) * radialFree * uShardMotion;
+
+          pos = aShardCenter + rotXYZ(tumble) * (position - aShardCenter) + drift;
+        }
+
+        vLocalPos = pos;
+        vec4 worldPos = modelMatrix * vec4(pos, 1.0);
         vWorldPos = worldPos.xyz;
         vec4 mvPos = viewMatrix * worldPos;
         vViewPos = -mvPos.xyz;
