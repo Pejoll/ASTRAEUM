@@ -774,13 +774,6 @@ export function createClock3D(
   reteMesh.position.z = -0.012;
   clockRoot.add(reteMesh);
 
-  // Signature obsidian observatory eye emblem cleanly seated inside the tiered central hub (top = 12.8mm)
-  let coreTex = createCoreEmblemTexture({ ...palette, maxAnisotropy });
-  const coreEmblemMat = new THREE.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false });
-  const coreEmblemMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.215, 0.215), coreEmblemMat);
-  coreEmblemMesh.position.z = 0.132;
-  clockRoot.add(coreEmblemMesh);
-
   // Subtle curved anti-reflective sapphire watch-crystal dome glazing over the inner chamber
   const domeGeo = new THREE.SphereGeometry(2.35, 48, 24, 0, Math.PI * 2, 0, 0.3);
   domeGeo.rotateX(Math.PI / 2);
@@ -893,6 +886,8 @@ export function createClock3D(
         hand_minute: { mat: materials.hands },
         hand_second: { mat: materials.hands },
         central_core: { mat: materials.case, creaseAngle: 0.44 },
+        core_compass_star: { mat: materials.mechSilver, creaseAngle: 0.38 },
+        core_compass_jewel: { mat: materials.mechRuby },
         // Skeletonized Tourbillon Calibre (ASTRAEUM Cal. 01)
         mech_mainplate: { mat: materials.mechPlate, creaseAngle: 0.44 },
         mech_bridges_upper: { mat: materials.mechBridge, creaseAngle: 0.44 },
@@ -1119,7 +1114,6 @@ export function createClock3D(
       };
       outerTextTex = swapTex(outerTextMat, outerTextTex, createOuterInscriptionTexture({ ...p, maxAnisotropy }));
       reteTex = swapTex(reteMat, reteTex, createInnerReteFiligreeTexture({ ...p, maxAnisotropy }));
-      coreTex = swapTex(coreEmblemMat, coreTex, createCoreEmblemTexture({ ...p, maxAnisotropy }));
       haloTex = swapTex(haloMat, haloTex, createHaloGlowTexture(p));
     },
     setGlow(value) {
@@ -1171,7 +1165,9 @@ export function createClock3D(
           parts.ring_celestial_glyphs.rotation.z = THREE.MathUtils.degToRad(simTime * 0.9);
         }
         reteMesh.rotation.z = -THREE.MathUtils.degToRad(simTime * 1.35);
-        coreEmblemMesh.rotation.z = THREE.MathUtils.degToRad(simTime * 12.0);
+        const compassSpin = THREE.MathUtils.degToRad(simTime * 12.0);
+        if (parts.core_compass_star) parts.core_compass_star.rotation.z = compassSpin;
+        if (parts.core_compass_jewel) parts.core_compass_jewel.rotation.z = compassSpin;
 
         // Mathematically meshing lower gear train (exact tooth ratios!)
         const wCenter = -simTime * 0.24;
@@ -1221,7 +1217,6 @@ export function createClock3D(
       window.removeEventListener('blur', onPointerLeave);
       outerTextTex.dispose();
       reteTex.dispose();
-      coreTex.dispose();
       haloTex.dispose();
       domeGeo.dispose();
       bezelGlints.geometry.dispose();
@@ -1231,7 +1226,6 @@ export function createClock3D(
       for (const m of Object.values(materials)) m.dispose();
       outerTextMat.dispose();
       reteMat.dispose();
-      coreEmblemMat.dispose();
       haloMat.dispose();
       scene.remove(clockRoot);
     },

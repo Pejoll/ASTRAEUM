@@ -901,23 +901,73 @@ def build_hand_second():
 
 
 def build_central_core():
-    """Tiered machined central tourbillon hub rising cleanly through hands to chamfered bezel cap."""
+    """Tiered machined central hub (24% sleeker) rising cleanly through hands to a chamfered bezel bowl."""
     with BuildPart() as bp:
         with Locations((0, 0, Z_INNER_WELL)):
-            Cylinder(radius=4.6, height=29.6, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            Cylinder(radius=3.6, height=29.6, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         with Locations((0, 0, 7.6)):
-            Cylinder(radius=13.0, height=2.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            Cylinder(radius=9.9, height=2.2, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
         with Locations((0, 0, 9.4)):
-            Cylinder(radius=11.6, height=3.4, align=(Align.CENTER, Align.CENTER, Align.MIN))
+            Cylinder(radius=8.8, height=3.4, align=(Align.CENTER, Align.CENTER, Align.MIN))
 
-        top_rim = bp.edges().filter_by(lambda e: abs(e.center().Z - 12.8) < 0.2 and e.radius > 10.2)
-        chamfer(top_rim, length=1.0)
+        top_rim = bp.edges().filter_by(lambda e: abs(e.center().Z - 12.8) < 0.2 and e.radius > 7.6)
+        chamfer(top_rim, length=0.8)
 
-        with Locations((0, 0, 11.4)):
-            Cylinder(radius=9.5, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
+        with Locations((0, 0, 11.2)):
+            Cylinder(radius=7.2, height=2.0, align=(Align.CENTER, Align.CENTER, Align.MIN), mode=Mode.SUBTRACT)
 
+    return bp.part
+
+
+def build_core_compass_star():
+    """Sculpted 3D faceted 8-point Polaris compass star seated inside the recessed central hub bowl."""
+    z0 = 11.35
+    with BuildPart() as bp:
+        # Subtle inner chapter ring inside the 7.2mm hub bowl
+        with BuildSketch(Plane.XY.offset(z0)):
+            Circle(6.85)
+            Circle(6.15, mode=Mode.SUBTRACT)
+        extrude(amount=0.85, taper=10.0)
+
+        # Secondary diagonal 4-point faceted compass rays (45 deg)
+        diag_pts = []
+        for i in range(8):
+            ang = math.radians(i * 45.0 + 45.0)
+            r = 4.65 if i % 2 == 0 else 1.45
+            diag_pts.append((r * math.cos(ang), r * math.sin(ang)))
+        with BuildSketch(Plane.XY.offset(z0)):
+            Polygon(diag_pts, align=None)
+        extrude(amount=1.2, taper=20.0)
+
+        # Primary cardinal 4-point sculpted Polaris star rising proud with sharp faceted bevel ridges
+        card_pts = []
+        for i in range(8):
+            ang = math.radians(i * 45.0)
+            r = 6.55 if i % 2 == 0 else 1.85
+            card_pts.append((r * math.cos(ang), r * math.sin(ang)))
+        with BuildSketch(Plane.XY.offset(z0 + 0.15)):
+            Polygon(card_pts, align=None)
+        extrude(amount=1.65, taper=24.0)
+
+        # Central machined jewel chaton bezel collar
+        with BuildSketch(Plane.XY.offset(z0 + 0.8)):
+            Circle(2.15)
+            Circle(1.35, mode=Mode.SUBTRACT)
+        extrude(amount=1.1, taper=12.0)
+
+    return bp.part
+
+
+def build_core_compass_jewel():
+    """3D faceted octagonal amethyst-crystal pinion cap jewel centered inside the Polaris compass star."""
+    z0 = 12.1
+    pts = [(1.55 * math.cos(math.radians(i * 45.0 + 22.5)), 1.55 * math.sin(math.radians(i * 45.0 + 22.5))) for i in range(8)]
+    with BuildPart() as bp:
+        with BuildSketch(Plane.XY.offset(z0)):
+            Polygon(pts, align=None)
+        extrude(amount=1.35, taper=26.0)
     return bp.part
 
 
@@ -964,6 +1014,8 @@ def build_and_export(out_dir: Path) -> Path:
     hand_minute = build_hand_minute()
     hand_second = build_hand_second()
     core_part = build_central_core()
+    core_compass_star = build_core_compass_star()
+    core_compass_jewel = build_core_compass_jewel()
 
     # Skeletonized Tourbillon Calibre (ASTRAEUM Cal. 01)
     mech_mainplate = build_skeleton_mainplate()
@@ -1004,6 +1056,8 @@ def build_and_export(out_dir: Path) -> Path:
         ("hand_minute", hand_minute, 0.10, [240, 237, 247, 255], (0, 0, 0)),
         ("hand_second", hand_second, 0.10, [201, 184, 239, 255], (0, 0, 0)),
         ("central_core", core_part, 0.08, [231, 226, 242, 255], (0, 0, 0)),
+        ("core_compass_star", core_compass_star, 0.07, [238, 234, 248, 255], (0, 0, 0)),
+        ("core_compass_jewel", core_compass_jewel, 0.07, [200, 118, 245, 255], (0, 0, 0)),
         # Skeleton movement static structures
         ("mech_mainplate", mech_mainplate, 0.12, [68, 60, 96, 255], (0, 0, 0)),
         ("mech_bridges_upper", mech_bridges_upper, 0.11, [205, 198, 226, 255], (0, 0, 0)),
