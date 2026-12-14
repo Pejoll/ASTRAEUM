@@ -17,7 +17,7 @@ const SKY_PX_PER_HA_DEG = 11.4;
 const SKY_PX_PER_DEC_DEG = 7.4;
 
 /**
- * 20 iconic real constellations visible across the year from Malaysia (3.14°N, 101.69°E)
+ * 36 iconic real constellations visible across the year from Malaysia (3.14°N, 101.69°E)
  * with authentic J2000 Right Ascension (hours), Declination (degrees), and visual magnitude (mag).
  */
 const REAL_CONSTELLATIONS = [
@@ -315,6 +315,236 @@ const REAL_CONSTELLATIONS = [
       { ra: 10.176, dec: -12.354, mag: 3.61 }, // 5 Lambda Hya
     ],
     edges: [[4, 3], [3, 2], [2, 1], [1, 0], [0, 5]],
+  },
+  {
+    id: 'andromeda',
+    name: 'ANDROMEDA',
+    alphaStar: 'ALPHERATZ',
+    coords: 'RA 00h 08m · DEC +29°',
+    stars: [
+      { ra: 0.1398, dec: 29.0904, mag: 2.06 }, // 0 Alpheratz
+      { ra: 0.6555, dec: 30.8610, mag: 3.27 }, // 1 Delta And
+      { ra: 1.1622, dec: 35.6206, mag: 2.07 }, // 2 Mirach
+      { ra: 2.0650, dec: 42.3297, mag: 2.10 }, // 3 Almach
+      { ra: 0.9455, dec: 38.4993, mag: 3.87 }, // 4 Mu And
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [2, 4]],
+  },
+  {
+    id: 'triangulum',
+    name: 'TRIANGULUM',
+    alphaStar: 'BETA TRI',
+    coords: 'RA 02h 09m · DEC +35°',
+    stars: [
+      { ra: 2.1591, dec: 34.9873, mag: 3.00 }, // 0 Beta Tri
+      { ra: 1.8847, dec: 29.5788, mag: 3.42 }, // 1 Mothallah
+      { ra: 2.2886, dec: 33.8472, mag: 4.03 }, // 2 Gamma Tri
+    ],
+    edges: [[0, 1], [1, 2], [2, 0]],
+  },
+  {
+    id: 'eridanus',
+    name: 'ERIDANUS',
+    alphaStar: 'ACHERNAR',
+    coords: 'RA 01h 37m · DEC −57°',
+    stars: [
+      { ra: 1.6286, dec: -57.2367, mag: 0.45 }, // 0 Achernar
+      { ra: 2.9710, dec: -40.3047, mag: 2.91 }, // 1 Acamar
+      { ra: 3.7209, dec: -36.2003, mag: 3.55 }, // 2 Tau4 Eri
+      { ra: 3.9672, dec: -13.5085, mag: 2.97 }, // 3 Zaurak
+      { ra: 4.2989, dec: -6.8375, mag: 4.04 },  // 4 Beid
+      { ra: 5.1308, dec: -5.0864, mag: 2.79 },  // 5 Cursa
+    ],
+    edges: [[0, 1], [1, 2], [2, 3], [3, 4], [4, 5]],
+  },
+  {
+    id: 'lepus',
+    name: 'LEPUS',
+    alphaStar: 'ARNEB',
+    coords: 'RA 05h 32m · DEC −18°',
+    stars: [
+      { ra: 5.5455, dec: -17.8223, mag: 2.58 }, // 0 Arneb
+      { ra: 5.4707, dec: -20.7594, mag: 2.81 }, // 1 Nihal
+      { ra: 5.0910, dec: -22.3710, mag: 3.19 }, // 2 Epsilon Lep
+      { ra: 5.2153, dec: -16.2055, mag: 3.29 }, // 3 Mu Lep
+      { ra: 5.7410, dec: -22.4480, mag: 3.59 }, // 4 Gamma Lep
+      { ra: 5.9394, dec: -14.1677, mag: 3.55 }, // 5 Zeta Lep
+    ],
+    edges: [[3, 0], [0, 5], [0, 1], [1, 2], [1, 4], [4, 5]],
+  },
+  {
+    id: 'puppis',
+    name: 'PUPPIS',
+    alphaStar: 'NAOS',
+    coords: 'RA 08h 03m · DEC −40°',
+    stars: [
+      { ra: 8.0597, dec: -40.0032, mag: 2.21 }, // 0 Naos
+      { ra: 7.2857, dec: -37.0974, mag: 2.71 }, // 1 Pi Pup
+      { ra: 8.1258, dec: -24.3043, mag: 2.83 }, // 2 Tureis
+      { ra: 7.8214, dec: -24.8602, mag: 3.34 }, // 3 Asmidiske
+      { ra: 6.6289, dec: -43.1965, mag: 3.17 }, // 4 Nu Pup
+    ],
+    edges: [[4, 1], [1, 0], [0, 3], [3, 2]],
+  },
+  {
+    id: 'vela',
+    name: 'VELA',
+    alphaStar: 'REGOR',
+    coords: 'RA 08h 09m · DEC −47°',
+    stars: [
+      { ra: 8.1589, dec: -47.3366, mag: 1.75 }, // 0 Regor (Gamma Vel)
+      { ra: 8.7450, dec: -54.7088, mag: 1.93 }, // 1 Alsephina (Delta Vel)
+      { ra: 9.3684, dec: -55.0107, mag: 2.47 }, // 2 Markeb (Kappa Vel)
+      { ra: 9.1333, dec: -43.4326, mag: 2.23 }, // 3 Suhail (Lambda Vel)
+      { ra: 10.7795, dec: -49.4201, mag: 2.69 }, // 4 Mu Vel
+    ],
+    edges: [[0, 1], [1, 2], [2, 4], [4, 3], [3, 0]],
+  },
+  {
+    id: 'cancer',
+    name: 'CANCER',
+    alphaStar: 'ACUBENS',
+    coords: 'RA 08h 58m · DEC +12°',
+    stars: [
+      { ra: 8.9749, dec: 11.8577, mag: 4.26 }, // 0 Acubens
+      { ra: 8.7446, dec: 18.1543, mag: 3.94 }, // 1 Asellus Australis
+      { ra: 8.7214, dec: 21.4685, mag: 4.67 }, // 2 Asellus Borealis
+      { ra: 8.7782, dec: 28.7599, mag: 4.03 }, // 3 Iota Cnc
+      { ra: 8.2752, dec: 9.1855, mag: 3.53 },  // 4 Altarf
+    ],
+    edges: [[3, 2], [2, 1], [1, 0], [1, 4]],
+  },
+  {
+    id: 'pisces',
+    name: 'PISCES',
+    alphaStar: 'ALRESCHA',
+    coords: 'RA 02h 02m · DEC +03°',
+    stars: [
+      { ra: 2.0341, dec: 2.7637, mag: 3.82 },  // 0 Alrescha
+      { ra: 1.5245, dec: 15.3458, mag: 3.62 }, // 1 Kullat Nunu
+      { ra: 1.1912, dec: 7.8900, mag: 4.28 },  // 2 Zeta Psc
+      { ra: 0.8154, dec: 7.5851, mag: 4.44 },  // 3 Delta Psc
+      { ra: 23.9888, dec: 6.8633, mag: 4.03 }, // 4 Omega Psc
+      { ra: 23.2859, dec: 3.2823, mag: 3.70 }, // 5 Gamma Psc
+    ],
+    edges: [[1, 0], [0, 2], [2, 3], [3, 4], [4, 5]],
+  },
+  {
+    id: 'draco',
+    name: 'DRACO',
+    alphaStar: 'ELTANIN',
+    coords: 'RA 17h 56m · DEC +51°',
+    stars: [
+      { ra: 17.9434, dec: 51.4889, mag: 2.24 }, // 0 Eltanin
+      { ra: 17.5072, dec: 52.3014, mag: 2.79 }, // 1 Rastaban
+      { ra: 17.8920, dec: 56.8726, mag: 3.73 }, // 2 Grumium
+      { ra: 19.2090, dec: 67.6615, mag: 3.07 }, // 3 Altais
+      { ra: 16.3999, dec: 61.5142, mag: 2.73 }, // 4 Athebyne
+      { ra: 14.0732, dec: 64.3759, mag: 3.67 }, // 5 Thuban
+      { ra: 11.5234, dec: 69.3311, mag: 3.85 }, // 6 Giausar
+    ],
+    edges: [[0, 1], [1, 2], [2, 0], [2, 3], [3, 4], [4, 5], [5, 6]],
+  },
+  {
+    id: 'bootes',
+    name: 'BOÖTES',
+    alphaStar: 'ARCTURUS',
+    coords: 'RA 14h 15m · DEC +19°',
+    stars: [
+      { ra: 14.2610, dec: 19.1824, mag: -0.05 }, // 0 Arcturus
+      { ra: 14.7498, dec: 27.0742, mag: 2.35 },  // 1 Izar
+      { ra: 15.0323, dec: 40.3906, mag: 3.49 },  // 2 Nekkar
+      { ra: 14.5347, dec: 38.3083, mag: 3.04 },  // 3 Seginus
+      { ra: 13.9114, dec: 18.3977, mag: 2.68 },  // 4 Muphrid
+      { ra: 15.2584, dec: 33.3148, mag: 3.46 },  // 5 Delta Boo
+    ],
+    edges: [[4, 0], [0, 1], [1, 5], [5, 2], [2, 3], [3, 0]],
+  },
+  {
+    id: 'virgo',
+    name: 'VIRGO',
+    alphaStar: 'SPICA',
+    coords: 'RA 13h 25m · DEC −11°',
+    stars: [
+      { ra: 13.4199, dec: -11.1613, mag: 0.98 }, // 0 Spica
+      { ra: 12.6943, dec: -1.4494, mag: 2.74 },  // 1 Porrima
+      { ra: 13.0363, dec: 10.9591, mag: 2.85 },  // 2 Vindemiatrix
+      { ra: 12.9267, dec: 3.3975, mag: 3.39 },   // 3 Auva
+      { ra: 13.5782, dec: -0.5958, mag: 3.38 },  // 4 Heze
+      { ra: 11.8448, dec: 1.7647, mag: 3.59 },   // 5 Zavijava
+    ],
+    edges: [[5, 1], [1, 3], [3, 2], [1, 0], [0, 4], [4, 3]],
+  },
+  {
+    id: 'centaurus',
+    name: 'CENTAURUS',
+    alphaStar: 'RIGIL KENTAURUS',
+    coords: 'RA 14h 39m · DEC −60°',
+    stars: [
+      { ra: 14.6601, dec: -60.8340, mag: -0.01 }, // 0 Alpha Cen
+      { ra: 14.0637, dec: -60.3730, mag: 0.61 },  // 1 Hadar
+      { ra: 13.6648, dec: -53.4664, mag: 2.30 },  // 2 Epsilon Cen
+      { ra: 14.1114, dec: -36.3700, mag: 2.06 },  // 3 Menkent
+      { ra: 13.9256, dec: -47.2884, mag: 2.55 },  // 4 Zeta Cen
+      { ra: 12.1394, dec: -50.7224, mag: 2.58 },  // 5 Delta Cen
+    ],
+    edges: [[0, 1], [1, 2], [2, 4], [4, 3], [2, 5]],
+  },
+  {
+    id: 'libra',
+    name: 'LIBRA',
+    alphaStar: 'ZUBENESCHAMALI',
+    coords: 'RA 15h 17m · DEC −09°',
+    stars: [
+      { ra: 15.2834, dec: -9.3829, mag: 2.61 },  // 0 Zubeneschamali
+      { ra: 14.8480, dec: -16.0418, mag: 2.75 }, // 1 Zubenelgenubi
+      { ra: 15.5920, dec: -14.7895, mag: 3.91 }, // 2 Zubenelhakrabi
+      { ra: 15.0687, dec: -25.2820, mag: 3.25 }, // 3 Brachium
+    ],
+    edges: [[0, 1], [1, 3], [0, 2], [2, 3]],
+  },
+  {
+    id: 'sagittarius',
+    name: 'SAGITTARIUS',
+    alphaStar: 'KAUS AUSTRALIS',
+    coords: 'RA 18h 24m · DEC −34°',
+    stars: [
+      { ra: 18.4029, dec: -34.3846, mag: 1.79 }, // 0 Kaus Australis
+      { ra: 18.9211, dec: -26.2967, mag: 2.05 }, // 1 Nunki
+      { ra: 19.0435, dec: -29.8801, mag: 2.60 }, // 2 Ascella
+      { ra: 18.4666, dec: -25.4217, mag: 2.82 }, // 3 Kaus Borealis
+      { ra: 18.3499, dec: -29.8281, mag: 2.72 }, // 4 Kaus Media
+      { ra: 18.0968, dec: -30.4241, mag: 2.98 }, // 5 Alnasl
+    ],
+    edges: [[5, 4], [4, 3], [3, 1], [1, 2], [2, 0], [0, 5], [4, 0]],
+  },
+  {
+    id: 'capricornus',
+    name: 'CAPRICORNUS',
+    alphaStar: 'DENEB ALGEDI',
+    coords: 'RA 21h 47m · DEC −16°',
+    stars: [
+      { ra: 21.7840, dec: -16.1273, mag: 2.85 }, // 0 Deneb Algedi
+      { ra: 20.3502, dec: -14.7815, mag: 3.05 }, // 1 Dabih
+      { ra: 20.2940, dec: -12.5082, mag: 3.58 }, // 2 Algedi
+      { ra: 20.8685, dec: -26.9191, mag: 4.10 }, // 3 Omega Cap
+      { ra: 21.4444, dec: -22.4113, mag: 3.77 }, // 4 Zeta Cap
+    ],
+    edges: [[2, 1], [1, 3], [3, 4], [4, 0], [0, 1]],
+  },
+  {
+    id: 'aquarius',
+    name: 'AQUARIUS',
+    alphaStar: 'SADALSUUD',
+    coords: 'RA 21h 31m · DEC −06°',
+    stars: [
+      { ra: 21.5260, dec: -5.5712, mag: 2.90 },  // 0 Sadalsuud
+      { ra: 22.0964, dec: -0.3199, mag: 2.95 },  // 1 Sadalmelik
+      { ra: 22.3609, dec: -1.3874, mag: 3.87 },  // 2 Sadachbia
+      { ra: 22.9108, dec: -15.8208, mag: 3.27 }, // 3 Skat
+      { ra: 20.7946, dec: -9.4958, mag: 3.78 },  // 4 Albali
+    ],
+    edges: [[4, 0], [0, 1], [1, 2], [2, 3]],
   },
 ];
 
