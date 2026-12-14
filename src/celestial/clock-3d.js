@@ -25,6 +25,13 @@ const THEME_3D_PALETTES = {
     bgDarkHex: '#1D1733',
     haloInner: 'rgba(198, 180, 242, 0.38)',
     haloMid: 'rgba(155, 136, 212, 0.16)',
+    mechPlate: 0x1e1833,
+    mechBridge: 0x5c5285,
+    mechSilver: 0xa69ecd,
+    mechAccent: 0x7762b8,
+    mechJewelDeep: 0x4a1d7a,
+    mechJewelMid: 0xb46ef5,
+    mechJewelEdge: 0xf0e4ff,
   },
   sapphire: {
     caseBase: 0x1a2b4f,
@@ -43,6 +50,13 @@ const THEME_3D_PALETTES = {
     bgDarkHex: '#121D33',
     haloInner: 'rgba(176, 204, 248, 0.36)',
     haloMid: 'rgba(126, 162, 224, 0.15)',
+    mechPlate: 0x111d36,
+    mechBridge: 0x3b578a,
+    mechSilver: 0x9ab3de,
+    mechAccent: 0x527cc7,
+    mechJewelDeep: 0x173c7a,
+    mechJewelMid: 0x5aa6f5,
+    mechJewelEdge: 0xe3f2ff,
   },
   obsidian: {
     caseBase: 0x232634,
@@ -61,6 +75,13 @@ const THEME_3D_PALETTES = {
     bgDarkHex: '#171922',
     haloInner: 'rgba(215, 220, 234, 0.32)',
     haloMid: 'rgba(165, 170, 192, 0.13)',
+    mechPlate: 0x181b26,
+    mechBridge: 0x4b5166,
+    mechSilver: 0xb0b5c7,
+    mechAccent: 0x767d96,
+    mechJewelDeep: 0x3a4059,
+    mechJewelMid: 0x9aa4c4,
+    mechJewelEdge: 0xf2f5ff,
   },
   gilded: {
     caseBase: 0x282440,
@@ -79,6 +100,13 @@ const THEME_3D_PALETTES = {
     bgDarkHex: '#1B192E',
     haloInner: 'rgba(232, 214, 178, 0.36)',
     haloMid: 'rgba(194, 170, 128, 0.15)',
+    mechPlate: 0x1c182e,
+    mechBridge: 0x574c66,
+    mechSilver: 0xc2b8cf,
+    mechAccent: 0xb89658,
+    mechJewelDeep: 0x6b1d45,
+    mechJewelMid: 0xd9628a,
+    mechJewelEdge: 0xffe6d6,
   },
 };
 
@@ -507,43 +535,52 @@ export function createClock3D(
       specIntensity: 0.92,
     }),
     sapphireDome: createSapphireDomeMaterial({ tintColor: palette.rimColor }),
-    // Haute Horlogerie Skeleton Movement Materials (Cal. 01)
+    // Haute Horlogerie Skeleton Movement Materials (Cal. 01 — fully theme-matched)
     mechPlate: createBrushedMetalShaderMaterial({
-      baseColor: 0x26213d,
+      baseColor: palette.mechPlate,
       highlightColor: palette.metalBright,
       rimColor: palette.rimColor,
       metalness: 0.84,
       roughness: 0.36,
-      rimStrength: 0.65,
+      rimStrength: 0.62,
       brushStrength: 0.14,
     }),
+    mechBridge: createBrushedMetalShaderMaterial({
+      baseColor: palette.mechBridge,
+      highlightColor: palette.edgeBright,
+      rimColor: palette.rimColor,
+      metalness: 0.88,
+      roughness: 0.24,
+      rimStrength: 0.9,
+      brushStrength: 0.16,
+    }),
     mechSilver: createBrushedMetalShaderMaterial({
-      baseColor: 0x9ea0ba,
+      baseColor: palette.mechSilver,
       highlightColor: 0xffffff,
       rimColor: palette.edgeBright,
-      metalness: 0.94,
-      roughness: 0.18,
-      rimStrength: 0.95,
+      metalness: 0.92,
+      roughness: 0.2,
+      rimStrength: 0.88,
       brushStrength: 0.16,
     }),
     mechGold: createBrushedMetalShaderMaterial({
-      baseColor: 0xc29e59,
-      highlightColor: 0xfff5d6,
-      rimColor: 0xebd4a0,
-      metalness: 0.92,
-      roughness: 0.21,
-      rimStrength: 0.82,
+      baseColor: palette.mechAccent,
+      highlightColor: palette.edgeBright,
+      rimColor: palette.rimColor,
+      metalness: 0.9,
+      roughness: 0.22,
+      rimStrength: 0.85,
       brushStrength: 0.18,
     }),
     mechRuby: createCrystalGlassShaderMaterial({
-      deepColor: 0x700f4d,
-      midColor: 0xe63c9a,
-      edgeColor: 0xffc7ee,
-      dispersionColor: 0xc59eff,
+      deepColor: palette.mechJewelDeep,
+      midColor: palette.mechJewelMid,
+      edgeColor: palette.mechJewelEdge,
+      dispersionColor: palette.dispersion,
       opacity: 0.96,
       fresnelPower: 2.0,
-      fresnelIntensity: 1.2,
-      specIntensity: 1.0,
+      fresnelIntensity: 1.15,
+      specIntensity: 0.95,
     }),
   };
 
@@ -624,7 +661,7 @@ export function createClock3D(
         central_core: { mat: materials.case, creaseAngle: 0.44 },
         // Skeletonized Tourbillon Calibre (ASTRAEUM Cal. 01)
         mech_mainplate: { mat: materials.mechPlate, creaseAngle: 0.44 },
-        mech_bridges_upper: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        mech_bridges_upper: { mat: materials.mechBridge, creaseAngle: 0.44 },
         mech_rubies: { mat: materials.mechRuby },
         mech_screws: { mat: materials.mechSilver, creaseAngle: 0.44 },
         gear_center_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
@@ -797,9 +834,25 @@ export function createClock3D(
       materials.shards.uniforms.uDispersionColor.value.setHex(p.dispersion);
 
       materials.sapphireDome.uniforms.uTint.value.setHex(p.rimColor);
-      materials.mechPlate.uniforms.uBaseColor.value.setHex(p.caseBase);
+      materials.mechPlate.uniforms.uBaseColor.value.setHex(p.mechPlate);
+      materials.mechPlate.uniforms.uHighlightColor.value.setHex(p.metalBright);
       materials.mechPlate.uniforms.uRimColor.value.setHex(p.rimColor);
+
+      materials.mechBridge.uniforms.uBaseColor.value.setHex(p.mechBridge);
+      materials.mechBridge.uniforms.uHighlightColor.value.setHex(p.edgeBright);
+      materials.mechBridge.uniforms.uRimColor.value.setHex(p.rimColor);
+
+      materials.mechSilver.uniforms.uBaseColor.value.setHex(p.mechSilver);
       materials.mechSilver.uniforms.uRimColor.value.setHex(p.edgeBright);
+
+      materials.mechGold.uniforms.uBaseColor.value.setHex(p.mechAccent);
+      materials.mechGold.uniforms.uHighlightColor.value.setHex(p.edgeBright);
+      materials.mechGold.uniforms.uRimColor.value.setHex(p.rimColor);
+
+      materials.mechRuby.uniforms.uDeepColor.value.setHex(p.mechJewelDeep);
+      materials.mechRuby.uniforms.uMidColor.value.setHex(p.mechJewelMid);
+      materials.mechRuby.uniforms.uEdgeColor.value.setHex(p.mechJewelEdge);
+      materials.mechRuby.uniforms.uDispersionColor.value.setHex(p.dispersion);
 
       rebuildRomanTexture();
 
