@@ -846,7 +846,32 @@ export function createClock3D(
   clockRoot.add(shardGlints);
 
   const parts = {};
+  const shadowCasters = [];
   let loaded = false;
+
+  const shadowMat = new THREE.MeshBasicMaterial({
+    color: 0x060410,
+    transparent: true,
+    opacity: 0.48,
+    depthWrite: false,
+  });
+
+  // Elevated mechanical components that cast dynamic shadows onto deeper gear planes & mainplate
+  const SHADOW_DROP_CONFIG = {
+    mech_bridges_upper: { dz: 0.022, opacityScale: 1.0 },
+    gear_upper_center_silver: { dz: 0.024, opacityScale: 0.95 },
+    gear_upper_idler_gold: { dz: 0.022, opacityScale: 0.9 },
+    gear_upper_idler_silver: { dz: 0.022, opacityScale: 0.9 },
+    mech_tourbillon_cage: { dz: 0.018, opacityScale: 0.95 },
+    gear_center_gold: { dz: 0.02, opacityScale: 0.85 },
+    gear_barrel_silver: { dz: 0.02, opacityScale: 0.85 },
+    gear_third_gold: { dz: 0.02, opacityScale: 0.8 },
+    gear_aux_gold: { dz: 0.02, opacityScale: 0.8 },
+    mech_balance_wheel: { dz: 0.02, opacityScale: 0.9 },
+    hand_hour: { dz: 0.042, opacityScale: 0.85 },
+    hand_minute: { dz: 0.052, opacityScale: 0.8 },
+    hand_second: { dz: 0.058, opacityScale: 0.7 },
+  };
 
   const loader = new GLTFLoader();
   loader.load(
@@ -914,6 +939,29 @@ export function createClock3D(
         parts.ring_outer_halo.add(outerTextMesh);
       } else {
         clockRoot.add(outerTextMesh);
+      }
+
+      // Attach dynamic drop-shadow clones directly beneath elevated bridges, gears, tourbillon & hands
+      for (const [name, scfg] of Object.entries(SHADOW_DROP_CONFIG)) {
+        const src = parts[name];
+        if (!src) continue;
+        const shadowClone = src.clone();
+        shadowClone.name = `${name}_shadow`;
+        shadowClone.traverse((child) => {
+          if (child.isMesh) {
+            child.material = shadowMat;
+            child.renderOrder = -1;
+          }
+        });
+        shadowClone.position.copy(src.position);
+        shadowClone.position.z -= scfg.dz;
+        src.parent.add(shadowClone);
+        shadowCasters.push({
+          src,
+          shadow: shadowClone,
+          basePos: src.position.clone(),
+          dz: scfg.dz,
+        });
       }
 
       clockRoot.add(model);
@@ -1154,6 +1202,18 @@ export function createClock3D(
           parts.mech_tourbillon_cage.rotation.z = -simTime * ((Math.PI * 2) / 60);
         }
       }
+
+      // Sync frame-exact dynamic drop shadows beneath gears, bridges, tourbillon & hands opposite live key light
+      const shadowDx = -keyX * 0.78;
+      const shadowDy = -keyY * 0.78;
+      for (const sc of shadowCasters) {
+        sc.shadow.rotation.copy(sc.src.rotation);
+        sc.shadow.position.set(
+          sc.basePos.x + shadowDx * sc.dz,
+          sc.basePos.y + shadowDy * sc.dz,
+          sc.basePos.z - sc.dz,
+        );
+      }
     },
     dispose() {
       window.removeEventListener('pointermove', onPointerMove);
@@ -1167,6 +1227,7 @@ export function createClock3D(
       bezelGlints.geometry.dispose();
       shardGlints.geometry.dispose();
       glintMat.dispose();
+      shadowMat.dispose();
       for (const m of Object.values(materials)) m.dispose();
       outerTextMat.dispose();
       reteMat.dispose();

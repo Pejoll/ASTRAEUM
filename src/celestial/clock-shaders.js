@@ -123,9 +123,16 @@ export function createBrushedMetalShaderMaterial({
         vec3 spec = uHighlightColor * spec1 * 0.55 + uRimColor * spec2 * 0.42;
         vec3 rim = uRimColor * fresnel * uRimStrength * 0.55 * mix(0.55, 1.25, clamp(uGlow, 0.0, 1.5) / 1.5);
 
-        // Subtle ambient occlusion toward deep inner chamber back
-        float depthShade = smoothstep(-0.24, 0.06, vLocalPos.z);
-        vec3 color = (diffuse + spec) * mix(0.76, 1.08, depthShade) + rim;
+        // Deep horological cavity ambient occlusion: deeper layers (mainplate & lower gears)
+        // sit naturally darker in shadow while raised bridges, bezels & hands catch full moonlight
+        float depthShade = smoothstep(-0.20, 0.04, vLocalPos.z);
+        // Inner cylindrical bezel wall casts a soft shadow rim onto the outer edge of the gear chamber
+        float inChamber = step(vLocalPos.z, -0.025) * step(length(vLocalPos.xy), 0.69);
+        float wallShadow = 1.0 - inChamber * smoothstep(0.36, 0.62, length(vLocalPos.xy)) * 0.42;
+        // Directional shadow contrast: faces turned away from the key light fall deeper into shadow
+        float keyContrast = mix(0.56, 1.12, ndl1);
+
+        vec3 color = (diffuse * keyContrast + spec) * mix(0.46, 1.08, depthShade) * wallShadow + rim * mix(0.55, 1.0, depthShade);
 
         gl_FragColor = vec4(color, 1.0);
         #include <colorspace_fragment>
