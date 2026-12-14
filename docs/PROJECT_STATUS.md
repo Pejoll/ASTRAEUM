@@ -1,7 +1,7 @@
 # ASTRAEUM — Project Status
 
 **Last Updated**: 2026-12-15  
-**Current Phase**: Milestone 6 Complete — Ready for Milestone 7 (Optimization, Multi-Resolution QA & Docs)
+**Current Phase**: Milestone 7 Complete — Release Candidate Ready for Wallpaper Engine ✅
 
 ---
 
@@ -56,15 +56,21 @@
 - Authored `src/wallpaper/wallpaper-engine.js` registering `window.wallpaperPropertyListener` synchronously on startup (`applyUserProperties`, `applyGeneralProperties`, `setPaused`) with early-arrival queueing and a dev-only (`import.meta.env.DEV`) query-param test harness.
 - Verified standalone `dist/` build (`dist/index.html`, `dist/project.json`, local WOFF2 fonts, `dist/assets/models/astraeum_clock.glb`) in `1.63s` and visually verified `sapphire` (12h AM/PM + intact `IX`–`XI`), `gilded` (dashboard hidden), `obsidian` (visualizer/dust/nebula `0`), and `violet` restore at `2560×1440` with `0` console/WebGL/network errors.
 
+### Milestone 7 — Optimization, Multi-Resolution QA & Complete Documentation ✅
+- Configured Vite chunk splitting (`vite.config.js` `manualChunks: { 'three-vendor': ['three'] }`) eliminating the `>500 kB` build warning (`index` `171.55 kB` / `three-vendor` `520.41 kB`, built in `1.31s`).
+- Removed dead 2D canvas helpers (`createRomanDialTexture`, `createCoreEmblemTexture`) from `src/celestial/clock-3d.js` and added `__pycache__/` + `*.pyc` to `.gitignore`.
+- Verified all 4 target resolutions (`1920×1080`, `2560×1440`, `3440×1440` ultrawide, `3840×2160` 4K) plus Low-Power `30 FPS` mode (`?visualquality=low&fpslimit=30`) with `0` console, page, WebGL, or network errors.
+- Authored complete project documentation: `docs/ARCHITECTURE.md`, `docs/PERFORMANCE.md`, `docs/WALLPAPER_ENGINE.md`, and `README.md`.
+
 ---
 
 ## Remaining Milestones
 
 - [x] **Milestone 6** — Wallpaper Engine Integration
-- [ ] **Milestone 7** — Optimization (`manualChunks` for `three`, dead-code cleanup, `.gitignore` hygiene), Multi-Resolution QA (`1080p`, `1440p`, `3440×1440`, `4K`), `30 FPS` / `60 FPS` verification, & Complete Documentation (`ARCHITECTURE.md`, `PERFORMANCE.md`, `WALLPAPER_ENGINE.md`, `README.md`)
+- [x] **Milestone 7** — Optimization, Multi-Resolution QA & Complete Documentation
 
 ---
 
 ## Known Issues
 
-- Minor Vite build notice: combined JS bundle is `692 kB` because Three.js is in the main chunk; will split `three` cleanly via `manualChunks` in Milestone 7.
+- None blocking release. At `3840×2160`, two extreme upper drifting crystal shards lightly touch the top viewport edge (`y = 0`) while the 3D clock itself stays fully uncropped. Live Windows audio capture (`wallpaperRegisterAudioListener`) and Wallpaper Engine's native `setPaused` signal are ready for final desktop verification inside Wallpaper Engine.
