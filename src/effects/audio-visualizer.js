@@ -46,6 +46,21 @@ const CURVE_P2 = { x: 2600, y: 725 };
 
 const BAR_COUNT = 72;
 
+// Register Wallpaper Engine audio listener synchronously at module evaluation so it is never missed
+let hasLiveAudioEngine = false;
+let lastLiveAudioMs = 0;
+let liveAudioCallback = null;
+
+if (typeof window !== 'undefined' && typeof window.wallpaperRegisterAudioListener === 'function') {
+  hasLiveAudioEngine = true;
+  window.wallpaperRegisterAudioListener((audioArray) => {
+    lastLiveAudioMs = performance.now();
+    if (liveAudioCallback) {
+      liveAudioCallback(audioArray);
+    }
+  });
+}
+
 function sampleLowerEcliptic(t) {
   const mt = 1 - t;
   const x = mt * mt * CURVE_P0.x + 2 * mt * t * CURVE_P1.x + t * t * CURVE_P2.x;
@@ -81,29 +96,40 @@ export function createAudioVisualizer(canvas, { theme = 'violet', glow = 1.0, in
     return sampleLowerEcliptic(t);
   });
 
-  // Live Wallpaper Engine stereo audio listener (128 floats: 0..63 left, 64..127 right)
-  let hasLiveAudioEngine = false;
-  let lastLiveAudioMs = 0;
+  // Connect live Wallpaper Engine stereo audio array (128 floats: 0..63 left, 64..127 right)
+  // with smooth Automatic Gain Control (AGC) + treble compensation so both quiet & loud audio pop cleanly.
+  let rollingPeak = 0.18;
 
-  if (typeof window !== 'undefined' && typeof window.wallpaperRegisterAudioListener === 'function') {
-    hasLiveAudioEngine = true;
-    window.wallpaperRegisterAudioListener((audioArray) => {
-      if (!audioArray || audioArray.length < 64) return;
-      lastLiveAudioMs = performance.now();
-      const half = Math.min(64, Math.floor(audioArray.length / 2));
+  liveAudioCallback = (audioArray) => {
+    if (!audioArray || audioArray.length < 32) return;
+    const half = Math.min(64, Math.floor(audioArray.length / 2));
 
-      for (let i = 0; i < BAR_COUNT; i++) {
-        // Gentle symmetric-to-treble mapping across the sweeping diagonal line
-        const u = i / (BAR_COUNT - 1);
-        const bin = Math.min(half - 1, Math.floor(Math.pow(u, 1.35) * (half - 1)));
-        const left = Number(audioArray[bin]) || 0;
-        const right = Number(audioArray[half + bin]) || 0;
-        const raw = (left + right) * 0.5;
-        // Soft-compress spikes above 1.0 so loud bass hits look rich without clipping harshly
-        targets[i] = Math.min(1.0, Math.pow(Math.max(0, raw), 0.78) * 1.15);
-      }
-    });
-  }
+    let frameMax = 0.0001;
+    const rawBins = new Float32Array(BAR_COUNT);
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const u = i / (BAR_COUNT - 1);
+      const bin = Math.min(half - 1, Math.floor(Math.pow(u, 1.45) * (half - 1)));
+      const left = Number(audioArray[bin]) || 0;
+      const right = Number(audioArray[half + bin]) || 0;
+      // Compensate natural high-frequency rolloff so treble bars dance as richly as bass bars
+      const weighted = (left + right) * 0.5 * (1.0 + u * 2.2);
+      rawBins[i] = weighted;
+      if (weighted > frameMax) frameMax = weighted;
+    }
+
+    // Smooth AGC envelope: fast rise on loud hits, gentle decay during quiet passages
+    if (frameMax > rollingPeak) {
+      rollingPeak += (frameMax - rollingPeak) * 0.35;
+    } else {
+      rollingPeak = Math.max(0.08, rollingPeak * 0.992);
+    }
+
+    const normScale = 1 / Math.max(0.08, rollingPeak);
+    for (let i = 0; i < BAR_COUNT; i++) {
+      const norm = rawBins[i] * normScale;
+      targets[i] = Math.min(1.0, Math.pow(Math.max(0, norm), 0.82) * 1.05);
+    }
+  };
 
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;

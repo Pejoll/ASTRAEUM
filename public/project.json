@@ -3,8 +3,8 @@
   "description": "Offline interactive 3D celestial observatory and skeletonized Swiss tourbillon clock with real-time Malaysia J2000 star atlas, live lunar phase, and curved ecliptic audio visualizer.",
   "file": "index.html",
   "type": "web",
-  "supportsaudioprocessing": true,
   "general": {
+    "supportsaudioprocessing": true,
     "properties": {
       "colortheme": {
         "order": 100,

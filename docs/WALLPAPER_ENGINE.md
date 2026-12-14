@@ -5,7 +5,7 @@
 ASTRAEUM implements the documented Wallpaper Engine Web Wallpaper specification (`docs.wallpaperengine.io`):
 
 - **`dist/project.json`**:
-  - `"type": "web"`, `"file": "index.html"`, `"supportsaudioprocessing": true`.
+  - `"type": "web"`, `"file": "index.html"`, and `"general": { "supportsaudioprocessing": true, "properties": { ... } }`.
   - Exposes 15 native properties under `general.properties` (no duplicate in-wallpaper settings menu).
 - **`window.wallpaperPropertyListener`** (`src/wallpaper/wallpaper-engine.js`):
   - Registered synchronously at module load before `DOMContentLoaded`.
