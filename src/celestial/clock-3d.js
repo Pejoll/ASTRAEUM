@@ -507,6 +507,44 @@ export function createClock3D(
       specIntensity: 0.92,
     }),
     sapphireDome: createSapphireDomeMaterial({ tintColor: palette.rimColor }),
+    // Haute Horlogerie Skeleton Movement Materials (Cal. 01)
+    mechPlate: createBrushedMetalShaderMaterial({
+      baseColor: 0x26213d,
+      highlightColor: palette.metalBright,
+      rimColor: palette.rimColor,
+      metalness: 0.84,
+      roughness: 0.36,
+      rimStrength: 0.65,
+      brushStrength: 0.14,
+    }),
+    mechSilver: createBrushedMetalShaderMaterial({
+      baseColor: 0x9ea0ba,
+      highlightColor: 0xffffff,
+      rimColor: palette.edgeBright,
+      metalness: 0.94,
+      roughness: 0.18,
+      rimStrength: 0.95,
+      brushStrength: 0.16,
+    }),
+    mechGold: createBrushedMetalShaderMaterial({
+      baseColor: 0xc29e59,
+      highlightColor: 0xfff5d6,
+      rimColor: 0xebd4a0,
+      metalness: 0.92,
+      roughness: 0.21,
+      rimStrength: 0.82,
+      brushStrength: 0.18,
+    }),
+    mechRuby: createCrystalGlassShaderMaterial({
+      deepColor: 0x700f4d,
+      midColor: 0xe63c9a,
+      edgeColor: 0xffc7ee,
+      dispersionColor: 0xc59eff,
+      opacity: 0.96,
+      fresnelPower: 2.0,
+      fresnelIntensity: 1.2,
+      specIntensity: 1.0,
+    }),
   };
 
   // Soft lavender halo glow disc seated cleanly behind the 3D cylinder
@@ -537,11 +575,16 @@ export function createClock3D(
   const outerTextMesh = new THREE.Mesh(new THREE.PlaneGeometry(2.48, 2.48), outerTextMat);
   outerTextMesh.position.z = -0.064;
 
-  // Razor-crisp pointed Gothic lancet filigree disc rotating inside the deep 3D chamber
+  // Subtle celestial filigree reticle etched lightly over the open-heart skeleton movement
   let reteTex = createInnerReteFiligreeTexture({ ...palette, maxAnisotropy });
-  const reteMat = new THREE.MeshBasicMaterial({ map: reteTex, transparent: true, depthWrite: false });
+  const reteMat = new THREE.MeshBasicMaterial({
+    map: reteTex,
+    transparent: true,
+    opacity: 0.22,
+    depthWrite: false,
+  });
   const reteMesh = new THREE.Mesh(new THREE.PlaneGeometry(1.36, 1.36), reteMat);
-  reteMesh.position.z = -0.088;
+  reteMesh.position.z = -0.012;
   clockRoot.add(reteMesh);
 
   // Signature obsidian observatory eye emblem cleanly seated inside the tiered central hub (top = 12.8mm)
@@ -579,6 +622,23 @@ export function createClock3D(
         hand_minute: { mat: materials.hands },
         hand_second: { mat: materials.hands },
         central_core: { mat: materials.case, creaseAngle: 0.44 },
+        // Skeletonized Tourbillon Calibre (ASTRAEUM Cal. 01)
+        mech_mainplate: { mat: materials.mechPlate, creaseAngle: 0.44 },
+        mech_bridges_upper: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        mech_rubies: { mat: materials.mechRuby },
+        mech_screws: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        gear_center_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
+        gear_barrel_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        gear_third_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
+        gear_fourth_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        gear_aux_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
+        gear_sub_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        gear_upper_center_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        gear_upper_idler_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
+        gear_upper_idler_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
+        mech_balance_wheel: { mat: materials.mechGold, creaseAngle: 0.44 },
+        mech_escape_wheel: { mat: materials.mechGold, creaseAngle: 0.44 },
+        mech_tourbillon_cage: { mat: materials.mechSilver, creaseAngle: 0.44 },
       };
 
       model.traverse((obj) => {
@@ -737,6 +797,9 @@ export function createClock3D(
       materials.shards.uniforms.uDispersionColor.value.setHex(p.dispersion);
 
       materials.sapphireDome.uniforms.uTint.value.setHex(p.rimColor);
+      materials.mechPlate.uniforms.uBaseColor.value.setHex(p.caseBase);
+      materials.mechPlate.uniforms.uRimColor.value.setHex(p.rimColor);
+      materials.mechSilver.uniforms.uRimColor.value.setHex(p.edgeBright);
 
       rebuildRomanTexture();
 
@@ -774,6 +837,7 @@ export function createClock3D(
 
         materials.crystalMain.uniforms.uTime.value = simTime;
         materials.shards.uniforms.uTime.value = simTime;
+        materials.mechRuby.uniforms.uTime.value = simTime;
 
         if (parts.ring_outer_halo) {
           parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(simTime * 0.35);
@@ -785,6 +849,35 @@ export function createClock3D(
           parts.ring_celestial_glyphs.rotation.z = THREE.MathUtils.degToRad(simTime * 0.9);
         }
         reteMesh.rotation.z = -THREE.MathUtils.degToRad(simTime * 1.35);
+
+        // Mathematically meshing lower gear train (exact tooth ratios!)
+        const wCenter = -simTime * 0.24;
+        if (parts.gear_center_gold) parts.gear_center_gold.rotation.z = wCenter;
+        if (parts.gear_barrel_silver) parts.gear_barrel_silver.rotation.z = -wCenter * (36 / 37);
+        if (parts.gear_third_gold) parts.gear_third_gold.rotation.z = -wCenter * (36 / 29);
+        if (parts.gear_fourth_silver) parts.gear_fourth_silver.rotation.z = wCenter * (36 / 23);
+        if (parts.gear_aux_gold) parts.gear_aux_gold.rotation.z = -wCenter * (36 / 31);
+        if (parts.gear_sub_silver) parts.gear_sub_silver.rotation.z = wCenter * (36 / 22);
+
+        // Mathematically meshing upper silver center train
+        const wUpper = simTime * 0.32;
+        if (parts.gear_upper_center_silver) parts.gear_upper_center_silver.rotation.z = wUpper;
+        if (parts.gear_upper_idler_gold) parts.gear_upper_idler_gold.rotation.z = -wUpper * (30 / 22);
+        if (parts.gear_upper_idler_silver) parts.gear_upper_idler_silver.rotation.z = -wUpper * (30 / 22);
+
+        // 6 o'clock Flying Tourbillon: 2.5 Hz oscillating balance wheel + pulsing escape wheel + 60s cage
+        if (parts.mech_balance_wheel) {
+          parts.mech_balance_wheel.rotation.z = Math.sin(simTime * Math.PI * 5.0) * 0.92;
+        }
+        if (parts.mech_escape_wheel) {
+          const beat = simTime * 5.0;
+          const f = beat - Math.floor(beat);
+          const smoothStep = f * f * (3 - 2 * f);
+          parts.mech_escape_wheel.rotation.z = -(Math.floor(beat) + smoothStep) * ((Math.PI * 2) / 15);
+        }
+        if (parts.mech_tourbillon_cage) {
+          parts.mech_tourbillon_cage.rotation.z = -simTime * ((Math.PI * 2) / 60);
+        }
 
         if (parts.crystal_shards && currentFracture) {
           parts.crystal_shards.position.z = Math.sin(simTime * 0.65) * 0.014;
