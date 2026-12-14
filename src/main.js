@@ -20,6 +20,7 @@ import { createAmbientGlowController } from './effects/glow.js';
 import { createAudioVisualizer } from './effects/audio-visualizer.js';
 import { createDashboardController } from './interface/dashboard.js';
 import { createInteractionController } from './interface/interactions.js';
+import { bindWallpaperEngine } from './wallpaper/wallpaper-engine.js';
 
 function createCosmosStage(canvas, settingsStore) {
   const initial = settingsStore.get();
@@ -48,12 +49,15 @@ function createCosmosStage(canvas, settingsStore) {
     layerCount: profile.nebulaLayers,
     theme: initial.colorTheme,
     enabled: initial.nebulaEnabled,
+    intensity: initial.nebulaIntensity,
     glow: initial.ambientGlow,
   });
   let particles = createParticleSystem(scene, {
     particleScale: profile.particleScale,
     theme: initial.colorTheme,
     shootingStarsEnabled: initial.shootingStarsEnabled,
+    dustIntensity: initial.dustIntensity,
+    meteorIntensity: initial.meteorIntensity,
     glow: initial.ambientGlow,
   });
 
@@ -94,12 +98,15 @@ function createCosmosStage(canvas, settingsStore) {
       layerCount: nextProfile.nebulaLayers,
       theme: state.colorTheme,
       enabled: state.nebulaEnabled,
+      intensity: state.nebulaIntensity,
       glow: state.ambientGlow,
     });
     particles = createParticleSystem(scene, {
       particleScale: nextProfile.particleScale,
       theme: state.colorTheme,
       shootingStarsEnabled: state.shootingStarsEnabled,
+      dustIntensity: state.dustIntensity,
+      meteorIntensity: state.meteorIntensity,
       glow: state.ambientGlow,
     });
     resize();
@@ -143,6 +150,15 @@ function createCosmosStage(canvas, settingsStore) {
     setNebulaEnabled(enabled) {
       nebula.setEnabled(enabled);
     },
+    setNebulaIntensity(value) {
+      nebula.setIntensity(value);
+    },
+    setDustIntensity(value) {
+      particles.setDustIntensity(value);
+    },
+    setMeteorIntensity(value) {
+      particles.setMeteorIntensity(value);
+    },
     setShootingStarsEnabled(enabled) {
       particles.setShootingStarsEnabled(enabled);
     },
@@ -178,7 +194,7 @@ function bootstrap() {
     crystallineFracture: settings.get().crystallineFracture,
     use3DClock: true,
   });
-  const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78 });
+  const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78, theme: settings.get().colorTheme });
   const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
   // Build WebGL 3D atmospheric stage + Build123d 3D cylindrical astrolabe
@@ -187,6 +203,7 @@ function bootstrap() {
     ? createAudioVisualizer(visualizerCanvas, {
         theme: settings.get().colorTheme,
         glow: settings.get().ambientGlow,
+        intensity: settings.get().audioIntensity,
       })
     : null;
   const ambientGlow = createAmbientGlowController({
@@ -228,6 +245,7 @@ function bootstrap() {
     constellations.animate(dt, state.animationSpeed, state.ambientGlow);
     if (audioVisualizer) {
       audioVisualizer.update(dt, state.animationSpeed);
+      cosmos.clock3d.setAudioBass(audioVisualizer.getBassEnergy());
     }
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
     cosmos.update(dt, state);
@@ -242,6 +260,7 @@ function bootstrap() {
     }
     if (changed.includes('colorTheme')) {
       cosmos.setTheme(state.colorTheme);
+      moon.setTheme(state.colorTheme);
       if (audioVisualizer) audioVisualizer.setTheme(state.colorTheme);
     }
     if (changed.includes('ambientGlow')) {
@@ -251,14 +270,32 @@ function bootstrap() {
     if (changed.includes('nebulaEnabled')) {
       cosmos.setNebulaEnabled(state.nebulaEnabled);
     }
+    if (changed.includes('nebulaIntensity')) {
+      cosmos.setNebulaIntensity(state.nebulaIntensity);
+    }
+    if (changed.includes('dustIntensity')) {
+      cosmos.setDustIntensity(state.dustIntensity);
+    }
+    if (changed.includes('meteorIntensity')) {
+      cosmos.setMeteorIntensity(state.meteorIntensity);
+    }
     if (changed.includes('shootingStarsEnabled')) {
       cosmos.setShootingStarsEnabled(state.shootingStarsEnabled);
+    }
+    if (changed.includes('audioIntensity') && audioVisualizer) {
+      audioVisualizer.setIntensity(state.audioIntensity);
+      if (state.audioIntensity <= 0.001) {
+        cosmos.clock3d.setAudioBass(0);
+      }
     }
     if (changed.includes('clockFormat24h')) {
       syncAstronomicalState();
     }
     if (changed.includes('crystallineFracture')) {
       cosmos.setFractureEnabled(state.crystallineFracture);
+    }
+    if (changed.includes('observerLat') || changed.includes('observerLon')) {
+      constellations.setLocation(state.observerLat, state.observerLon);
     }
   });
 
@@ -274,6 +311,7 @@ function bootstrap() {
     }
   });
 
+  bindWallpaperEngine({ settings, loop });
   loop.start();
 
   if (import.meta.env.DEV) {

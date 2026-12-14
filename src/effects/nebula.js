@@ -74,9 +74,14 @@ const CLOUD_SLOTS = [
  * Lightweight Three.js layered drifting nebula clouds.
  * Avoids heavy volumetric raymarching while maintaining silky 60 FPS atmospheric depth.
  */
-export function createNebulaSystem(scene, { layerCount = 4, theme = 'violet', enabled = true, glow = 1.0 } = {}) {
+export function createNebulaSystem(
+  scene,
+  { layerCount = 4, theme = 'violet', enabled = true, intensity = 1.0, glow = 1.0 } = {},
+) {
   const group = new THREE.Group();
-  group.visible = enabled;
+  let isEnabled = Boolean(enabled);
+  let currentIntensity = Math.max(0, Math.min(2, intensity));
+  group.visible = isEnabled && currentIntensity > 0.001;
 
   const palette = THEME_NEBULA_COLORS[theme] || THEME_NEBULA_COLORS.violet;
   const sharedGeometry = new THREE.PlaneGeometry(1, 1);
@@ -109,7 +114,12 @@ export function createNebulaSystem(scene, { layerCount = 4, theme = 'violet', en
   return {
     group,
     setEnabled(nextEnabled) {
-      group.visible = Boolean(nextEnabled);
+      isEnabled = Boolean(nextEnabled);
+      group.visible = isEnabled && currentIntensity > 0.001;
+    },
+    setIntensity(value) {
+      currentIntensity = Math.max(0, Math.min(2, Number(value) || 0));
+      group.visible = isEnabled && currentIntensity > 0.001;
     },
     setTheme(nextTheme) {
       const nextPalette = THEME_NEBULA_COLORS[nextTheme] || THEME_NEBULA_COLORS.violet;
@@ -132,7 +142,7 @@ export function createNebulaSystem(scene, { layerCount = 4, theme = 'violet', en
         mesh.rotation.z += slot.rotSpeed * dt * speedMultiplier;
 
         const breath = 0.88 + 0.12 * Math.sin(simTime * 0.14 + phase);
-        material.opacity = slot.opacity * breath * glowFactor;
+        material.opacity = Math.min(0.85, slot.opacity * breath * glowFactor * currentIntensity);
       }
     },
     dispose() {

@@ -22,12 +22,13 @@ const DUST_VERTEX_SHADER = `
   uniform float uTime;
   uniform float uPixelRatio;
   uniform float uGlow;
+  uniform float uDustIntensity;
 
   varying float vAlpha;
 
   void main() {
     float pulse = 0.5 + 0.5 * sin(uTime * 0.7 + aPhase);
-    vAlpha = mix(0.18, 0.62, pulse) * mix(0.6, 1.15, clamp(uGlow, 0.0, 1.5) / 1.5);
+    vAlpha = mix(0.18, 0.62, pulse) * mix(0.6, 1.15, clamp(uGlow, 0.0, 1.5) / 1.5) * uDustIntensity;
 
     vec4 mvPosition = modelViewMatrix * vec4(position, 1.0);
     gl_Position = projectionMatrix * mvPosition;
@@ -88,7 +89,14 @@ function createStreakTexture() {
  */
 export function createParticleSystem(
   scene,
-  { particleScale = 1.0, theme = 'violet', shootingStarsEnabled = true, glow = 1.0 } = {},
+  {
+    particleScale = 1.0,
+    theme = 'violet',
+    shootingStarsEnabled = true,
+    dustIntensity = 1.0,
+    meteorIntensity = 1.0,
+    glow = 1.0,
+  } = {},
 ) {
   const group = new THREE.Group();
   const rand = createSeededRandom(314159);
@@ -131,6 +139,7 @@ export function createParticleSystem(
       uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 1.5) },
       uColor: { value: new THREE.Color(colors.dust) },
       uGlow: { value: glow },
+      uDustIntensity: { value: Math.max(0, Math.min(2, dustIntensity)) },
     },
     transparent: true,
     depthWrite: false,
@@ -190,11 +199,11 @@ export function createParticleSystem(
   const streamPoints = new THREE.Points(streamGeo, dustMat);
   group.add(streamPoints);
 
-  // --- 2. Occasional Shooting Stars (2 reusable pooled meshes, zero runtime allocations) ---
+  // --- 2. Shooting Stars / Meteor Shower (8 reusable pooled meshes, zero runtime allocations) ---
   const streakTexture = createStreakTexture();
   const streakGeo = new THREE.PlaneGeometry(1, 1);
 
-  const meteors = [0, 1].map((idx) => {
+  const meteors = Array.from({ length: 8 }, (_, idx) => {
     const mat = new THREE.MeshBasicMaterial({
       map: streakTexture,
       color: colors.streakHead,
@@ -217,7 +226,7 @@ export function createParticleSystem(
       z: -3,
       vx: 0,
       vy: 0,
-      cooldown: idx === 0 ? 4.5 : 11.5,
+      cooldown: idx === 0 ? 3.5 : 6.0 + idx * 3.8,
     };
   });
 
@@ -225,7 +234,12 @@ export function createParticleSystem(
 
   let simTime = 0;
   let streaksOn = Boolean(shootingStarsEnabled);
+  let currentDustIntensity = Math.max(0, Math.min(2, dustIntensity));
+  let currentMeteorIntensity = Math.max(0, Math.min(5, meteorIntensity));
   let currentGlow = glow;
+
+  dustPoints.visible = currentDustIntensity > 0.001;
+  streamPoints.visible = currentDustIntensity > 0.001;
 
   function spawnMeteor(m) {
     // Unified celestial flow: glide smoothly from upper-right toward lower-left parallel to the ecliptic sweep
@@ -257,6 +271,22 @@ export function createParticleSystem(
     setGlow(value) {
       currentGlow = value;
       dustMat.uniforms.uGlow.value = value;
+    },
+    setDustIntensity(value) {
+      currentDustIntensity = Math.max(0, Math.min(2, Number(value) || 0));
+      dustMat.uniforms.uDustIntensity.value = currentDustIntensity;
+      const visible = currentDustIntensity > 0.001;
+      dustPoints.visible = visible;
+      streamPoints.visible = visible;
+    },
+    setMeteorIntensity(value) {
+      currentMeteorIntensity = Math.max(0, Math.min(5, Number(value) || 0));
+      if (currentMeteorIntensity <= 0.001) {
+        for (const m of meteors) {
+          m.active = false;
+          m.mesh.visible = false;
+        }
+      }
     },
     setShootingStarsEnabled(enabled) {
       streaksOn = Boolean(enabled);
@@ -309,10 +339,21 @@ export function createParticleSystem(
       }
       streamPosAttr.needsUpdate = true;
 
-      // Update occasional shooting stars
-      if (!streaksOn) return;
+      // Update shooting stars / meteor shower (active slots scale smoothly 1..8 with meteorIntensity)
+      if (!streaksOn || currentMeteorIntensity <= 0.001) return;
+      const activePoolLimit = Math.max(1, Math.min(meteors.length, Math.round(1 + currentMeteorIntensity * 1.4)));
+      const cooldownScale = 1 / Math.max(0.25, currentMeteorIntensity);
       const glowFactor = Math.min(1.25, Math.max(0.25, currentGlow));
-      for (const m of meteors) {
+
+      for (let idx = 0; idx < meteors.length; idx++) {
+        const m = meteors[idx];
+        if (idx >= activePoolLimit) {
+          if (m.active) {
+            m.active = false;
+            m.mesh.visible = false;
+          }
+          continue;
+        }
         if (!m.active) {
           m.cooldown -= step;
           if (m.cooldown <= 0) {
@@ -326,7 +367,7 @@ export function createParticleSystem(
         if (t >= 1) {
           m.active = false;
           m.mesh.visible = false;
-          m.cooldown = 7.5 + Math.random() * 9.5;
+          m.cooldown = (5.5 + Math.random() * 8.5) * cooldownScale;
           continue;
         }
 

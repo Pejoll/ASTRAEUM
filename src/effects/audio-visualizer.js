@@ -69,6 +69,7 @@ export function createAudioVisualizer(canvas, { theme = 'violet', glow = 1.0, in
   let currentGlow = glow;
   let currentIntensity = intensity;
   let simTime = 0;
+  let smoothedBass = 0;
 
   // Smoothed bar heights (0..1) and raw target bins
   const smoothed = new Float32Array(BAR_COUNT);
@@ -152,12 +153,15 @@ export function createAudioVisualizer(canvas, { theme = 'violet', glow = 1.0, in
     const attack = 1 - Math.exp(-22 * dt);
     const decay = 1 - Math.exp(-7.5 * dt);
 
+    let bassSum = 0;
     for (let i = 0; i < BAR_COUNT; i++) {
       const target = targets[i] * currentIntensity;
       const rate = target > smoothed[i] ? attack : decay;
       smoothed[i] += (target - smoothed[i]) * rate;
       if (smoothed[i] < 0.002) smoothed[i] = 0;
+      if (i < 14) bassSum += smoothed[i];
     }
+    smoothedBass = Math.min(1, bassSum / 14);
 
     // Render in exact 2560 x 1440 xMidYMid meet coordinates matching #astrolabe-svg
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -224,6 +228,10 @@ export function createAudioVisualizer(canvas, { theme = 'violet', glow = 1.0, in
     },
     setIntensity(value) {
       currentIntensity = Math.max(0, Math.min(2, Number(value) || 0));
+      if (currentIntensity <= 0.001) smoothedBass = 0;
+    },
+    getBassEnergy() {
+      return smoothedBass;
     },
     setAudioBins(values) {
       if (!Array.isArray(values)) return;

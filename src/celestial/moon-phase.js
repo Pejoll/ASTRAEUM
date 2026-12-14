@@ -69,11 +69,43 @@ function buildIlluminatedDiscPath(r, fraction) {
   ].join(' ');
 }
 
+const THEME_MOON_PALETTES = {
+  violet: {
+    base: ['#f5f2fc', '#dcd3f0', '#b4a5d6', '#7e6fa6'],
+    mariaRgb: '68, 56, 108',
+    craterRgb: '54, 42, 92',
+    limbInner: '#c9b8ef',
+    limbOuter: '#a995d8',
+  },
+  sapphire: {
+    base: ['#f2f6fd', '#cfe0f7', '#9ab8e6', '#5e81ba'],
+    mariaRgb: '36, 62, 112',
+    craterRgb: '26, 48, 92',
+    limbInner: '#bcd0f5',
+    limbOuter: '#8baae3',
+  },
+  obsidian: {
+    base: ['#f6f7fa', '#dcdfe8', '#b4b9c9', '#7d8396'],
+    mariaRgb: '56, 60, 78',
+    craterRgb: '42, 46, 62',
+    limbInner: '#d3d7e4',
+    limbOuter: '#aeb3c7',
+  },
+  gilded: {
+    base: ['#fcf8f0', '#ede2cc', '#cbb791', '#917d5b'],
+    mariaRgb: '92, 74, 52',
+    craterRgb: '72, 56, 40',
+    limbInner: '#e3d3b1',
+    limbOuter: '#cbb384',
+  },
+};
+
 /**
  * Generates an offline procedural lunar surface texture (highlands, volcanic maria,
  * micro-craters with sunlit rims, and soft spherical limb shading) as a PNG data URL.
  */
-function createLunarSurfaceDataUrl() {
+function createLunarSurfaceDataUrl(theme = 'violet') {
+  const pal = THEME_MOON_PALETTES[theme] || THEME_MOON_PALETTES.violet;
   const size = 256;
   const canvas = document.createElement('canvas');
   canvas.width = size;
@@ -85,10 +117,10 @@ function createLunarSurfaceDataUrl() {
 
   // Spherical illuminated lunar highland base
   const baseGrad = ctx.createRadialGradient(cx + 28, cy - 22, 10, cx, cy, r);
-  baseGrad.addColorStop(0, '#f5f2fc');
-  baseGrad.addColorStop(0.55, '#dcd3f0');
-  baseGrad.addColorStop(0.86, '#b4a5d6');
-  baseGrad.addColorStop(1, '#7e6fa6');
+  baseGrad.addColorStop(0, pal.base[0]);
+  baseGrad.addColorStop(0.55, pal.base[1]);
+  baseGrad.addColorStop(0.86, pal.base[2]);
+  baseGrad.addColorStop(1, pal.base[3]);
   ctx.fillStyle = baseGrad;
   ctx.beginPath();
   ctx.arc(cx, cy, r, 0, Math.PI * 2);
@@ -114,9 +146,9 @@ function createLunarSurfaceDataUrl() {
     ctx.translate(mx, my);
     ctx.rotate(rot);
     const g = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(rx, ry));
-    g.addColorStop(0, `rgba(68, 56, 108, ${alpha})`);
-    g.addColorStop(0.65, `rgba(82, 68, 126, ${alpha * 0.55})`);
-    g.addColorStop(1, 'rgba(82, 68, 126, 0)');
+    g.addColorStop(0, `rgba(${pal.mariaRgb}, ${alpha})`);
+    g.addColorStop(0.65, `rgba(${pal.mariaRgb}, ${alpha * 0.55})`);
+    g.addColorStop(1, `rgba(${pal.mariaRgb}, 0)`);
     ctx.fillStyle = g;
     ctx.scale(1, ry / rx);
     ctx.beginPath();
@@ -139,7 +171,7 @@ function createLunarSurfaceDataUrl() {
     const cr = 1.6 + Math.pow(rand(), 2.2) * 11.5;
 
     // Shadowed bowl
-    ctx.fillStyle = `rgba(54, 42, 92, ${0.14 + rand() * 0.16})`;
+    ctx.fillStyle = `rgba(${pal.craterRgb}, ${0.14 + rand() * 0.16})`;
     ctx.beginPath();
     ctx.arc(x - cr * 0.14, y + cr * 0.12, cr, 0, Math.PI * 2);
     ctx.fill();
@@ -165,7 +197,7 @@ function createLunarSurfaceDataUrl() {
   return canvas.toDataURL('image/png');
 }
 
-export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 78 } = {}) {
+export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 78, theme = 'violet' } = {}) {
   const root = svgEl('g', {
     id: 'instrument-moon',
     class: 'secondary-instrument moon-instrument',
@@ -227,9 +259,13 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
   // Soft atmospheric outer lunar limb glow behind the medallion
   const defs = svgEl('defs');
   const limbGlowGrad = svgEl('radialGradient', { id: 'moon-limb-glow', cx: '54%', cy: '48%', r: '56%' });
-  limbGlowGrad.appendChild(svgEl('stop', { offset: '55%', 'stop-color': '#c9b8ef', 'stop-opacity': '0.24' }));
-  limbGlowGrad.appendChild(svgEl('stop', { offset: '82%', 'stop-color': '#a995d8', 'stop-opacity': '0.09' }));
-  limbGlowGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#a995d8', 'stop-opacity': '0' }));
+  const initPal = THEME_MOON_PALETTES[theme] || THEME_MOON_PALETTES.violet;
+  const limbStop0 = svgEl('stop', { offset: '55%', 'stop-color': initPal.limbInner, 'stop-opacity': '0.24' });
+  const limbStop1 = svgEl('stop', { offset: '82%', 'stop-color': initPal.limbOuter, 'stop-opacity': '0.09' });
+  const limbStop2 = svgEl('stop', { offset: '100%', 'stop-color': initPal.limbOuter, 'stop-opacity': '0' });
+  limbGlowGrad.appendChild(limbStop0);
+  limbGlowGrad.appendChild(limbStop1);
+  limbGlowGrad.appendChild(limbStop2);
   defs.appendChild(limbGlowGrad);
 
   const litClip = svgEl('clipPath', { id: 'moon-lit-clip' });
@@ -238,7 +274,8 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
   defs.appendChild(litClip);
   root.appendChild(defs);
 
-  const lunarSurfaceHref = createLunarSurfaceDataUrl();
+  let currentTheme = theme;
+  const lunarSurfaceHref = createLunarSurfaceDataUrl(currentTheme);
 
   discGroup.appendChild(
     svgEl('circle', {
@@ -357,10 +394,23 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     return data;
   }
 
+  function setTheme(nextTheme) {
+    if (nextTheme === currentTheme) return;
+    currentTheme = nextTheme;
+    const pal = THEME_MOON_PALETTES[currentTheme] || THEME_MOON_PALETTES.violet;
+    const nextHref = createLunarSurfaceDataUrl(currentTheme);
+    earthshineImg.setAttribute('href', nextHref);
+    litSurfaceImg.setAttribute('href', nextHref);
+    limbStop0.setAttribute('stop-color', pal.limbInner);
+    limbStop1.setAttribute('stop-color', pal.limbOuter);
+    limbStop2.setAttribute('stop-color', pal.limbOuter);
+  }
+
   return {
     element: root,
     discElement: discGroup,
     starAccent,
     update,
+    setTheme,
   };
 }

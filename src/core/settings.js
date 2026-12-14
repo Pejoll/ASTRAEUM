@@ -14,6 +14,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   dashboardVisible: true,
   clockFormat24h: true,
   crystallineFracture: true,
+  audioIntensity: 1.0,    // 0.0 .. 2.0
+  observerLat: 3.139,     // Kuala Lumpur, Malaysia default
+  observerLon: 101.6869,
 });
 
 const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded']);
@@ -81,6 +84,15 @@ export function createSettingsStore(initial = {}) {
     }
     if (typeof patch.crystallineFracture === 'boolean') {
       clean.crystallineFracture = patch.crystallineFracture;
+    }
+    if (typeof patch.audioIntensity === 'number' && Number.isFinite(patch.audioIntensity)) {
+      clean.audioIntensity = Math.max(0, Math.min(2, patch.audioIntensity));
+    }
+    if (typeof patch.observerLat === 'number' && Number.isFinite(patch.observerLat)) {
+      clean.observerLat = Math.max(-90, Math.min(90, patch.observerLat));
+    }
+    if (typeof patch.observerLon === 'number' && Number.isFinite(patch.observerLon)) {
+      clean.observerLon = Math.max(-180, Math.min(180, patch.observerLon));
     }
 
     return clean;

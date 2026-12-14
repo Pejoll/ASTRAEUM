@@ -1,7 +1,7 @@
 # ASTRAEUM — Project Status
 
-**Last Updated**: 2026-12-13  
-**Current Phase**: Milestone 5 Complete — Ready for Milestone 6 (Wallpaper Engine Integration)
+**Last Updated**: 2026-12-15  
+**Current Phase**: Milestone 6 Complete — Ready for Milestone 7 (Optimization, Multi-Resolution QA & Docs)
 
 ---
 
@@ -43,36 +43,28 @@
   - Clickable constellations highlighting star lines and revealing J2000 coordinates.
 - Prepared `src/core/settings.js` with continuous intensity settings (`nebulaIntensity`, `dustIntensity`, `meteorIntensity`, `parallaxStrength`, `crystallineFracture`) for Milestone 6's Wallpaper Engine sliders.
 
-### 3D CAD Cylindrical Astrolabe Upgrade (v2 + Custom GLSL Shaders) ✅
-- Authored remade v2 parametric Build123d / OpenCASCADE horological model (`cad/build_clock.py` → `public/assets/models/astraeum_clock.glb`, `565.1 KB`, `28,426` tris): 96 fine coin-edge watch-case flutes, multi-tier chamfered bezel shoulders, 3-tier recessed astronomical chamber, slender machined outer gimbal ring, 60 tapered raised vernier indices, beveled smoked-amethyst Roman cartouches, 70 sleek razor-thin 3D shattered crystal plates & splinters, pitched-facet 3D dauphine hands, and a tiered central tourbillon hub.
-- Authored custom GLSL horological shaders (`src/celestial/clock-shaders.js`) and wired them into `src/celestial/clock-3d.js` (zero CAD wireframe outlines, zero external HDRI/CDN dependencies):
-  - **Brushed Anisotropic Titanium & Fresnel Rim-Light Shader** (procedural circular watchmaker satin grain + cool moonlight grazing rims).
-  - **Refractive Smoked-Amethyst & Shattered Crystal Glass Shader** (screen-space flat facet normals, Schlick Fresnel luminous crystal edges, subtle internal caustic sheen, and violet-ice dispersion).
-  - **Curved Anti-Reflective Sapphire Watch-Crystal Dome Shader** gliding softly over the recessed chamber on tilt.
-- Verified at `2560×1440` (`0` console/page/GLSL/network errors, `astraeum_clock.glb` HTTP `200`, `npm run build` in `1.63s`).
+### 3D CAD Cylindrical Astrolabe, Skeleton Tourbillon & Visual Polish (v3) ✅
+- Upgraded parametric Build123d model (`cad/build_clock.py` → `public/assets/models/astraeum_clock.glb`, `2.90 MB`, `148,480` tris):
+  - Multi-layer 3D skeletonized Swiss tourbillon movement (`ASTRAEUM Cal. 01`): openworked gunmetal mainplate, 9 individually pivoted mathematically meshing gears, 6 o'clock oscillating champagne-gold balance wheel + 5-beat/sec escape wheel + 1-minute flying tourbillon cage, smoked-twilight bridges, faceted jewel bearings, and 18 slotted micro-screws.
+  - Physically 3D-engraved Palatino Roman numerals (`1.35 mm` Boolean-carved pockets + recessed brushed metallic inlays), 181 independently GPU-floating/tumbling crystal shards with 4-point diamond star glints, 24% sleeker central hub with genuine 3D faceted counter-clockwise Polaris compass star & octagonal jewel pin, cursor-tracked moonlight specular reflections, and frame-synced dynamic layer drop shadows + chamber cavity AO.
+- Built real-time 42-constellation Malaysia night sky star atlas (`src/celestial/constellations.js`, defaulting to Kuala Lumpur `3.139°N, 101.6869°E`) with rhythmic `0.5s / 1.0s` random star glares (`max 2 active`).
+- Upgraded `src/celestial/moon-phase.js` with offline procedural lunar highlands, volcanic maria, shadowed micro-craters, earthshine, atmospheric limb glow, and full 4-theme surface tinting.
+- Built curved lower-ecliptic audio visualizer (`src/effects/audio-visualizer.js`, 72 downward-shooting bars behind both the 3D clock and white horizon mist) + diagonal ecliptic stardust stream (`src/effects/particles.js`).
 
----
-
-## Testing Results (Milestone 5)
-
-- **Production build (`npm run build`)**: Passed in `1.58s`.
-- **Browser QA (`http://localhost:5173/` at `2560×1440`)**:
-  - **Console / Page / Network errors**: `0` (`34/34` HTTP `200`).
-  - **3D Parallax verified at `(2200, 260)`**: `#celestial-stage` active `perspective(1800px) translate3d(7.71px, -4.3px, 0px) rotateY(2.944deg) rotateX(1.72deg)` paired with `.layer-atmosphere` counter-shift `translate3d(-8.25px, 4.76px, 0px) scale(1.03)`.
-  - **Ring hover verified**: Moving `(1710, 645)` → `(1520, 645)` cleanly transferred `.is-hovered` from `#ring-hour-dial` to `#ring-inner-rete`.
-  - **Core mode cycle verified**: 3 left-clicks cycled `observatory` → `minimal` → `telemetry` → `observatory`.
-  - **Moon detail reveal verified**: `#moon-detail-strip` opened cleanly below Moon caption (`4.5px` below caption, `32.2px` clear of `Ursa Minor`).
-  - **Constellation click verified**: Cassiopeia toggled `.is-selected` and illuminated `SCHEDAR · RA 01h 00m · DEC +60°`.
+### Milestone 6 — Wallpaper Engine Integration ✅
+- Authored `public/project.json` (copied automatically into `dist/project.json`) with `"type": "web"`, `"file": "index.html"`, `"supportsaudioprocessing": true`, and 15 ordered native properties: Colour Theme (`violet`/`sapphire`/`obsidian`/`gilded`), Visual Quality (`high`/`medium`/`low`), FPS Limit (`60`/`30`), Animation Speed, Ambient Glow, Nebula Intensity, Cosmic Dust Intensity, Meteor Shower Intensity (expanded to 8 pooled meteors), Audio Visualizer Intensity (with subtle audio-reactive clock halo breath), 3D Mouse Tilt Strength, Dashboard Visibility, 24-Hour Clock Format, Crystalline Fracture toggle, and configurable Sky Observer Latitude/Longitude.
+- Authored `src/wallpaper/wallpaper-engine.js` registering `window.wallpaperPropertyListener` synchronously on startup (`applyUserProperties`, `applyGeneralProperties`, `setPaused`) with early-arrival queueing and a dev-only (`import.meta.env.DEV`) query-param test harness.
+- Verified standalone `dist/` build (`dist/index.html`, `dist/project.json`, local WOFF2 fonts, `dist/assets/models/astraeum_clock.glb`) in `1.63s` and visually verified `sapphire` (12h AM/PM + intact `IX`–`XI`), `gilded` (dashboard hidden), `obsidian` (visualizer/dust/nebula `0`), and `violet` restore at `2560×1440` with `0` console/WebGL/network errors.
 
 ---
 
 ## Remaining Milestones
 
-- [ ] **Milestone 6** — Wallpaper Engine Integration (`public/project.json`, `src/wallpaper/wallpaper-engine.js`, `window.wallpaperPropertyListener`, smooth intensity sliders for animation speed / glow / nebula / dust / meteor shower / 3D parallax, quality, FPS limit, colour theme, dashboard visibility, 12/24h clock, optional Crystalline Fracture toggle, pause/resume)
-- [ ] **Milestone 7** — Optimization, Multi-Resolution QA (`1080p`, `1440p`, `3440×1440`, `4K`), `30 FPS` / `60 FPS` verification, chunk splitting & Complete Documentation (`ARCHITECTURE.md`, `PERFORMANCE.md`, `WALLPAPER_ENGINE.md`, `README.md`)
+- [x] **Milestone 6** — Wallpaper Engine Integration
+- [ ] **Milestone 7** — Optimization (`manualChunks` for `three`, dead-code cleanup, `.gitignore` hygiene), Multi-Resolution QA (`1080p`, `1440p`, `3440×1440`, `4K`), `30 FPS` / `60 FPS` verification, & Complete Documentation (`ARCHITECTURE.md`, `PERFORMANCE.md`, `WALLPAPER_ENGINE.md`, `README.md`)
 
 ---
 
 ## Known Issues
 
-- Minor Vite build notice: combined JS bundle is `517 kB` because Three.js is in the main chunk; will split `three` cleanly via `manualChunks` in Milestone 7.
+- Minor Vite build notice: combined JS bundle is `692 kB` because Three.js is in the main chunk; will split `three` cleanly via `manualChunks` in Milestone 7.

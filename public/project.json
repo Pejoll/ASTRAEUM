@@ -1,0 +1,151 @@
+{
+  "title": "ASTRAEUM — Interactive Celestial Observatory",
+  "description": "Offline interactive 3D celestial observatory and skeletonized Swiss tourbillon clock with real-time Malaysia J2000 star atlas, live lunar phase, and curved ecliptic audio visualizer.",
+  "file": "index.html",
+  "type": "web",
+  "supportsaudioprocessing": true,
+  "general": {
+    "properties": {
+      "colortheme": {
+        "order": 100,
+        "text": "Colour Theme",
+        "type": "combo",
+        "value": "violet",
+        "options": [
+          { "label": "Cosmic Violet (Default)", "value": "violet" },
+          { "label": "Deep Sapphire", "value": "sapphire" },
+          { "label": "Obsidian Silver", "value": "obsidian" },
+          { "label": "Gilded Observatory", "value": "gilded" }
+        ]
+      },
+      "visualquality": {
+        "order": 110,
+        "text": "Visual Quality",
+        "type": "combo",
+        "value": "high",
+        "options": [
+          { "label": "High (Recommended)", "value": "high" },
+          { "label": "Medium", "value": "medium" },
+          { "label": "Low (Power Saving)", "value": "low" }
+        ]
+      },
+      "fpslimit": {
+        "order": 120,
+        "text": "Target FPS Limit",
+        "type": "combo",
+        "value": "60",
+        "options": [
+          { "label": "60 FPS (Smooth)", "value": "60" },
+          { "label": "30 FPS (Low Power)", "value": "30" }
+        ]
+      },
+      "animationspeed": {
+        "order": 130,
+        "text": "Animation Speed",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2.5,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "ambientglow": {
+        "order": 140,
+        "text": "Ambient Glow Intensity",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 1.5,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "nebulaintensity": {
+        "order": 150,
+        "text": "Drifting Nebula Intensity (0 = Off)",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "dustintensity": {
+        "order": 160,
+        "text": "Cosmic Dust & Ecliptic Stream (0 = Off)",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "meteorintensity": {
+        "order": 170,
+        "text": "Meteor Shower Intensity (0 = Off)",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 5,
+        "step": 0.5,
+        "precision": 1,
+        "editable": true
+      },
+      "audiointensity": {
+        "order": 180,
+        "text": "Audio Visualizer Intensity (0 = Off)",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "parallaxstrength": {
+        "order": 190,
+        "text": "3D Clock Mouse Tilt Strength (0 = Off)",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "dashboardvisible": {
+        "order": 200,
+        "text": "Show Observatory Readout",
+        "type": "bool",
+        "value": true
+      },
+      "clockformat24h": {
+        "order": 210,
+        "text": "24-Hour Clock Format",
+        "type": "bool",
+        "value": true
+      },
+      "crystallinefracture": {
+        "order": 220,
+        "text": "3D Shattered Crystal Fracture",
+        "type": "bool",
+        "value": true
+      },
+      "observerlat": {
+        "order": 230,
+        "text": "Sky Observer Latitude (Default: Kuala Lumpur 3.139)",
+        "type": "textinput",
+        "value": "3.139"
+      },
+      "observerlon": {
+        "order": 240,
+        "text": "Sky Observer Longitude (Default: Kuala Lumpur 101.6869)",
+        "type": "textinput",
+        "value": "101.6869"
+      }
+    }
+  }
+}

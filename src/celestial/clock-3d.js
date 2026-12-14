@@ -1120,6 +1120,12 @@ export function createClock3D(
       currentGlow = Math.max(0, Math.min(1.5, value));
       syncGlowUniforms(currentGlow);
     },
+    setAudioBass(bass = 0) {
+      const b = Math.max(0, Math.min(1, bass));
+      const baseOp = 0.9 * Math.min(1.4, Math.max(0.15, currentGlow));
+      haloMat.opacity = Math.min(1.0, baseOp * (1 + b * 0.28));
+      haloMesh.scale.setScalar(1 + b * 0.055);
+    },
     update(dt, { animationSpeed = 1.0, mouseParallaxEnabled = true, parallaxStrength = 1.0 } = {}) {
       const effStrength = mouseParallaxEnabled ? Math.max(0, Math.min(2, parallaxStrength)) : 0;
       const goalX = targetX * effStrength;
