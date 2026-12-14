@@ -207,6 +207,7 @@ function bootstrap() {
     const lunar = moon.update(clock.julianDate);
     const ephemeris = computeAstronomicalSnapshot(clock.julianDate, lunar);
 
+    constellations.update(ephemeris.gmstDeg);
     compass.setSidereal(ephemeris.gmstDeg, ephemeris.gmstString);
     dashboard.update({ clock, lunar, ephemeris });
   }
