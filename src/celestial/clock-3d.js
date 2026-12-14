@@ -572,6 +572,15 @@ export function createClock3D(
       rimStrength: 0.85,
       brushStrength: 0.18,
     }),
+    mechHeroGold: createBrushedMetalShaderMaterial({
+      baseColor: 0xbca06a,
+      highlightColor: 0xfff6de,
+      rimColor: 0xe6d2a4,
+      metalness: 0.92,
+      roughness: 0.2,
+      rimStrength: 0.85,
+      brushStrength: 0.16,
+    }),
     mechRuby: createCrystalGlassShaderMaterial({
       deepColor: palette.mechJewelDeep,
       midColor: palette.mechJewelMid,
@@ -673,7 +682,7 @@ export function createClock3D(
         gear_upper_center_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
         gear_upper_idler_gold: { mat: materials.mechGold, creaseAngle: 0.44 },
         gear_upper_idler_silver: { mat: materials.mechSilver, creaseAngle: 0.44 },
-        mech_balance_wheel: { mat: materials.mechGold, creaseAngle: 0.44 },
+        mech_balance_wheel: { mat: materials.mechHeroGold, creaseAngle: 0.44 },
         mech_escape_wheel: { mat: materials.mechGold, creaseAngle: 0.44 },
         mech_tourbillon_cage: { mat: materials.mechSilver, creaseAngle: 0.44 },
       };
