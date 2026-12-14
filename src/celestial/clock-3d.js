@@ -1047,6 +1047,7 @@ export function createClock3D(
           parts.ring_celestial_glyphs.rotation.z = THREE.MathUtils.degToRad(simTime * 0.9);
         }
         reteMesh.rotation.z = -THREE.MathUtils.degToRad(simTime * 1.35);
+        coreEmblemMesh.rotation.z = THREE.MathUtils.degToRad(simTime * 12.0);
 
         // Mathematically meshing lower gear train (exact tooth ratios!)
         const wCenter = -simTime * 0.24;
