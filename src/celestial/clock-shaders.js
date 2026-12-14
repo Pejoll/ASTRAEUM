@@ -119,15 +119,16 @@ export function createBrushedMetalShaderMaterial({
         // Schlick Fresnel grazing edge luminescence (machined bevel rims catch moonlight cleanly!)
         float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
 
-        vec3 diffuse = uBaseColor * grain * (0.38 + 0.52 * ndl1 + 0.24 * ndl2);
-        vec3 spec = uHighlightColor * spec1 * 0.68 + uRimColor * spec2 * 0.55;
-        vec3 rim = uRimColor * fresnel * uRimStrength * mix(0.5, 1.2, clamp(uGlow, 0.0, 1.5) / 1.5);
+        vec3 diffuse = uBaseColor * grain * (0.65 + 0.72 * ndl1 + 0.32 * ndl2);
+        vec3 spec = uHighlightColor * spec1 * 0.55 + uRimColor * spec2 * 0.42;
+        vec3 rim = uRimColor * fresnel * uRimStrength * 0.55 * mix(0.55, 1.25, clamp(uGlow, 0.0, 1.5) / 1.5);
 
         // Subtle ambient occlusion toward deep inner chamber back
         float depthShade = smoothstep(-0.24, 0.06, vLocalPos.z);
-        vec3 color = (diffuse + spec) * mix(0.68, 1.05, depthShade) + rim;
+        vec3 color = (diffuse + spec) * mix(0.76, 1.08, depthShade) + rim;
 
         gl_FragColor = vec4(color, 1.0);
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -214,7 +215,7 @@ export function createCrystalGlassShaderMaterial({
 
         // Subtle internal crystalline caustic / refraction sheen
         float caustic = sin(vLocalPos.x * 26.0 + vLocalPos.y * 19.0 + uTime * 0.45) * 0.5 + 0.5;
-        vec3 body = mix(uDeepColor, uMidColor, clamp(0.28 + bevelCatch * 0.65 + ndl1 * 0.35 + caustic * 0.12, 0.0, 1.0));
+        vec3 body = mix(uDeepColor, uMidColor, clamp(0.32 + bevelCatch * 0.62 + ndl1 * 0.42 + caustic * 0.14, 0.0, 1.0));
 
         // Razor-crisp crystal specular reflections (capped smoothly so XII never washes out white!)
         vec3 H1 = normalize(uKeyDir + V);
@@ -225,12 +226,13 @@ export function createCrystalGlassShaderMaterial({
         // Subtle iridescent violet-silver-ice edge refraction along beveled crystal rims
         vec3 irid = mix(uEdgeColor, uDispersionColor, 0.25 + 0.25 * sin(bevelCatch * 5.0 + vLocalPos.x * 6.0));
         float glowBoost = mix(0.55, 1.25, clamp(uGlow, 0.0, 1.5) / 1.5);
-        vec3 edgeGlow = irid * (fresnel * uFresnelIntensity + bevelCatch * 0.32) * glowBoost;
+        vec3 edgeGlow = irid * (fresnel * uFresnelIntensity * 0.65 + bevelCatch * 0.24) * glowBoost;
 
-        vec3 color = body + uEdgeColor * (spec1 + spec2) * 0.72 + edgeGlow;
+        vec3 color = body + uEdgeColor * (spec1 + spec2) * 0.52 + edgeGlow;
         float alpha = clamp(uOpacity + fresnel * 0.22, 0.0, 1.0);
 
         gl_FragColor = vec4(color, alpha);
+        #include <colorspace_fragment>
       }
     `,
   });
@@ -284,9 +286,10 @@ export function createSapphireDomeMaterial({ tintColor = 0xc9b8ef }) {
 
         // Fade out softly near outer rim so there is no hard circle boundary
         float radialFade = smoothstep(0.69, 0.58, length(vLocalXY));
-        float alpha = (fresnel * 0.26 + sheen) * radialFade * mix(0.5, 1.15, clamp(uGlow, 0.0, 1.5) / 1.5);
+        float alpha = (fresnel * 0.18 + sheen * 0.75) * radialFade * mix(0.5, 1.15, clamp(uGlow, 0.0, 1.5) / 1.5);
 
         gl_FragColor = vec4(uTint, alpha);
+        #include <colorspace_fragment>
       }
     `,
   });
