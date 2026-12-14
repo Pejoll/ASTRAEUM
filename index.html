@@ -8,8 +8,8 @@
   </head>
   <body>
     <main id="astraeum-root" class="astraeum-viewport" aria-label="ASTRAEUM Celestial Observatory">
-      <!-- Layer 0: Three.js Atmospheric WebGL Canvas -->
-      <canvas id="cosmos-canvas" class="layer layer-cosmos" aria-hidden="true"></canvas>
+      <!-- Layer 0: Curved Ecliptic Audio Visualizer (behind white mist & 3D clock) -->
+      <canvas id="audio-visualizer-canvas" class="layer layer-visualizer" aria-hidden="true"></canvas>
 
       <!-- Layer 1: Atmospheric Horizon Mist & Subtle Depth Gradients -->
       <div class="layer layer-atmosphere" aria-hidden="true"></div>
@@ -25,6 +25,9 @@
           aria-label="ASTRAEUM Celestial Instrument"
         ></svg>
       </div>
+
+      <!-- Layer 3: Three.js Atmospheric WebGL & 3D Horological Clock Canvas -->
+      <canvas id="cosmos-canvas" class="layer layer-cosmos" aria-hidden="true"></canvas>
 
       <!-- Layer 3: Editorial Frame & Instrument-Integrated Typography -->
       <div id="interface-layer" class="layer layer-interface">

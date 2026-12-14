@@ -17,6 +17,7 @@ import { createStarfield } from './celestial/starfield.js';
 import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
+import { createAudioVisualizer } from './effects/audio-visualizer.js';
 import { createDashboardController } from './interface/dashboard.js';
 import { createInteractionController } from './interface/interactions.js';
 
@@ -161,6 +162,7 @@ function createCosmosStage(canvas, settingsStore) {
 function bootstrap() {
   const settings = createSettingsStore();
   const canvas = document.getElementById('cosmos-canvas');
+  const visualizerCanvas = document.getElementById('audio-visualizer-canvas');
   const svg = document.getElementById('astrolabe-svg');
 
   if (!canvas || !svg) {
@@ -181,6 +183,12 @@ function bootstrap() {
 
   // Build WebGL 3D atmospheric stage + Build123d 3D cylindrical astrolabe
   const cosmos = createCosmosStage(canvas, settings);
+  const audioVisualizer = visualizerCanvas
+    ? createAudioVisualizer(visualizerCanvas, {
+        theme: settings.get().colorTheme,
+        glow: settings.get().ambientGlow,
+      })
+    : null;
   const ambientGlow = createAmbientGlowController({
     svg,
     moonDiscElement: moon.discElement,
@@ -218,6 +226,9 @@ function bootstrap() {
     const state = settings.get();
     syncAstronomicalState();
     constellations.animate(dt, state.animationSpeed, state.ambientGlow);
+    if (audioVisualizer) {
+      audioVisualizer.update(dt, state.animationSpeed);
+    }
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
     cosmos.update(dt, state);
   });
@@ -231,9 +242,11 @@ function bootstrap() {
     }
     if (changed.includes('colorTheme')) {
       cosmos.setTheme(state.colorTheme);
+      if (audioVisualizer) audioVisualizer.setTheme(state.colorTheme);
     }
     if (changed.includes('ambientGlow')) {
       cosmos.setGlow(state.ambientGlow);
+      if (audioVisualizer) audioVisualizer.setGlow(state.ambientGlow);
     }
     if (changed.includes('nebulaEnabled')) {
       cosmos.setNebulaEnabled(state.nebulaEnabled);
@@ -249,7 +262,10 @@ function bootstrap() {
     }
   });
 
-  window.addEventListener('resize', () => cosmos.resize());
+  window.addEventListener('resize', () => {
+    cosmos.resize();
+    if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(settings.get().visualQuality));
+  });
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
       loop.pause();
@@ -269,6 +285,7 @@ function bootstrap() {
       moon,
       compass,
       cosmos,
+      audioVisualizer,
       dashboard,
       interactions,
       setTheme: (colorTheme) => settings.update({ colorTheme }),

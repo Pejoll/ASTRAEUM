@@ -100,15 +100,21 @@ body {
   height: 100%;
 }
 
-.layer-cosmos {
-  z-index: 2;
+.layer-visualizer {
+  z-index: 0;
   display: block;
   pointer-events: none;
 }
 
-/* Layered organic atmospheric mist clouds — sits cleanly behind sweeping arcs & 3D cylindrical clock */
+.layer-cosmos {
+  z-index: 3;
+  display: block;
+  pointer-events: none;
+}
+
+/* Layered organic atmospheric mist clouds — sits over the audio visualizer & cleanly behind sweeping arcs & 3D clock */
 .layer-atmosphere {
-  z-index: 0;
+  z-index: 1;
   pointer-events: none;
   background:
     /* Primary luminous mist bank swelling cleanly behind the bottom-left editorial readout */
@@ -150,7 +156,7 @@ body {
 }
 
 .layer-celestial {
-  z-index: 1;
+  z-index: 2;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -164,7 +170,7 @@ body {
 }
 
 .layer-interface {
-  z-index: 3;
+  z-index: 4;
   pointer-events: none;
 }
 
