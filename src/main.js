@@ -217,6 +217,7 @@ function bootstrap() {
   loop.subscribe((dt) => {
     const state = settings.get();
     syncAstronomicalState();
+    constellations.animate(dt, state.animationSpeed, state.ambientGlow);
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
     cosmos.update(dt, state);
   });

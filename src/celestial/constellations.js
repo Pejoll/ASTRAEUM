@@ -735,12 +735,117 @@ export function createConstellationLayer(parentSvg, initialLocation = DEFAULT_OB
 
   parentSvg.appendChild(layer);
 
+  // 2 pooled SVG star-glare nodes (maximum 2 active glares at 1 time, zero runtime DOM allocation)
+  const glareGroup = svgEl('g', { class: 'constellation-glare-layer' });
+  const glarePool = [0, 1].map(() => {
+    const g = svgEl('g', { class: 'constellation-glare', opacity: '0' });
+    g.style.display = 'none';
+    g.style.pointerEvents = 'none';
+    g.appendChild(
+      svgEl('circle', {
+        cx: 0,
+        cy: 0,
+        r: 13,
+        fill: 'url(#star-flare-grad)',
+        opacity: '0.68',
+      }),
+    );
+    g.appendChild(
+      svgEl('path', {
+        d: fourPointStarPath(0, 0, 24, 2.0),
+        fill: '#ffffff',
+        opacity: '0.96',
+      }),
+    );
+    g.appendChild(
+      svgEl('path', {
+        d: fourPointStarPath(0, 0, 11, 1.4),
+        fill: '#e7e2f2',
+        opacity: '0.72',
+        transform: 'rotate(45)',
+      }),
+    );
+    glareGroup.appendChild(g);
+    return {
+      el: g,
+      active: false,
+      age: 0,
+      duration: 0.5,
+      x: 0,
+      y: 0,
+      rotStart: 0,
+      starKey: '',
+    };
+  });
+  layer.appendChild(glareGroup);
+
+  let visibleOpenStars = [];
+  let glareCooldown = 0.25;
+
+  function spawnGlare() {
+    if (visibleOpenStars.length === 0) return;
+    const slot = glarePool.find((g) => !g.active);
+    if (!slot) return; // Strictly enforces maximum 2 glares at 1 time
+
+    const otherActive = glarePool.find((g) => g.active);
+    let pick = visibleOpenStars[Math.floor(Math.random() * visibleOpenStars.length)];
+    if (otherActive && visibleOpenStars.length > 1) {
+      for (let tries = 0; tries < 5 && pick.key === otherActive.starKey; tries++) {
+        pick = visibleOpenStars[Math.floor(Math.random() * visibleOpenStars.length)];
+      }
+    }
+
+    slot.active = true;
+    slot.age = 0;
+    slot.duration = 0.5;
+    slot.x = pick.x;
+    slot.y = pick.y;
+    slot.rotStart = Math.random() * 40 - 20;
+    slot.starKey = pick.key;
+    slot.el.style.display = '';
+    slot.el.setAttribute('opacity', '0');
+  }
+
+  function animate(dt, animationSpeed = 1.0, glow = 1.0) {
+    if (animationSpeed <= 0) return;
+    const step = dt * animationSpeed;
+    glareCooldown -= step;
+    if (glareCooldown <= 0) {
+      spawnGlare();
+      if (Math.random() < 0.45) {
+        spawnGlare(); // Occasional paired sparkle, strictly capped at max 2 active in pool
+      }
+      glareCooldown = 1.0;
+    }
+
+    const glowScale = Math.min(1.25, Math.max(0.25, glow));
+    for (const slot of glarePool) {
+      if (!slot.active) continue;
+      slot.age += step;
+      const t = slot.age / slot.duration;
+      if (t >= 1) {
+        slot.active = false;
+        slot.el.style.display = 'none';
+        continue;
+      }
+      const env = Math.pow(Math.sin(t * Math.PI), 1.25);
+      const scale = 0.42 + env * 0.78;
+      const rot = slot.rotStart + t * 22;
+      slot.el.setAttribute(
+        'transform',
+        `translate(${fmt(slot.x)}, ${fmt(slot.y)}) rotate(${fmt(rot)}) scale(${fmt(scale)})`,
+      );
+      slot.el.setAttribute('opacity', fmt(env * 0.92 * glowScale));
+    }
+  }
+
   function update(gmstDeg, force = false) {
     if (!force && lastGmstDeg !== null) {
       const delta = Math.abs(((gmstDeg - lastGmstDeg + 540) % 360) - 180);
       if (delta < 0.04) return;
     }
     lastGmstDeg = gmstDeg;
+    const nextOpenStars = [];
 
     for (const item of items) {
       let sumX = 0;
@@ -820,6 +925,17 @@ export function createConstellationLayer(parentSvg, initialLocation = DEFAULT_OB
         if (st.flare) {
           st.flare.setAttribute('d', fourPointStarPath(pt.x, pt.y, st.size * 1.95, st.size * 0.34));
         }
+        // Collect open-sky stars (clear of the 3D clock) as random glare candidates
+        if (
+          pt.altDeg > 6 &&
+          pt.x > 110 &&
+          pt.x < 2450 &&
+          pt.y > 85 &&
+          pt.y < 1060 &&
+          Math.hypot(pt.x - 1340, pt.y - 645) > 430
+        ) {
+          nextOpenStars.push({ x: pt.x, y: pt.y, key: `${item.id}:${i}` });
+        }
       }
 
       // Choose the star furthest from the central 3D clock (1340, 645) as label anchor so labels sit in open sky
@@ -864,6 +980,8 @@ export function createConstellationLayer(parentSvg, initialLocation = DEFAULT_OB
       item.coordsLabel.setAttribute('text-anchor', anchor);
       item.coordsLabel.textContent = `${item.alphaStar} · ALT ${Math.round(primaryHoriz.altDeg)}° · AZ ${Math.round(primaryHoriz.azDeg)}°`;
     }
+
+    visibleOpenStars = nextOpenStars;
   }
 
   function setLocation(latDeg, lonDeg, name = 'CUSTOM SKY') {
@@ -889,6 +1007,7 @@ export function createConstellationLayer(parentSvg, initialLocation = DEFAULT_OB
     element: layer,
     items,
     update,
+    animate,
     setLocation,
     getLocation: () => ({ ...observer }),
     select,
