@@ -69,6 +69,102 @@ function buildIlluminatedDiscPath(r, fraction) {
   ].join(' ');
 }
 
+/**
+ * Generates an offline procedural lunar surface texture (highlands, volcanic maria,
+ * micro-craters with sunlit rims, and soft spherical limb shading) as a PNG data URL.
+ */
+function createLunarSurfaceDataUrl() {
+  const size = 256;
+  const canvas = document.createElement('canvas');
+  canvas.width = size;
+  canvas.height = size;
+  const ctx = canvas.getContext('2d');
+  const cx = size / 2;
+  const cy = size / 2;
+  const r = size / 2;
+
+  // Spherical illuminated lunar highland base
+  const baseGrad = ctx.createRadialGradient(cx + 28, cy - 22, 10, cx, cy, r);
+  baseGrad.addColorStop(0, '#f5f2fc');
+  baseGrad.addColorStop(0.55, '#dcd3f0');
+  baseGrad.addColorStop(0.86, '#b4a5d6');
+  baseGrad.addColorStop(1, '#7e6fa6');
+  ctx.fillStyle = baseGrad;
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, r, 0, Math.PI * 2);
+  ctx.clip();
+
+  // Organic lunar maria (darker basaltic plains: Imbrium, Serenitatis, Tranquillitatis, Crisium)
+  const maria = [
+    [cx - 32, cy - 36, 46, 36, -0.3, 0.24],
+    [cx + 18, cy - 24, 34, 28, 0.2, 0.22],
+    [cx + 38, cy + 8, 38, 30, 0.4, 0.26],
+    [cx + 68, cy - 18, 20, 16, -0.1, 0.28],
+    [cx - 48, cy + 16, 42, 34, 0.5, 0.2],
+    [cx + 12, cy + 44, 30, 22, -0.4, 0.18],
+    [cx + 56, cy + 36, 22, 18, 0.2, 0.22],
+  ];
+  for (const [mx, my, rx, ry, rot, alpha] of maria) {
+    ctx.save();
+    ctx.translate(mx, my);
+    ctx.rotate(rot);
+    const g = ctx.createRadialGradient(0, 0, 2, 0, 0, Math.max(rx, ry));
+    g.addColorStop(0, `rgba(68, 56, 108, ${alpha})`);
+    g.addColorStop(0.65, `rgba(82, 68, 126, ${alpha * 0.55})`);
+    g.addColorStop(1, 'rgba(82, 68, 126, 0)');
+    ctx.fillStyle = g;
+    ctx.scale(1, ry / rx);
+    ctx.beginPath();
+    ctx.arc(0, 0, rx, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  }
+
+  // Deterministic seeded micro-craters with sunlit rims & recessed shadow bowls
+  let seed = 773192;
+  const rand = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 0xffffffff;
+  };
+  for (let i = 0; i < 64; i++) {
+    const a = rand() * Math.PI * 2;
+    const dist = Math.sqrt(rand()) * (r - 10);
+    const x = cx + Math.cos(a) * dist;
+    const y = cy + Math.sin(a) * dist;
+    const cr = 1.6 + Math.pow(rand(), 2.2) * 11.5;
+
+    // Shadowed bowl
+    ctx.fillStyle = `rgba(54, 42, 92, ${0.14 + rand() * 0.16})`;
+    ctx.beginPath();
+    ctx.arc(x - cr * 0.14, y + cr * 0.12, cr, 0, Math.PI * 2);
+    ctx.fill();
+
+    // Sunlit crater rim highlight
+    ctx.strokeStyle = `rgba(255, 252, 255, ${0.22 + rand() * 0.22})`;
+    ctx.lineWidth = Math.max(0.7, cr * 0.14);
+    ctx.beginPath();
+    ctx.arc(x, y, cr * 0.96, -Math.PI * 0.65, Math.PI * 0.25);
+    ctx.stroke();
+  }
+
+  // Soft Tycho-style bright ejecta rays near lower highland
+  const rayGrad = ctx.createRadialGradient(cx + 14, cy + 62, 1, cx + 14, cy + 62, 42);
+  rayGrad.addColorStop(0, 'rgba(255, 252, 255, 0.32)');
+  rayGrad.addColorStop(1, 'rgba(255, 252, 255, 0)');
+  ctx.fillStyle = rayGrad;
+  ctx.beginPath();
+  ctx.arc(cx + 14, cy + 62, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.restore();
+  return canvas.toDataURL('image/png');
+}
+
 export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 78 } = {}) {
   const root = svgEl('g', {
     id: 'instrument-moon',
@@ -128,6 +224,31 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     );
   }
 
+  // Soft atmospheric outer lunar limb glow behind the medallion
+  const defs = svgEl('defs');
+  const limbGlowGrad = svgEl('radialGradient', { id: 'moon-limb-glow', cx: '54%', cy: '48%', r: '56%' });
+  limbGlowGrad.appendChild(svgEl('stop', { offset: '55%', 'stop-color': '#c9b8ef', 'stop-opacity': '0.24' }));
+  limbGlowGrad.appendChild(svgEl('stop', { offset: '82%', 'stop-color': '#a995d8', 'stop-opacity': '0.09' }));
+  limbGlowGrad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#a995d8', 'stop-opacity': '0' }));
+  defs.appendChild(limbGlowGrad);
+
+  const litClip = svgEl('clipPath', { id: 'moon-lit-clip' });
+  const litClipPath = svgEl('path', { id: 'moon-illuminated-path', d: '' });
+  litClip.appendChild(litClipPath);
+  defs.appendChild(litClip);
+  root.appendChild(defs);
+
+  const lunarSurfaceHref = createLunarSurfaceDataUrl();
+
+  discGroup.appendChild(
+    svgEl('circle', {
+      cx: 0,
+      cy: 0,
+      r: radius + 28,
+      fill: 'url(#moon-limb-glow)',
+    }),
+  );
+
   // Dark lunar shadow cavity
   discGroup.appendChild(
     svgEl('circle', {
@@ -135,34 +256,45 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
       cy: 0,
       r: radius,
       fill: 'url(#moon-cavity-grad)',
-      stroke: 'rgba(201, 184, 239, 0.34)',
-      'stroke-width': '1',
+      stroke: 'rgba(201, 184, 239, 0.38)',
+      'stroke-width': '1.1',
     }),
   );
 
-  // Subtle internal crater-like concentric atmospheric arcs inside the dark side
-  discGroup.appendChild(
-    svgEl('circle', {
-      cx: -6,
-      cy: 8,
-      r: radius * 0.68,
-      fill: 'none',
-      stroke: 'rgba(201, 184, 239, 0.08)',
-      'stroke-width': '0.9',
-    }),
-  );
+  // Subtle earthshine lunar surface silhouette on the unlit night side
+  const earthshineImg = svgEl('image', {
+    href: lunarSurfaceHref,
+    x: fmt(-(radius - 1)),
+    y: fmt(-(radius - 1)),
+    width: fmt((radius - 1) * 2),
+    height: fmt((radius - 1) * 2),
+    opacity: '0.13',
+    transform: 'rotate(-16)',
+  });
+  discGroup.appendChild(earthshineImg);
 
-  // Dynamic illuminated lunar crescent/gibbous shape
+  // Dynamic illuminated textured lunar crescent/gibbous shape clipped to live phase terminator
   const litGroup = svgEl('g', {
     class: 'moon-lit-group',
     transform: 'rotate(-16)',
   });
-  const litPath = svgEl('path', {
-    id: 'moon-illuminated-path',
-    fill: 'url(#moon-lit-grad)',
+  const litSurfaceImg = svgEl('image', {
+    href: lunarSurfaceHref,
+    x: fmt(-(radius - 1)),
+    y: fmt(-(radius - 1)),
+    width: fmt((radius - 1) * 2),
+    height: fmt((radius - 1) * 2),
+    'clip-path': 'url(#moon-lit-clip)',
+  });
+  // Soft inner sunlit rim highlight along the active lunar phase
+  const litRimPath = svgEl('path', {
+    fill: 'none',
+    stroke: 'rgba(244, 240, 255, 0.42)',
+    'stroke-width': '1.2',
     d: '',
   });
-  litGroup.appendChild(litPath);
+  litGroup.appendChild(litSurfaceImg);
+  litGroup.appendChild(litRimPath);
   discGroup.appendChild(litGroup);
 
   // Signature 8-point celestial star accent near the lunar terminator
@@ -216,7 +348,9 @@ export function createMoonInstrument(parentSvg, { cx = 415, cy = 345, radius = 7
     const key = `${data.phaseName}-${data.illuminationPercent.toFixed(1)}`;
     if (key !== lastKey) {
       lastKey = key;
-      litPath.setAttribute('d', buildIlluminatedDiscPath(radius - 1.5, data.fraction));
+      const d = buildIlluminatedDiscPath(radius - 1.5, data.fraction);
+      litClipPath.setAttribute('d', d);
+      litRimPath.setAttribute('d', d);
       phaseLabel.textContent = data.phaseName;
       illumLabel.textContent = `ILLUM ${data.illuminationPercent.toFixed(1)}% · ${data.ageDays.toFixed(1)}D`;
     }

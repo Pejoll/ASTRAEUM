@@ -5,6 +5,7 @@ import {
   createBrushedMetalShaderMaterial,
   createCrystalGlassShaderMaterial,
   createSapphireDomeMaterial,
+  createStarGlintShaderMaterial,
 } from './clock-shaders.js';
 
 const THEME_3D_PALETTES = {
@@ -787,6 +788,63 @@ export function createClock3D(
   domeMesh.position.z = -2.23; // Apex sits gently at z = +0.12 over the chamber and hands
   clockRoot.add(domeMesh);
 
+  // 4-point crystalline diamond star-flare glints (cardinal bezel lugs + tourbillon + fractured shards)
+  const glintMat = createStarGlintShaderMaterial({
+    color: palette.edgeBright,
+    accentColor: palette.rimColor,
+    glow,
+  });
+  const makeGlintPoints = (specs) => {
+    const pos = new Float32Array(specs.length * 3);
+    const sz = new Float32Array(specs.length);
+    const ph = new Float32Array(specs.length);
+    const sp = new Float32Array(specs.length);
+    specs.forEach(([deg, r, z, size, phase, speed], i) => {
+      const rad = THREE.MathUtils.degToRad(90 - deg);
+      pos[i * 3] = r * Math.cos(rad);
+      pos[i * 3 + 1] = r * Math.sin(rad);
+      pos[i * 3 + 2] = z;
+      sz[i] = size;
+      ph[i] = phase;
+      sp[i] = speed;
+    });
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+    geo.setAttribute('aSize', new THREE.BufferAttribute(sz, 1));
+    geo.setAttribute('aPhase', new THREE.BufferAttribute(ph, 1));
+    geo.setAttribute('aSpeed', new THREE.BufferAttribute(sp, 1));
+    return new THREE.Points(geo, glintMat);
+  };
+
+  const bezelGlints = makeGlintPoints([
+    [0, 1.13, 0.03, 1.55, 0.4, 0.95],
+    [90, 1.13, 0.03, 1.35, 2.1, 0.85],
+    [180, 1.13, 0.03, 1.45, 3.8, 0.9],
+    [270, 1.13, 0.03, 1.35, 5.2, 1.05],
+    [180, 0.33, 0.02, 1.15, 1.3, 1.45], // 6 o'clock golden balance wheel glint
+    [42, 0.33, 0.01, 0.95, 4.4, 1.25],  // upper-right jewel glint
+    [320, 0.36, 0.01, 0.95, 2.7, 1.3],  // upper-left barrel jewel glint
+  ]);
+  clockRoot.add(bezelGlints);
+
+  const shardGlints = makeGlintPoints([
+    [256, 0.89, 0.05, 1.65, 0.7, 1.35],
+    [269, 1.01, 0.07, 1.85, 1.9, 1.15],
+    [278, 1.18, 0.02, 1.45, 3.1, 1.55],
+    [285, 0.90, 0.09, 1.75, 4.2, 1.25],
+    [293, 1.30, 0.01, 1.50, 5.5, 1.40],
+    [301, 0.78, 0.08, 1.95, 0.3, 1.10],
+    [308, 1.04, 0.09, 1.60, 2.5, 1.50],
+    [314, 1.36, 0.05, 1.40, 3.9, 1.20],
+    [321, 0.96, 0.04, 1.55, 1.2, 1.60],
+    [329, 0.77, 0.07, 1.80, 4.8, 1.15],
+    [337, 1.10, 0.03, 1.45, 2.2, 1.35],
+    [346, 0.93, 0.08, 1.65, 5.9, 1.25],
+    [354, 1.18, 0.05, 1.30, 0.9, 1.45],
+    [244, 1.12, 0.02, 1.25, 3.4, 1.30],
+  ]);
+  clockRoot.add(shardGlints);
+
   const parts = {};
   let loaded = false;
 
@@ -878,6 +936,7 @@ export function createClock3D(
     if (parts.crystal_shards) {
       parts.crystal_shards.visible = currentFracture;
     }
+    shardGlints.visible = currentFracture;
   }
 
   function layoutToCamera() {
@@ -926,6 +985,7 @@ export function createClock3D(
         mat.uniforms.uGlow.value = val;
       }
     }
+    glintMat.uniforms.uGlow.value = val;
     haloMat.opacity = 0.9 * Math.min(1.4, Math.max(0.15, val));
   }
 
@@ -977,6 +1037,8 @@ export function createClock3D(
       materials.shards.uniforms.uDispersionColor.value.setHex(p.dispersion);
 
       materials.sapphireDome.uniforms.uTint.value.setHex(p.rimColor);
+      glintMat.uniforms.uColor.value.setHex(p.edgeBright);
+      glintMat.uniforms.uAccent.value.setHex(p.rimColor);
       materials.engravingInlay.uniforms.uBaseColor.value.setHex(p.mechSilver);
       materials.engravingInlay.uniforms.uHighlightColor.value.setHex(p.edgeBright);
       materials.engravingInlay.uniforms.uRimColor.value.setHex(p.rimColor);
@@ -1030,12 +1092,26 @@ export function createClock3D(
       clockRoot.rotation.y = smoothX * 0.42;
       clockRoot.rotation.x = smoothY * 0.32;
 
+      // Interactive moonlight specular tracking: sweep key & rim highlights across flutes, grooves & shards
+      const keyX = -0.48 + smoothX * 0.32;
+      const keyY = 0.58 - smoothY * 0.26;
+      const rimX = 0.62 - smoothX * 0.55;
+      const rimY = -0.46 + smoothY * 0.45;
+      for (const mat of Object.values(materials)) {
+        if (mat.uniforms) {
+          if (mat.uniforms.uKeyDir) mat.uniforms.uKeyDir.value.set(keyX, keyY, 0.66).normalize();
+          if (mat.uniforms.uRimDir) mat.uniforms.uRimDir.value.set(rimX, rimY, 0.64).normalize();
+          if (mat.uniforms.uLightDir) mat.uniforms.uLightDir.value.set(keyX, keyY, 0.56).normalize();
+        }
+      }
+
       if (animationSpeed > 0) {
         simTime += dt * animationSpeed;
 
         materials.crystalMain.uniforms.uTime.value = simTime;
         materials.shards.uniforms.uTime.value = simTime;
         materials.mechRuby.uniforms.uTime.value = simTime;
+        glintMat.uniforms.uTime.value = simTime;
 
         if (parts.ring_outer_halo) {
           parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(simTime * 0.35);
@@ -1088,6 +1164,9 @@ export function createClock3D(
       coreTex.dispose();
       haloTex.dispose();
       domeGeo.dispose();
+      bezelGlints.geometry.dispose();
+      shardGlints.geometry.dispose();
+      glintMat.dispose();
       for (const m of Object.values(materials)) m.dispose();
       outerTextMat.dispose();
       reteMat.dispose();

@@ -140,6 +140,56 @@ export function createParticleSystem(
   const dustPoints = new THREE.Points(dustGeo, dustMat);
   group.add(dustPoints);
 
+  // --- 1b. Ecliptic Stardust Stream (luminous stardust band drifting along the diagonal ecliptic ribbon) ---
+  const streamCount = Math.max(48, Math.round(150 * particleScale));
+  const streamPositions = new Float32Array(streamCount * 3);
+  const streamSizes = new Float32Array(streamCount);
+  const streamPhases = new Float32Array(streamCount);
+  const streamProgress = new Float32Array(streamCount);
+  const streamOffsets = new Float32Array(streamCount);
+  const streamSpeeds = new Float32Array(streamCount);
+  const streamDepths = new Float32Array(streamCount);
+
+  // Upper-right -> lower-left ecliptic corridor matching the SVG sweeping ribbons
+  const streamStartX = 13.8;
+  const streamStartY = 3.85;
+  const streamEndX = -13.8;
+  const streamEndY = -3.05;
+  const streamDx = streamEndX - streamStartX;
+  const streamDy = streamEndY - streamStartY;
+  const streamLen = Math.hypot(streamDx, streamDy);
+  const perpX = -streamDy / streamLen;
+  const perpY = streamDx / streamLen;
+
+  const updateStreamPoint = (i) => {
+    const u = streamProgress[i];
+    const off = streamOffsets[i];
+    const wave = Math.sin(u * Math.PI * 3.0 + streamPhases[i]) * 0.14;
+    streamPositions[i * 3] = streamStartX + streamDx * u + perpX * (off + wave);
+    streamPositions[i * 3 + 1] = streamStartY + streamDy * u + perpY * (off + wave);
+    streamPositions[i * 3 + 2] = streamDepths[i];
+  };
+
+  for (let i = 0; i < streamCount; i++) {
+    streamProgress[i] = rand();
+    // Gaussian-like cross-ribbon distribution (denser near the luminous ecliptic spine)
+    const g = (rand() + rand() + rand() - 1.5) * 0.72;
+    streamOffsets[i] = g * 1.15;
+    streamSizes[i] = 0.08 + rand() * 0.24;
+    streamPhases[i] = rand() * Math.PI * 2;
+    streamSpeeds[i] = 0.012 + rand() * 0.022;
+    streamDepths[i] = -3.8 + rand() * 1.6;
+    updateStreamPoint(i);
+  }
+
+  const streamGeo = new THREE.BufferGeometry();
+  streamGeo.setAttribute('position', new THREE.BufferAttribute(streamPositions, 3));
+  streamGeo.setAttribute('aSize', new THREE.BufferAttribute(streamSizes, 1));
+  streamGeo.setAttribute('aPhase', new THREE.BufferAttribute(streamPhases, 1));
+
+  const streamPoints = new THREE.Points(streamGeo, dustMat);
+  group.add(streamPoints);
+
   // --- 2. Occasional Shooting Stars (2 reusable pooled meshes, zero runtime allocations) ---
   const streakTexture = createStreakTexture();
   const streakGeo = new THREE.PlaneGeometry(1, 1);
@@ -250,6 +300,15 @@ export function createParticleSystem(
       }
       posAttr.needsUpdate = true;
 
+      // Update diagonal ecliptic stardust stream
+      const streamPosAttr = streamGeo.getAttribute('position');
+      for (let i = 0; i < streamCount; i++) {
+        streamProgress[i] += streamSpeeds[i] * step;
+        if (streamProgress[i] > 1) streamProgress[i] -= 1;
+        updateStreamPoint(i);
+      }
+      streamPosAttr.needsUpdate = true;
+
       // Update occasional shooting stars
       if (!streaksOn) return;
       const glowFactor = Math.min(1.25, Math.max(0.25, currentGlow));
@@ -280,6 +339,7 @@ export function createParticleSystem(
     },
     dispose() {
       dustGeo.dispose();
+      streamGeo.dispose();
       dustMat.dispose();
       streakGeo.dispose();
       streakTexture.dispose();

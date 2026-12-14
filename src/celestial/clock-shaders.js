@@ -341,3 +341,77 @@ export function createSapphireDomeMaterial({ tintColor = 0xc9b8ef }) {
     `,
   });
 }
+
+/**
+ * Custom GLSL 4-Point Crystalline Diamond Star-Flare Glint Shader.
+ * Renders razor-sharp luxury jewelry sparkles along shattered crystal corners & cardinal lugs.
+ */
+export function createStarGlintShaderMaterial({ color = 0xf4f0ff, accentColor = 0xc9b8ef, glow = 1.0 } = {}) {
+  return new THREE.ShaderMaterial({
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    uniforms: {
+      uColor: { value: new THREE.Color(color) },
+      uAccent: { value: new THREE.Color(accentColor) },
+      uTime: { value: 0 },
+      uPixelRatio: { value: Math.min(window.devicePixelRatio || 1, 2) },
+      uGlow: { value: glow },
+    },
+    vertexShader: `
+      attribute float aSize;
+      attribute float aPhase;
+      attribute float aSpeed;
+
+      uniform float uTime;
+      uniform float uPixelRatio;
+
+      varying float vPulse;
+      varying float vRot;
+
+      void main() {
+        float wave = 0.5 + 0.5 * sin(uTime * aSpeed + aPhase);
+        // Sharp sparkle envelope: quiet glow most of the time, crisp crystalline flash at peaks
+        vPulse = 0.22 + 0.78 * pow(wave, 2.8);
+        vRot = aPhase * 0.5 + sin(uTime * 0.35 + aPhase) * 0.22;
+
+        vec4 mvPos = modelViewMatrix * vec4(position, 1.0);
+        gl_Position = projectionMatrix * mvPos;
+        gl_PointSize = aSize * (0.72 + 0.45 * vPulse) * uPixelRatio * (185.0 / max(1.0, -mvPos.z));
+      }
+    `,
+    fragmentShader: `
+      uniform vec3 uColor;
+      uniform vec3 uAccent;
+      uniform float uGlow;
+
+      varying float vPulse;
+      varying float vRot;
+
+      void main() {
+        vec2 uv = gl_PointCoord - vec2(0.5);
+        float c = cos(vRot), s = sin(vRot);
+        uv = mat2(c, -s, s, c) * uv;
+
+        float ax = abs(uv.x);
+        float ay = abs(uv.y);
+        float d = length(uv);
+        if (d > 0.5) discard;
+
+        // Razor-sharp 4-point diamond needle rays + soft circular halo core
+        float rayH = exp(-ay * 34.0) * smoothstep(0.5, 0.0, ax);
+        float rayV = exp(-ax * 34.0) * smoothstep(0.5, 0.0, ay);
+        float diag = exp(-abs(ax - ay) * 28.0) * smoothstep(0.28, 0.0, d) * 0.38;
+        float core = exp(-d * 13.0);
+
+        float shape = clamp(rayH + rayV + diag + core * 1.15, 0.0, 1.0);
+        vec3 col = mix(uAccent, uColor, clamp(core * 1.2 + (rayH + rayV) * 0.45, 0.0, 1.0));
+        float glowScale = mix(0.45, 1.25, clamp(uGlow, 0.0, 1.5) / 1.5);
+        float alpha = shape * vPulse * glowScale * 0.92;
+
+        gl_FragColor = vec4(col, alpha);
+        #include <colorspace_fragment>
+      }
+    `,
+  });
+}
