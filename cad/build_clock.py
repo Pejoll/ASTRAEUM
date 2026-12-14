@@ -310,21 +310,24 @@ def build_crystal_shards():
         cx = sum(p[0] for p in xy) / len(xy)
         cy = sum(p[1] for p in xy) / len(xy)
         local_xy = [(p[0] - cx, p[1] - cy) for p in xy]
+        # Sleek razor-thin glass plate thickness (1.8..3.2 mm instead of thick blocks)
+        glass_thick = max(1.6, min(3.2, thick * 0.45))
 
         with BuildPart() as bp:
             with BuildSketch():
                 Polygon(local_xy, align=None)
-            extrude(amount=thick, taper=8.0)
+            extrude(amount=glass_thick, taper=10.0)
         part = bp.part.moved(Pos(cx, cy, z_base) * Rot(rx, ry, rz))
         solids.append(part)
 
     for idx, (deg, r, length, wid, z_base, thick) in enumerate(splinter_specs):
         cx, cy = polar_xy(r, deg)
         pts = [(0.0, length), (wid, -length * 0.2), (-wid * 0.3, -length * 0.7), (-wid * 0.85, length * 0.08)]
+        glass_thick = max(1.1, min(1.8, thick * 0.5))
         with BuildPart() as bp:
             with BuildSketch():
                 Polygon(pts, align=None)
-            extrude(amount=thick, taper=7.0)
+            extrude(amount=glass_thick, taper=8.0)
         part = bp.part.moved(Pos(cx, cy, z_base) * Rot((idx * 17) % 24 - 12, (idx * 23) % 24 - 12, -deg + (idx * 19) % 40))
         solids.append(part)
 
@@ -543,18 +546,18 @@ def build_and_export(out_dir: Path) -> Path:
     core_part = build_central_core()
 
     named_parts = [
-        ("cylinder_case", case_part, 0.25, [33, 27, 53, 255]),
-        ("ring_outer_halo", halo_part, 0.22, [169, 149, 216, 255]),
-        ("ring_vernier", vernier_part, 0.20, [201, 184, 239, 255]),
-        ("dial_intact_main", dial_main, 0.20, [74, 61, 118, 255]),
-        ("dial_intact_upper_left", dial_upper_left, 0.20, [74, 61, 118, 255]),
-        ("crystal_shards", shards_part, 0.18, [185, 168, 230, 255]),
-        ("ring_celestial_glyphs", glyph_part, 0.22, [169, 149, 216, 255]),
-        ("ring_inner_rete", rete_part, 0.18, [201, 184, 239, 255]),
-        ("hand_hour", hand_hour, 0.15, [231, 226, 242, 255]),
-        ("hand_minute", hand_minute, 0.15, [240, 237, 247, 255]),
-        ("hand_second", hand_second, 0.15, [201, 184, 239, 255]),
-        ("central_core", core_part, 0.16, [231, 226, 242, 255]),
+        ("cylinder_case", case_part, 0.09, [33, 27, 53, 255]),
+        ("ring_outer_halo", halo_part, 0.10, [169, 149, 216, 255]),
+        ("ring_vernier", vernier_part, 0.12, [201, 184, 239, 255]),
+        ("dial_intact_main", dial_main, 0.12, [74, 61, 118, 255]),
+        ("dial_intact_upper_left", dial_upper_left, 0.12, [74, 61, 118, 255]),
+        ("crystal_shards", shards_part, 0.14, [185, 168, 230, 255]),
+        ("ring_celestial_glyphs", glyph_part, 0.12, [169, 149, 216, 255]),
+        ("ring_inner_rete", rete_part, 0.14, [201, 184, 239, 255]),
+        ("hand_hour", hand_hour, 0.12, [231, 226, 242, 255]),
+        ("hand_minute", hand_minute, 0.12, [240, 237, 247, 255]),
+        ("hand_second", hand_second, 0.12, [201, 184, 239, 255]),
+        ("central_core", core_part, 0.10, [231, 226, 242, 255]),
     ]
 
     scene = trimesh.Scene()

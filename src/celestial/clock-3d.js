@@ -1,6 +1,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { RoomEnvironment } from 'three/examples/jsm/environments/RoomEnvironment.js';
+import { toCreasedNormals } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 const THEME_3D_PALETTES = {
   violet: {
@@ -486,18 +487,18 @@ export function createClock3D(
   clockRoot.name = 'astraeum_clock_3d_root';
   scene.add(clockRoot);
 
-  // Restrained nocturnal moonlight lighting rig (color-true lavender-violet)
-  const ambientLight = new THREE.AmbientLight(palette.rimLight, 0.62);
-  const keyLight = new THREE.DirectionalLight(palette.keyLight, 1.35);
+  // Restrained nocturnal moonlight lighting rig (prevents specular white blowouts on flat Roman cells)
+  const ambientLight = new THREE.AmbientLight(palette.rimLight, 0.68);
+  const keyLight = new THREE.DirectionalLight(palette.keyLight, 0.92);
   keyLight.position.set(-4.5, 5.5, 8.5);
 
-  const rimLight = new THREE.DirectionalLight(palette.rimLight, 1.15);
+  const rimLight = new THREE.DirectionalLight(palette.rimLight, 0.95);
   rimLight.position.set(5.5, -4.5, 4.0);
 
-  const backRimLight = new THREE.DirectionalLight(palette.coreLight, 0.85);
+  const backRimLight = new THREE.DirectionalLight(palette.coreLight, 0.75);
   backRimLight.position.set(0.0, 4.0, -5.0);
 
-  const corePointLight = new THREE.PointLight(palette.coreLight, 1.45 * glow, 5.5, 1.8);
+  const corePointLight = new THREE.PointLight(palette.coreLight, 1.15 * glow, 5.5, 1.8);
   corePointLight.position.set(0, 0, 0.48);
   clockRoot.add(corePointLight);
 
@@ -508,81 +509,86 @@ export function createClock3D(
     case: new THREE.MeshStandardMaterial({
       color: palette.caseColor,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.7,
-      metalness: 0.52,
-      roughness: 0.36,
-      envMapIntensity: 0.55,
+      emissiveIntensity: 0.72,
+      metalness: 0.48,
+      roughness: 0.42,
+      envMapIntensity: 0.42,
     }),
     metalDark: new THREE.MeshStandardMaterial({
       color: palette.metalDark,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.5,
-      metalness: 0.58,
-      roughness: 0.34,
-      envMapIntensity: 0.5,
+      emissiveIntensity: 0.52,
+      metalness: 0.52,
+      roughness: 0.38,
+      envMapIntensity: 0.42,
     }),
     metalMid: new THREE.MeshStandardMaterial({
       color: palette.metalMid,
       emissive: palette.caseEmissive,
       emissiveIntensity: 0.42,
-      metalness: 0.55,
-      roughness: 0.32,
-      envMapIntensity: 0.5,
+      metalness: 0.5,
+      roughness: 0.36,
+      envMapIntensity: 0.45,
     }),
-    // Flat-shaded smoked amethyst crystal for crisp bevel reflections matching the violet palette
+    // Anti-glare smoked amethyst crystal so XII..VIII numerals stay crisp at every tilt angle
     crystalMain: new THREE.MeshPhysicalMaterial({
       color: palette.crystalMain,
       emissive: palette.crystalEmissive,
-      emissiveIntensity: 0.72,
-      metalness: 0.16,
-      roughness: 0.2,
-      clearcoat: 0.85,
-      clearcoatRoughness: 0.16,
+      emissiveIntensity: 0.74,
+      metalness: 0.12,
+      roughness: 0.44,
+      clearcoat: 0.22,
+      clearcoatRoughness: 0.32,
       flatShading: true,
-      envMapIntensity: 0.6,
+      envMapIntensity: 0.36,
     }),
     shards: new THREE.MeshPhysicalMaterial({
       color: palette.shardColor,
       emissive: palette.shardEmissive,
-      emissiveIntensity: 0.65,
+      emissiveIntensity: 0.58,
       metalness: 0.14,
-      roughness: 0.12,
-      clearcoat: 0.95,
-      clearcoatRoughness: 0.1,
+      roughness: 0.18,
+      clearcoat: 0.65,
+      clearcoatRoughness: 0.16,
       flatShading: true,
       transparent: true,
-      opacity: 0.84,
-      envMapIntensity: 0.8,
+      opacity: 0.76,
+      envMapIntensity: 0.6,
     }),
     hands: new THREE.MeshStandardMaterial({
       color: palette.metalBright,
       emissive: palette.edgeHex,
       emissiveIntensity: 0.38,
-      metalness: 0.5,
-      roughness: 0.22,
-      envMapIntensity: 0.6,
+      metalness: 0.45,
+      roughness: 0.26,
+      envMapIntensity: 0.5,
     }),
     core: new THREE.MeshStandardMaterial({
       color: palette.caseColor,
       emissive: palette.caseEmissive,
-      emissiveIntensity: 0.6,
-      metalness: 0.55,
-      roughness: 0.3,
-      envMapIntensity: 0.5,
+      emissiveIntensity: 0.65,
+      metalness: 0.5,
+      roughness: 0.34,
+      envMapIntensity: 0.42,
     }),
   };
 
-  // Crisp luminous silver-lavender bevel edge lines (signature engraved crystal look)
+  // Crisp luminous silver-lavender bevel edge lines
   const edgeMaterials = {
+    subtle: new THREE.LineBasicMaterial({
+      color: palette.edgeHex,
+      transparent: true,
+      opacity: 0.3,
+    }),
     soft: new THREE.LineBasicMaterial({
       color: palette.edgeHex,
       transparent: true,
-      opacity: 0.62,
+      opacity: 0.58,
     }),
     bright: new THREE.LineBasicMaterial({
       color: palette.edgeBrightHex,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.84,
     }),
   };
 
@@ -621,11 +627,11 @@ export function createClock3D(
   reteMesh.position.z = -0.09;
   clockRoot.add(reteMesh);
 
-  // Signature obsidian observatory eye emblem flush atop the 3D central hub (z = +13.0mm -> 0.132)
+  // Signature obsidian observatory eye emblem cleanly above the 14.2mm central hub top
   let coreTex = createCoreEmblemTexture({ ...palette, maxAnisotropy });
   const coreEmblemMat = new THREE.MeshBasicMaterial({ map: coreTex, transparent: true, depthWrite: false });
   const coreEmblemMesh = new THREE.Mesh(new THREE.PlaneGeometry(0.245, 0.245), coreEmblemMat);
-  coreEmblemMesh.position.z = 0.135;
+  coreEmblemMesh.position.z = 0.146;
   clockRoot.add(coreEmblemMesh);
 
   const parts = {};
@@ -646,19 +652,18 @@ export function createClock3D(
       const model = gltf.scene;
 
       const partConfig = {
-        cylinder_case: { mat: materials.case, smooth: true, edgeMat: edgeMaterials.soft, edgeAngle: 28 },
-        ring_outer_halo: { mat: materials.metalDark, smooth: true, edgeMat: edgeMaterials.soft, edgeAngle: 22 },
-        ring_vernier: { mat: materials.metalMid, smooth: false, edgeMat: edgeMaterials.soft, edgeAngle: 26 },
-        dial_intact_main: { mat: materials.crystalMain, smooth: false, edgeMat: edgeMaterials.soft, edgeAngle: 18 },
-        dial_intact_upper_left: { mat: materials.crystalMain, smooth: false, edgeMat: edgeMaterials.soft, edgeAngle: 18 },
-        crystal_shards: { mat: materials.shards, smooth: false, edgeMat: edgeMaterials.bright, edgeAngle: 16 },
-        ring_celestial_glyphs: { mat: materials.metalDark, smooth: true, edgeMat: edgeMaterials.soft, edgeAngle: 24 },
-        // Keep the 3D pierced rete subtly recessed while the crisp Gothic lancet filigree overlay shines cleanly
-        ring_inner_rete: { mat: materials.metalDark, smooth: false, hidden: true },
-        hand_hour: { mat: materials.hands, smooth: false, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
-        hand_minute: { mat: materials.hands, smooth: false, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
-        hand_second: { mat: materials.hands, smooth: false },
-        central_core: { mat: materials.core, smooth: true, edgeMat: edgeMaterials.soft, edgeAngle: 24 },
+        cylinder_case: { mat: materials.case, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 42 },
+        ring_outer_halo: { mat: materials.metalDark, creaseAngle: 0.45, edgeMat: edgeMaterials.soft, edgeAngle: 32 },
+        ring_vernier: { mat: materials.metalMid, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 35 },
+        dial_intact_main: { mat: materials.crystalMain, edgeMat: edgeMaterials.soft, edgeAngle: 22 },
+        dial_intact_upper_left: { mat: materials.crystalMain, edgeMat: edgeMaterials.soft, edgeAngle: 22 },
+        crystal_shards: { mat: materials.shards, edgeMat: edgeMaterials.bright, edgeAngle: 18 },
+        ring_celestial_glyphs: { mat: materials.metalDark, creaseAngle: 0.45, edgeMat: edgeMaterials.soft, edgeAngle: 30 },
+        ring_inner_rete: { mat: materials.metalDark, hidden: true },
+        hand_hour: { mat: materials.hands, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
+        hand_minute: { mat: materials.hands, edgeMat: edgeMaterials.bright, edgeAngle: 24 },
+        hand_second: { mat: materials.hands },
+        central_core: { mat: materials.core, creaseAngle: 0.45, edgeMat: edgeMaterials.subtle, edgeAngle: 36 },
       };
 
       model.traverse((obj) => {
@@ -671,8 +676,11 @@ export function createClock3D(
         }
         const applyToMesh = (mesh) => {
           mesh.material = cfg.mat;
-          if (cfg.smooth) {
-            mesh.geometry.computeVertexNormals();
+          // Creased normals keep curved cylinder flutes silky smooth while preserving 100% razor-sharp 90 deg rims!
+          if (cfg.creaseAngle) {
+            const oldGeo = mesh.geometry;
+            mesh.geometry = toCreasedNormals(oldGeo, cfg.creaseAngle);
+            oldGeo.dispose();
           }
           if (cfg.edgeMat) {
             addCrispEdges(mesh, cfg.edgeMat, cfg.edgeAngle);
@@ -800,6 +808,7 @@ export function createClock3D(
       materials.core.color.setHex(p.caseColor);
       materials.core.emissive.setHex(p.caseEmissive);
 
+      edgeMaterials.subtle.color.setHex(p.edgeHex);
       edgeMaterials.soft.color.setHex(p.edgeHex);
       edgeMaterials.bright.color.setHex(p.edgeBrightHex);
 
