@@ -353,80 +353,122 @@ function createCoreEmblemTexture({ textHex, accentHex, bgDarkHex, maxAnisotropy 
 
   ctx.clearRect(0, 0, size, size);
 
-  ctx.fillStyle = bgDarkHex;
+  // Recessed deep cosmic-obsidian pinion cap base
+  const bgGrad = ctx.createRadialGradient(cx, cy, 12, cx, cy, 232);
+  bgGrad.addColorStop(0, '#2b2248');
+  bgGrad.addColorStop(0.65, bgDarkHex);
+  bgGrad.addColorStop(1, '#110d1f');
+  ctx.fillStyle = bgGrad;
   ctx.beginPath();
   ctx.arc(cx, cy, 232, 0, Math.PI * 2);
   ctx.fill();
 
+  // Outer machined bezel ring + 24 fine watchmaker guilloché radial ticks
   ctx.strokeStyle = accentHex;
-  ctx.globalAlpha = 0.68;
-  ctx.lineWidth = 4;
+  ctx.globalAlpha = 0.72;
+  ctx.lineWidth = 5;
   ctx.beginPath();
   ctx.arc(cx, cy, 224, 0, Math.PI * 2);
   ctx.stroke();
 
-  ctx.globalAlpha = 0.36;
-  ctx.lineWidth = 3;
-  ctx.setLineDash([8, 16]);
-  ctx.beginPath();
-  ctx.arc(cx, cy, 192, 0, Math.PI * 2);
-  ctx.stroke();
-  ctx.setLineDash([]);
-
-  ctx.strokeStyle = textHex;
-  ctx.globalAlpha = 0.86;
-  ctx.lineWidth = 4.5;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 152, 0, Math.PI * 2);
-  ctx.stroke();
-
-  ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.22;
-  ctx.beginPath();
-  for (let i = 0; i < 16; i++) {
-    const r = i % 4 === 0 ? 140 : i % 2 === 0 ? 82 : 34;
-    const a = ((i * 22.5 - 90) * Math.PI) / 180;
-    const x = cx + Math.cos(a) * r;
-    const y = cy + Math.sin(a) * r;
-    if (i === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
+  ctx.globalAlpha = 0.42;
+  ctx.lineWidth = 2.6;
+  for (let i = 0; i < 24; i++) {
+    const a = (i * 15 * Math.PI) / 180;
+    const r0 = i % 6 === 0 ? 176 : 196;
+    const r1 = 216;
+    ctx.beginPath();
+    ctx.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0);
+    ctx.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1);
+    ctx.stroke();
   }
-  ctx.closePath();
-  ctx.fill();
 
+  // Inner chapter ring framing the Polaris compass star
+  ctx.strokeStyle = accentHex;
+  ctx.globalAlpha = 0.55;
+  ctx.lineWidth = 3.2;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 168, 0, Math.PI * 2);
+  ctx.stroke();
+
+  // Secondary diagonal 4-point faceted compass rays (45 deg)
+  for (let i = 0; i < 4; i++) {
+    const a = ((i * 90 + 45) * Math.PI) / 180;
+    const tipX = cx + Math.cos(a) * 124;
+    const tipY = cy + Math.sin(a) * 124;
+    const leftX = cx + Math.cos(a - Math.PI / 4) * 28;
+    const leftY = cy + Math.sin(a - Math.PI / 4) * 28;
+    const rightX = cx + Math.cos(a + Math.PI / 4) * 28;
+    const rightY = cy + Math.sin(a + Math.PI / 4) * 28;
+
+    ctx.fillStyle = accentHex;
+    ctx.globalAlpha = 0.65;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(leftX, leftY);
+    ctx.closePath();
+    ctx.fill();
+
+    ctx.fillStyle = bgDarkHex;
+    ctx.globalAlpha = 0.85;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(rightX, rightY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Primary cardinal 4-point sculpted Polaris star (two-tone bevel-faceted silver & lavender)
+  for (let i = 0; i < 4; i++) {
+    const a = ((i * 90 - 90) * Math.PI) / 180;
+    const tipX = cx + Math.cos(a) * 188;
+    const tipY = cy + Math.sin(a) * 188;
+    const leftX = cx + Math.cos(a - Math.PI / 4) * 38;
+    const leftY = cy + Math.sin(a - Math.PI / 4) * 38;
+    const rightX = cx + Math.cos(a + Math.PI / 4) * 38;
+    const rightY = cy + Math.sin(a + Math.PI / 4) * 38;
+
+    // Lit facet
+    ctx.fillStyle = textHex;
+    ctx.globalAlpha = 0.96;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(leftX, leftY);
+    ctx.closePath();
+    ctx.fill();
+
+    // Shaded bevel facet
+    ctx.fillStyle = accentHex;
+    ctx.globalAlpha = 0.52;
+    ctx.beginPath();
+    ctx.moveTo(cx, cy);
+    ctx.lineTo(tipX, tipY);
+    ctx.lineTo(rightX, rightY);
+    ctx.closePath();
+    ctx.fill();
+  }
+
+  // Central machined pinion cap jewel bezel + luminous amethyst-silver cabochon
   ctx.fillStyle = bgDarkHex;
   ctx.strokeStyle = textHex;
-  ctx.globalAlpha = 0.96;
-  ctx.lineWidth = 6;
-  ctx.beginPath();
-  ctx.moveTo(cx - 102, cy);
-  ctx.quadraticCurveTo(cx, cy - 76, cx + 102, cy);
-  ctx.quadraticCurveTo(cx, cy + 76, cx - 102, cy);
-  ctx.closePath();
-  ctx.fill();
-  ctx.stroke();
-
-  ctx.fillStyle = accentHex;
-  ctx.globalAlpha = 0.34;
-  ctx.beginPath();
-  ctx.arc(cx, cy, 42, 0, Math.PI * 2);
-  ctx.fill();
-  ctx.globalAlpha = 0.95;
+  ctx.globalAlpha = 0.98;
   ctx.lineWidth = 5;
+  ctx.beginPath();
+  ctx.arc(cx, cy, 40, 0, Math.PI * 2);
+  ctx.fill();
   ctx.stroke();
 
-  ctx.fillStyle = '#FFFFFF';
+  const jewelGrad = ctx.createRadialGradient(cx - 8, cy - 8, 3, cx, cy, 26);
+  jewelGrad.addColorStop(0, '#ffffff');
+  jewelGrad.addColorStop(0.42, accentHex);
+  jewelGrad.addColorStop(1, '#4a2b82');
+  ctx.fillStyle = jewelGrad;
   ctx.globalAlpha = 1;
   ctx.beginPath();
-  for (let k = 0; k < 8; k++) {
-    const r = k % 2 === 0 ? 36 : 9;
-    const a = (k * 45 * Math.PI) / 180;
-    const x = cx + Math.cos(a) * r;
-    const y = cy + Math.sin(a) * r;
-    if (k === 0) ctx.moveTo(x, y);
-    else ctx.lineTo(x, y);
-  }
-  ctx.closePath();
+  ctx.arc(cx, cy, 24, 0, Math.PI * 2);
   ctx.fill();
 
   const tex = new THREE.CanvasTexture(canvas);
