@@ -577,8 +577,11 @@
   opacity: 0.78;
 }
 
+/* --- Hide constellations in OBSERVATORY & QUIET clock modes; show only in CELESTIAL & PLANETARIUM --- */
+[data-mode='observatory'] .constellation-layer,
 [data-mode='minimal'] .constellation-layer {
-  opacity: 0.22;
+  opacity: 0;
+  pointer-events: none;
   transition: opacity 0.6s ease;
 }
 

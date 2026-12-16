@@ -590,7 +590,8 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
         slot.currentKey = `star:${bs.star.hip || bs.star.displayName}`;
         slot.root.style.display = '';
         slot.root.setAttribute('transform', `translate(${fmt(bs.x)}, ${fmt(bs.y)})`);
-        slot.label.style.display = settings.showStarLabels ? '' : 'none';
+        // Never clutter clock modes with star text labels; show star names only in Planetarium mode
+        slot.label.style.display = isDome && settings.showStarLabels ? '' : 'none';
         slot.label.textContent = bs.star.name || bs.star.bf;
       }
       for (let i = used; i < brightStarPool.length; i++) {
