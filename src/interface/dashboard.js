@@ -63,7 +63,6 @@ export function createDashboardController({
     meridian: document.getElementById('meridian-label'),
     statusSector: document.getElementById('status-sector'),
     statusEpoch: document.getElementById('status-epoch'),
-    statusClock12h: document.getElementById('status-clock-12h'),
     twilightBadge: document.getElementById('twilight-badge'),
     observerChipName: document.getElementById('observer-chip-name'),
     observerChipCoords: document.getElementById('observer-chip-coords'),
@@ -518,13 +517,6 @@ export function createDashboardController({
     if (snapshot?.solar) {
       setIfChanged('twilight', dom.twilightBadge, TWILIGHT_LABELS[snapshot.solar.twilightPhase] || 'NIGHT');
     }
-    const h12 = String(clock.hours24 % 12 || 12).padStart(2, '0');
-    const ampm = clock.hours24 >= 12 ? 'PM' : 'AM';
-    setIfChanged(
-      'statusClock12h',
-      dom.statusClock12h,
-      `${h12}:${String(clock.minutes).padStart(2, '0')}:${String(clock.seconds).padStart(2, '0')} ${ampm}`,
-    );
 
     // Detailed ephemeris strip (visible in Celestial / telemetry mode)
     setIfChanged('ephemerisJd', dom.ephemerisJd, `JD ${ephemeris.julianDateFormatted} (ΔT ${Math.round(ephemeris.deltaTSec || 69)}s)`);
