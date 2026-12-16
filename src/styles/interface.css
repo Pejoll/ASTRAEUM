@@ -59,11 +59,16 @@
 }
 
 .status-clock-12h {
+  display: none;
   font-family: var(--font-mono);
   font-size: clamp(9.5px, 0.85vh, 12px);
   letter-spacing: 0.14em;
   color: var(--color-ink-sky);
   font-variant-numeric: tabular-nums;
+}
+
+[data-mode='planetarium'] .status-clock-12h {
+  display: inline;
 }
 
 .twilight-badge {
