@@ -476,16 +476,17 @@
   min-height: 13px;
 }
 
-/* --- Time-Travel / Epoch Preview Strip (top-center; shown in Planetarium or when simulated) --- */
+/* --- Time-Travel / Epoch Preview Rail (vertical on the right, mirroring left Planetarium rail) --- */
 .time-travel-bar {
   position: absolute;
-  top: calc(var(--frame-inset) + clamp(20px, 2.8vh, 42px));
-  left: 50%;
-  transform: translate(-50%, -10px);
-  display: inline-flex;
-  align-items: center;
+  top: calc(var(--frame-inset) + clamp(142px, 17.5vh, 204px));
+  right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  transform: translateX(14px);
+  display: grid;
+  grid-template-columns: 1fr 1fr;
   gap: 5px;
-  padding: 6px 10px;
+  padding: 9px 8px;
+  width: 118px;
   border: 1px solid color-mix(in srgb, var(--color-accent-pale) 34%, transparent);
   background: color-mix(in srgb, var(--color-bg-deep) 84%, transparent);
   backdrop-filter: blur(10px);
@@ -495,22 +496,30 @@
   z-index: 19;
 }
 
+.time-travel-bar #time-live-btn,
+.time-travel-bar #time-speed-btn,
+.time-travel-bar .time-travel-readout {
+  grid-column: span 2;
+}
+
 [data-mode='planetarium'] .time-travel-bar,
 .time-travel-bar.is-simulated {
   opacity: 1;
-  transform: translate(-50%, 0);
+  transform: translateX(0);
   pointer-events: auto;
 }
 
 .time-travel-readout {
-  margin-left: 4px;
-  padding-left: 8px;
-  border-left: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  margin-top: 2px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
   font-family: var(--font-mono);
-  font-size: 9.5px;
-  letter-spacing: 0.12em;
+  font-size: 8.5px;
+  line-height: 1.35;
+  letter-spacing: 0.1em;
   color: var(--color-accent-pale);
-  white-space: nowrap;
+  text-align: center;
+  word-break: break-word;
 }
 
 /* --- Planetarium Controls Rail (vertical sidebar on the left) --- */
