@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showAltAzGrid: false,
   showDeepSky: true,
   showMilkyWay: true,
+  planetariumFullView: false,
   bortleClass: 4,              // 1 (Dark Sky) .. 9 (Inner City)
   // Astronomical clock & immersion controls
   astroClockSync: true,        // Synchronize mechanical rings & tourbillon to real astronomy
@@ -81,6 +82,7 @@ const BOOL_KEYS = [
   'showAltAzGrid',
   'showDeepSky',
   'showMilkyWay',
+  'planetariumFullView',
   'astroClockSync',
   'showAstroClockRings',
   'dynamicDayNight',

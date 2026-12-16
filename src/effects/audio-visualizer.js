@@ -112,6 +112,7 @@ export function createAudioVisualizer(
   let simTime = 0;
   let smoothedBass = 0;
   let clearedWhileOff = false;
+  let suppressed = false;
   let visualizerMode = 'ecliptic'; // 'ecliptic' | 'dome'
   let domeZoom = 1.0;
 
@@ -212,7 +213,7 @@ export function createAudioVisualizer(
   }
 
   function update(dt, speedMultiplier = 1.0) {
-    if (currentIntensity <= 0.001) {
+    if (suppressed || currentIntensity <= 0.001) {
       if (!clearedWhileOff) {
         ctx.clearRect(0, 0, canvas.width, canvas.height);
         clearedWhileOff = true;
@@ -397,6 +398,15 @@ export function createAudioVisualizer(
       visualizerMode = m;
       domeZoom = z;
       if (zoomChanged) rebuildSharedGradient();
+    },
+    setSuppressed(next) {
+      const s = Boolean(next);
+      if (s === suppressed) return;
+      suppressed = s;
+      if (suppressed) {
+        smoothedBass = 0;
+        clearedWhileOff = false;
+      }
     },
     setPaused(paused) {
       isVisualizerPaused = Boolean(paused);

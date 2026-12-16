@@ -389,6 +389,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
   ) {
     if (!snapshot || !snapshot.matrices) return;
     const isDome = view.mode === 'dome';
+    const fullView = Boolean(isDome && view.fullView);
     isDomeMode = isDome;
 
     const sig = [
@@ -396,6 +397,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       snapshot.location.lat.toFixed(3),
       snapshot.location.lon.toFixed(3),
       view.mode,
+      fullView ? 1 : 0,
       Math.round((view.centerAzDeg ?? 180) * 10),
       Math.round((view.centerAltDeg ?? 90) * 10),
       (view.zoom ?? 1).toFixed(2),
@@ -485,8 +487,8 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
     const ncp = rotateUnitToHorizontal(eqdToHor, 0, 0, 1, false);
     const scp = rotateUnitToHorizontal(eqdToHor, 0, 0, -1, false);
-    placePointMarker(markers.ncp, settings.showCelestialPoles && ncp.altDeg > -5, ncp.altDeg, ncp.azDeg);
-    placePointMarker(markers.scp, settings.showCelestialPoles && scp.altDeg > -5, scp.altDeg, scp.azDeg);
+    placePointMarker(markers.ncp, settings.showCelestialPoles && (fullView || ncp.altDeg > -5), ncp.altDeg, ncp.azDeg);
+    placePointMarker(markers.scp, settings.showCelestialPoles && (fullView || scp.altDeg > -5), scp.altDeg, scp.azDeg);
     placePointMarker(markers.zenith, settings.showZenithNadir, 90, 0);
     placePointMarker(markers.nadir, settings.showZenithNadir && isDome, -90, 0);
 
@@ -516,7 +518,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
             if (h.altDeg > maxAlt) maxAlt = h.altDeg;
             const pt = projectHorizontalToStage(h.altDeg, h.azDeg, view);
 
-            if (h.altDeg < -1.0 || !pt.inFront) {
+            if ((!fullView && h.altDeg < -1.0) || !pt.inFront) {
               segOpen = false;
               prevPt = null;
               continue;
@@ -539,7 +541,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
           }
         }
 
-        const isVisible = visibleVertices >= 2 && maxAlt > 1.5 && Number.isFinite(minX);
+        const isVisible = visibleVertices >= 2 && (fullView || maxAlt > 1.5) && Number.isFinite(minX);
         item.visible = isVisible;
         if (!isVisible) {
           item.element.style.display = 'none';
@@ -551,7 +553,9 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
         const cx = (minX + maxX) * 0.5;
         const cy = (minY + maxY) * 0.5;
-        const horizonFade = Math.max(0.22, Math.min(1.0, (maxAlt - 1) / 14));
+        const horizonFade = fullView
+          ? (maxAlt >= 0 ? 1.0 : 0.45)
+          : Math.max(0.22, Math.min(1.0, (maxAlt - 1) / 14));
         const dClock = isDome ? 9999 : Math.hypot(cx - 1340, cy - 645);
         const clockClearance = dClock < 370 ? 0.28 : dClock < 480 ? 0.65 : 1.0;
         item.element.style.opacity = fmt(horizonFade * clockClearance);
@@ -575,7 +579,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
             true,
           );
           const pt = projectHorizontalToStage(h.altDeg, h.azDeg, view);
-          if (h.altDeg > 0 && pt.inFront && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
+          if ((fullView || h.altDeg > 0) && pt.inFront && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
             sn.el.style.display = '';
             sn.el.setAttribute('cx', fmt(pt.x));
             sn.el.setAttribute('cy', fmt(pt.y));
@@ -655,9 +659,10 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
         rec.azDeg = h.azDeg;
         const pt = projectHorizontalToStage(h.altDeg, h.azDeg, view);
         const clearOfClock = isDome || Math.hypot(pt.x - 1340, pt.y - 645) > 420;
-        if (h.altDeg > 2 && pt.inFront && clearOfClock && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
+        if ((fullView || h.altDeg > 2) && pt.inFront && clearOfClock && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
           rec.root.style.display = '';
           rec.root.setAttribute('transform', `translate(${fmt(pt.x)}, ${fmt(pt.y)})`);
+          rec.root.style.opacity = fullView && h.altDeg < 0 ? '0.48' : '1';
           rec.label.style.display = isDome ? '' : 'none';
         } else {
           rec.root.style.display = 'none';
@@ -695,7 +700,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
         node.currentBody = b;
 
         const pt = projectHorizontalToStage(b.altDeg, b.azDeg, view);
-        const above = b.altDeg > -1.0;
+        const above = fullView || b.altDeg > -1.0;
         if (!above || !pt.inFront || pt.x < 30 || pt.x > STAGE_W - 30 || pt.y < 30 || pt.y > STAGE_H - 30) {
           node.root.style.display = 'none';
           continue;
@@ -705,7 +710,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
         const dClock = isDome ? 9999 : Math.hypot(pt.x - 1340, pt.y - 645);
         node.root.style.display = '';
         node.root.setAttribute('transform', `translate(${fmt(pt.x)}, ${fmt(pt.y)})`);
-        node.root.style.opacity = dClock < 380 ? '0.35' : '1';
+        node.root.style.opacity = dClock < 380 ? '0.35' : (fullView && b.altDeg < 0 ? '0.52' : '1');
 
         node.label.style.display = settings.showPlanetLabels ? '' : 'none';
         const retroTag = b.isRetrograde ? ' ℞' : '';

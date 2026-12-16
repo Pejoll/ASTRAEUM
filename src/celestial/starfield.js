@@ -316,13 +316,14 @@ export function createStarfield(
     if (camOverride) lastCamera = camOverride;
     if (!catalogStars.length || !eqjToHor) return [];
 
-    const key = `${eqjToHor[0][0].toFixed(4)}|${eqjToHor[1][0].toFixed(4)}|${eqjToHor[2][2].toFixed(4)}|${view.mode}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${currentMaxStars}|${clockCleared ? 1 : 0}|${magLimit.toFixed(2)}`;
+    const key = `${eqjToHor[0][0].toFixed(4)}|${eqjToHor[1][0].toFixed(4)}|${eqjToHor[2][2].toFixed(4)}|${view.mode}|${view.fullView ? 1 : 0}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${currentMaxStars}|${clockCleared ? 1 : 0}|${magLimit.toFixed(2)}`;
     if (!force && key === lastProjectKey) return null;
     lastProjectKey = key;
 
     const { stageW, stageH } = computeStageWorldMapping(lastCamera);
     const count = Math.min(catalogStars.length, currentMaxStars, capacity);
     const isDome = view.mode === 'dome';
+    const fullView = Boolean(isDome && view.fullView);
 
     let visibleCount = 0;
     const pickableBright = [];
@@ -335,9 +336,9 @@ export function createStarfield(
         positions[i * 3 + 2] = -999;
         continue;
       }
-      const h = rotateUnitToHorizontal(eqjToHor, s.ux, s.uy, s.uz, true);
+      const h = rotateUnitToHorizontal(eqjToHor, s.ux, s.uy, s.uz, !fullView);
 
-      if (h.altDeg < -0.25) {
+      if (!fullView && h.altDeg < -0.25) {
         alphas[i] = 0;
         positions[i * 3 + 2] = -999;
         continue;
@@ -357,8 +358,10 @@ export function createStarfield(
       positions[i * 3 + 1] = wy;
       positions[i * 3 + 2] = STAR_Z;
 
-      // Atmospheric extinction near horizon + magnitude brightness curve + smooth Bortle cutoff rolloff
-      const horizonFade = Math.max(0.08, Math.min(1.0, (h.altDeg + 0.25) / 11.0));
+      // Atmospheric extinction near horizon (or soft 0.45 dimming below horizon in Full View)
+      const horizonFade = fullView
+        ? (h.altDeg >= 0 ? 1.0 : 0.45)
+        : Math.max(0.08, Math.min(1.0, (h.altDeg + 0.25) / 11.0));
       const magBrightness = Math.max(0.24, Math.min(1.0, 0.94 - s.mag * 0.115));
       const bortleFade = Math.max(0.15, Math.min(1.0, (magLimit - s.mag + 0.45) / 0.85));
 
@@ -374,7 +377,7 @@ export function createStarfield(
       visibleCount++;
 
       // Collect named / bright stars (mag <= 2.4) for interactive hover & click inspection
-      if (s.mag <= 2.4 && (s.name || s.bf) && h.altDeg > 1.5 && pt.x > 60 && pt.x < STAGE_W - 60 && pt.y > 50 && pt.y < STAGE_H - 60) {
+      if (s.mag <= 2.4 && (s.name || s.bf) && (fullView || h.altDeg > 1.5) && pt.x > 60 && pt.x < STAGE_W - 60 && pt.y > 50 && pt.y < STAGE_H - 60) {
         pickableBright.push({
           star: s,
           x: pt.x,
@@ -402,12 +405,13 @@ export function createStarfield(
     if (!isOn) return;
 
     mwMat.uniforms.uMwOpacity.value = opacity * (view.mode === 'dome' ? 1.0 : 0.72);
-    const key = `${galToHor[0][0].toFixed(4)}|${galToHor[1][0].toFixed(4)}|${galToHor[2][2].toFixed(4)}|${view.mode}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${clockCleared ? 1 : 0}`;
+    const key = `${galToHor[0][0].toFixed(4)}|${galToHor[1][0].toFixed(4)}|${galToHor[2][2].toFixed(4)}|${view.mode}|${view.fullView ? 1 : 0}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${clockCleared ? 1 : 0}`;
     if (!force && key === lastMwKey) return;
     lastMwKey = key;
 
     const { stageW, stageH } = computeStageWorldMapping(lastCamera);
     const isDome = view.mode === 'dome';
+    const fullView = Boolean(isDome && view.fullView);
 
     for (let i = 0; i < MW_COUNT; i++) {
       const h = rotateUnitToHorizontal(
@@ -417,7 +421,7 @@ export function createStarfield(
         mwGalVecs[i * 3 + 2],
         false,
       );
-      if (h.altDeg < 0.5) {
+      if (!fullView && h.altDeg < 0.5) {
         mwAlpha[i] = 0;
         mwPos[i * 3 + 2] = -999;
         continue;
@@ -433,7 +437,9 @@ export function createStarfield(
       mwPos[i * 3 + 1] = (0.5 - pt.y / STAGE_H) * stageH;
       mwPos[i * 3 + 2] = STAR_Z - 0.15;
 
-      const horizonFade = Math.max(0.0, Math.min(1.0, (h.altDeg - 0.5) / 14.0));
+      const horizonFade = fullView
+        ? (h.altDeg >= 0 ? 1.0 : 0.45)
+        : Math.max(0.0, Math.min(1.0, (h.altDeg - 0.5) / 14.0));
       let clockMask = 1.0;
       if (!isDome && !clockCleared) {
         const dClock = Math.hypot(pt.x - 1340, pt.y - 645);

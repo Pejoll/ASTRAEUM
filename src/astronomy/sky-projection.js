@@ -37,12 +37,26 @@ export function projectHorizontalToStage(altDeg, azDeg, view = {}) {
     const domeR = 640 * zoom;
 
     if (centerAlt >= 89.5) {
+      const relAzRad = (azDeg - (centerAz - 180)) * DEG2RAD;
+      if (view.fullView) {
+        // Full-sphere azimuthal-equidistant projection: Zenith at center, Horizon at r = 0.54*domeR, Nadir at 1.08*domeR
+        const zenithDistDeg = Math.max(0, Math.min(180, 90 - altDeg));
+        const r = domeR * 0.54 * (zenithDistDeg / 90);
+        const x = cx - r * Math.sin(relAzRad);
+        const y = cy - r * Math.cos(relAzRad);
+        return {
+          x,
+          y,
+          inFront: true,
+          aboveHorizon: altDeg >= 0,
+          distFromCenter: r / domeR,
+        };
+      }
       // Classic zenith-centered stereographic sky chart (N at top or rotated by centerAz)
       // r = R * tan((90 - alt) / 2), angle measured clockwise from North (or East on left for sky view)
       const zenithDistRad = Math.max(0, 90 - altDeg) * DEG2RAD;
       const r = domeR * Math.tan(Math.min(Math.PI * 0.48, zenithDistRad * 0.5));
       // Sky chart convention looking UP: North up, East LEFT, South down, West RIGHT
-      const relAzRad = (azDeg - (centerAz - 180)) * DEG2RAD;
       const x = cx - r * Math.sin(relAzRad);
       const y = cy - r * Math.cos(relAzRad);
       return {

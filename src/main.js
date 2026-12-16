@@ -217,6 +217,7 @@ function bootstrap() {
     centerAzDeg: locationManager.getActive().lat < 0 ? 0 : 180,
     centerAltDeg: 38,
     zoom: 1.0,
+    fullView: false,
   };
 
   let dashboard = null;
@@ -294,6 +295,10 @@ function bootstrap() {
   function refreshSkyProjection(snapshot, force = false, envState = null) {
     const st = settings.get();
     const isPlanetarium = dashboard && dashboard.getMode() === 'planetarium';
+    skyView.fullView = Boolean(isPlanetarium && st.planetariumFullView);
+    if (audioVisualizer) {
+      audioVisualizer.setSuppressed(skyView.fullView);
+    }
     const env = envState || environment.apply(snapshot.solar.altDeg, {
       enabled: st.dynamicDayNight,
       isPlanetarium,
@@ -568,7 +573,7 @@ function bootstrap() {
       'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
       'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
       'showMeridian', 'showHorizon', 'showZenithNadir', 'showAltAzGrid',
-      'showDeepSky', 'showMilkyWay', 'bortleClass',
+      'showDeepSky', 'showMilkyWay', 'planetariumFullView', 'bortleClass',
     ];
     if (changed.some((k) => skyKeys.includes(k))) {
       syncAstronomicalState(true);
