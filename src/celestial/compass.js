@@ -1,7 +1,8 @@
 import { svgEl, polar, fmt, eightPointStarPath, fourPointStarPath } from './svg-utils.js';
 
 /**
- * Right-flank Celestial Compass & Azimuth Rose medallion.
+ * Right-flank Celestial Compass & Local Sidereal Rose medallion.
+ * Tracks Local Mean Sidereal Time (LMST) for the active observer with diff-checked DOM writes.
  */
 export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius = 64 } = {}) {
   const root = svgEl('g', {
@@ -10,7 +11,6 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     transform: `translate(${cx}, ${cy})`,
   });
 
-  // Inner 3D-tiltable compass disc centered at (0, 0)
   const discGroup = svgEl('g', { class: 'medallion-disc-3d' });
   discGroup.style.transformOrigin = '0px 0px';
 
@@ -39,7 +39,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
   );
   discGroup.appendChild(svgEl('circle', { cx: 0, cy: 0, r: radius * 0.56, class: 'ring-hairline-faint' }));
 
-  // Vertical calibration hairlines (anchored outside 3D disc)
+  // Vertical calibration hairlines
   root.appendChild(svgEl('line', { x1: 0, y1: -(radius + 64), x2: 0, y2: -(radius + 14), class: 'ring-hairline-faint' }));
   root.appendChild(svgEl('line', { x1: 0, y1: radius + 14, x2: 0, y2: radius + 46, class: 'ring-hairline-faint' }));
 
@@ -61,7 +61,6 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     );
   }
 
-  // Cardinal letters (N / E / S / W)
   const cardinals = [
     ['N', 0],
     ['E', 90],
@@ -100,7 +99,6 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     }),
   );
 
-  // Fine inner compass needle
   roseGroup.appendChild(
     svgEl('path', {
       d: `M 0 ${fmt(-radius * 0.94)} L 4.5 0 L 0 ${fmt(radius * 0.42)} L -4.5 0 Z`,
@@ -130,7 +128,6 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
   discGroup.appendChild(roseGroup);
   root.appendChild(discGroup);
 
-  // Small star flare on top calibration tick
   root.appendChild(
     svgEl('path', {
       d: fourPointStarPath(0, -(radius + 54), 5.5, 1.3),
@@ -138,7 +135,6 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
     }),
   );
 
-  // Caption below compass (location-free Greenwich Mean Sidereal Angle)
   const titleLabel = svgEl(
     'text',
     {
@@ -147,7 +143,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
       class: 'instrument-caption-serif',
       'text-anchor': 'middle',
     },
-    'SIDEREAL',
+    'LOCAL SIDEREAL',
   );
   const valueLabel = svgEl(
     'text',
@@ -157,7 +153,7 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
       class: 'instrument-caption-mono',
       'text-anchor': 'middle',
     },
-    'GMST 00h 00m · 000.0°',
+    'LMST 00h 00m · 000.0°',
   );
 
   root.appendChild(titleLabel);
@@ -165,11 +161,15 @@ export function createCompassInstrument(parentSvg, { cx = 2225, cy = 675, radius
   parentSvg.appendChild(root);
 
   let lastText = '';
+  let lastDeg = -999;
 
-  function setSidereal(gmstDeg, gmstString) {
-    const normalized = ((gmstDeg % 360) + 360) % 360;
-    roseGroup.style.transform = `rotate(${normalized.toFixed(2)}deg)`;
-    const nextText = `GMST ${gmstString} · ${normalized.toFixed(1).padStart(5, '0')}°`;
+  function setSidereal(angleDeg, timeString, prefix = 'LMST') {
+    const normalized = ((angleDeg % 360) + 360) % 360;
+    if (Math.abs(normalized - lastDeg) >= 0.02) {
+      lastDeg = normalized;
+      roseGroup.style.transform = `rotate(${normalized.toFixed(2)}deg)`;
+    }
+    const nextText = `${prefix} ${timeString} · ${normalized.toFixed(1).padStart(5, '0')}°`;
     if (nextText !== lastText) {
       valueLabel.textContent = nextText;
       lastText = nextText;

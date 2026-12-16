@@ -109,8 +109,8 @@ export function createParticleSystem(
   const phases = new Float32Array(count);
   const velocities = new Float32Array(count * 3);
 
-  const boundsX = 12.5;
-  const boundsY = 7.2;
+  let boundsX = 14.5;
+  let boundsY = 7.6;
 
   for (let i = 0; i < count; i++) {
     positions[i * 3] = (rand() - 0.5) * boundsX * 2;
@@ -237,6 +237,7 @@ export function createParticleSystem(
   let currentDustIntensity = Math.max(0, Math.min(2, dustIntensity));
   let currentMeteorIntensity = Math.max(0, Math.min(5, meteorIntensity));
   let currentGlow = glow;
+  let showerBoost = 1.0;
 
   dustPoints.visible = currentDustIntensity > 0.001;
   streamPoints.visible = currentDustIntensity > 0.001;
@@ -265,6 +266,13 @@ export function createParticleSystem(
 
   return {
     group,
+    setBounds(halfW, halfH) {
+      boundsX = Math.max(12.5, halfW);
+      boundsY = Math.max(7.2, halfH);
+    },
+    setActiveShowerBoost(factor = 1.0) {
+      showerBoost = Math.max(1.0, Math.min(2.5, Number(factor) || 1.0));
+    },
     setPixelRatio(dpr) {
       dustMat.uniforms.uPixelRatio.value = dpr;
     },
@@ -310,39 +318,41 @@ export function createParticleSystem(
       simTime += step;
       dustMat.uniforms.uTime.value = simTime;
 
-      // Update floating 3D dust positions with gentle sinusoidal sway
-      const posAttr = dustGeo.getAttribute('position');
-      const arr = posAttr.array;
-      for (let i = 0; i < count; i++) {
-        const ix = i * 3;
-        arr[ix] += (velocities[ix] + Math.sin(simTime * 0.35 + phases[i]) * 0.035) * step;
-        arr[ix + 1] += velocities[ix + 1] * step;
-        arr[ix + 2] += velocities[ix + 2] * step;
+      // Skip floating dust & ecliptic stream CPU loops + GPU buffer uploads when dust is turned off!
+      if (currentDustIntensity > 0.001) {
+        const posAttr = dustGeo.getAttribute('position');
+        const arr = posAttr.array;
+        for (let i = 0; i < count; i++) {
+          const ix = i * 3;
+          arr[ix] += (velocities[ix] + Math.sin(simTime * 0.35 + phases[i]) * 0.035) * step;
+          arr[ix + 1] += velocities[ix + 1] * step;
+          arr[ix + 2] += velocities[ix + 2] * step;
 
-        if (arr[ix] > boundsX) arr[ix] = -boundsX;
-        if (arr[ix] < -boundsX) arr[ix] = boundsX;
-        if (arr[ix + 1] > boundsY) {
-          arr[ix + 1] = -boundsY;
-          arr[ix] = (Math.sin(simTime + i * 2.1) * 0.5) * boundsX * 1.8;
+          if (arr[ix] > boundsX) arr[ix] = -boundsX;
+          if (arr[ix] < -boundsX) arr[ix] = boundsX;
+          if (arr[ix + 1] > boundsY) {
+            arr[ix + 1] = -boundsY;
+            arr[ix] = Math.sin(simTime + i * 2.1) * 0.5 * boundsX * 1.8;
+          }
+          if (arr[ix + 2] > 2.2) arr[ix + 2] = -5.5;
+          if (arr[ix + 2] < -5.8) arr[ix + 2] = 1.8;
         }
-        if (arr[ix + 2] > 2.2) arr[ix + 2] = -5.5;
-        if (arr[ix + 2] < -5.8) arr[ix + 2] = 1.8;
-      }
-      posAttr.needsUpdate = true;
+        posAttr.needsUpdate = true;
 
-      // Update diagonal ecliptic stardust stream
-      const streamPosAttr = streamGeo.getAttribute('position');
-      for (let i = 0; i < streamCount; i++) {
-        streamProgress[i] += streamSpeeds[i] * step;
-        if (streamProgress[i] > 1) streamProgress[i] -= 1;
-        updateStreamPoint(i);
+        const streamPosAttr = streamGeo.getAttribute('position');
+        for (let i = 0; i < streamCount; i++) {
+          streamProgress[i] += streamSpeeds[i] * step;
+          if (streamProgress[i] > 1) streamProgress[i] -= 1;
+          updateStreamPoint(i);
+        }
+        streamPosAttr.needsUpdate = true;
       }
-      streamPosAttr.needsUpdate = true;
 
-      // Update shooting stars / meteor shower (active slots scale smoothly 1..8 with meteorIntensity)
+      // Update shooting stars / meteor shower (boosted gently during active annual meteor showers)
       if (!streaksOn || currentMeteorIntensity <= 0.001) return;
-      const activePoolLimit = Math.max(1, Math.min(meteors.length, Math.round(1 + currentMeteorIntensity * 1.4)));
-      const cooldownScale = 1 / Math.max(0.25, currentMeteorIntensity);
+      const effectiveMeteor = currentMeteorIntensity * showerBoost;
+      const activePoolLimit = Math.max(1, Math.min(meteors.length, Math.round(1 + effectiveMeteor * 1.4)));
+      const cooldownScale = 1 / Math.max(0.25, effectiveMeteor);
       const glowFactor = Math.min(1.25, Math.max(0.25, currentGlow));
 
       for (let idx = 0; idx < meteors.length; idx++) {

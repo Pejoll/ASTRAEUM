@@ -1,19 +1,22 @@
 /**
- * Centralized delta-time animation loop with FPS capping and pause/resume.
- * All visual modules register callbacks here instead of spawning independent loops.
+ * Centralized delta-time animation loop with FPS capping and multi-source pause arbitration.
+ * Tracks independent pause reasons (e.g. 'wallpaper', 'hidden') so Wallpaper Engine's
+ * fullscreen pause is never overridden by unrelated visibility events.
  */
-export function createAnimationLoop({ fpsLimit = 60 } = {}) {
+export function createAnimationLoop({ fpsLimit = 60, onPauseChange = null } = {}) {
   const callbacks = new Set();
+  const pauseReasons = new Set();
   let rafId = null;
   let running = false;
-  let paused = false;
   let targetFps = fpsLimit;
   let lastFrameTime = 0;
   let lastTickTime = 0;
   let elapsed = 0;
 
+  const isPaused = () => pauseReasons.size > 0;
+
   function frame(now) {
-    if (!running || paused) return;
+    if (!running || isPaused()) return;
     rafId = window.requestAnimationFrame(frame);
 
     const minInterval = targetFps > 0 ? 1000 / targetFps : 0;
@@ -22,7 +25,6 @@ export function createAnimationLoop({ fpsLimit = 60 } = {}) {
     }
 
     const rawDt = lastTickTime > 0 ? (now - lastTickTime) / 1000 : 1 / 60;
-    // Clamp delta-time to prevent large visual jumps after tab/wallpaper resume.
     const dt = Math.min(Math.max(rawDt, 0), 0.1);
     lastFrameTime = now;
     lastTickTime = now;
@@ -38,32 +40,38 @@ export function createAnimationLoop({ fpsLimit = 60 } = {}) {
     running = true;
     lastFrameTime = 0;
     lastTickTime = 0;
-    if (!paused) {
+    if (!isPaused()) {
       rafId = window.requestAnimationFrame(frame);
     }
   }
 
-  function pause() {
-    if (paused) return;
-    paused = true;
-    if (rafId !== null) {
-      window.cancelAnimationFrame(rafId);
-      rafId = null;
+  function pause(reason = 'default') {
+    const wasPaused = isPaused();
+    pauseReasons.add(reason);
+    if (!wasPaused) {
+      if (rafId !== null) {
+        window.cancelAnimationFrame(rafId);
+        rafId = null;
+      }
+      if (onPauseChange) onPauseChange(true);
     }
   }
 
-  function resume() {
-    if (!paused) return;
-    paused = false;
-    lastFrameTime = 0;
-    lastTickTime = 0;
-    if (running && rafId === null) {
-      rafId = window.requestAnimationFrame(frame);
+  function resume(reason = 'default') {
+    const wasPaused = isPaused();
+    pauseReasons.delete(reason);
+    if (wasPaused && !isPaused()) {
+      lastFrameTime = 0;
+      lastTickTime = 0;
+      if (onPauseChange) onPauseChange(false);
+      if (running && rafId === null) {
+        rafId = window.requestAnimationFrame(frame);
+      }
     }
   }
 
   function setFpsLimit(fps) {
-    if (typeof fps === 'number' && Number.isFinite(fps) && fps >= 15) {
+    if (typeof fps === 'number' && Number.isFinite(fps) && fps >= 10) {
       targetFps = fps;
     }
   }
@@ -75,7 +83,7 @@ export function createAnimationLoop({ fpsLimit = 60 } = {}) {
 
   function destroy() {
     running = false;
-    paused = true;
+    pauseReasons.add('destroyed');
     if (rafId !== null) {
       window.cancelAnimationFrame(rafId);
       rafId = null;
@@ -88,8 +96,9 @@ export function createAnimationLoop({ fpsLimit = 60 } = {}) {
     pause,
     resume,
     setFpsLimit,
+    getFpsLimit: () => targetFps,
     subscribe,
     destroy,
-    isPaused: () => paused,
+    isPaused,
   };
 }

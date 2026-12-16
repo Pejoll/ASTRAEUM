@@ -1,0 +1,141 @@
+/**
+ * ASTRAEUM — Unified Cached Observatory Engine
+ *
+ * Central coordinator that caches expensive daily searches (rise/set, twilight,
+ * lunar apsides/quarters, 180-day event calendar) and produces a coherent,
+ * location-accurate astronomical snapshot for all visual and mechanical instruments.
+ */
+
+import {
+  buildSkyMatrices,
+  computeSolarState,
+  computeTimeScales,
+  makeObserver,
+} from './astronomy-core.js';
+import { computeLunarDailyCache, computeLunarState } from './lunar-system.js';
+import { computePlanetaryRiseSetCache, computeSolarSystemSnapshot } from './planetary-system.js';
+import { computeUpcomingEvents, getActiveMeteorShowers } from './astronomical-events.js';
+
+export function createObservatoryEngine(locationManager) {
+  let timeOffsetMs = 0;
+  let lastDailyKey = '';
+  let cachedSolarDaily = null;
+  let cachedLunarDaily = null;
+  let cachedPlanetRS = null;
+  let cachedEvents = [];
+  let lastSnapshot = null;
+  let lastComputeMs = -Infinity;
+
+  function makeDailyKey(date, loc, use24h) {
+    const dayStr = date.toISOString().slice(0, 10);
+    return `${dayStr}|${loc.lat.toFixed(3)}|${loc.lon.toFixed(3)}|${loc.elevationM}|${loc.timeZone}|${use24h ? 1 : 0}`;
+  }
+
+  function invalidateCache() {
+    lastDailyKey = '';
+    lastComputeMs = -Infinity;
+  }
+
+  function getNowDate() {
+    return new Date(Date.now() + timeOffsetMs);
+  }
+
+  /**
+   * Computes (or returns cached 1 Hz) full astronomical snapshot for the active observer.
+   */
+  function getSnapshot({ force = false, use24h = true, nowDate = null } = {}) {
+    const date = nowDate || getNowDate();
+    const nowWall = date.getTime();
+    if (!force && lastSnapshot && Math.abs(nowWall - lastComputeMs) < 950) {
+      return lastSnapshot;
+    }
+
+    const loc = locationManager.getActive();
+    const observer = makeObserver(loc);
+    const dailyKey = makeDailyKey(date, loc, use24h);
+
+    if (dailyKey !== lastDailyKey) {
+      lastDailyKey = dailyKey;
+      const fullSolar = computeSolarState(date, observer, null);
+      cachedSolarDaily = {
+        riseTime: fullSolar.riseTime,
+        setTime: fullSolar.setTime,
+        civilDawn: fullSolar.civilDawn,
+        civilDusk: fullSolar.civilDusk,
+        astroDawn: fullSolar.astroDawn,
+        astroDusk: fullSolar.astroDusk,
+      };
+      cachedLunarDaily = computeLunarDailyCache(date, observer);
+      cachedPlanetRS = computePlanetaryRiseSetCache(date, observer);
+      cachedEvents = computeUpcomingEvents(date, observer, loc.timeZone, {
+        horizonDays: 180,
+        use24h,
+      });
+    }
+
+    const time = computeTimeScales(date, loc.lon);
+    const solar = computeSolarState(date, observer, cachedSolarDaily);
+    const lunar = computeLunarState(date, observer, cachedLunarDaily);
+    const solarSystem = computeSolarSystemSnapshot(date, observer, cachedPlanetRS);
+    const matrices = buildSkyMatrices(time.astroTime, observer);
+    const activeShowers = getActiveMeteorShowers(date, observer);
+
+    lastComputeMs = nowWall;
+    lastSnapshot = {
+      date,
+      location: loc,
+      observer,
+      time,
+      solar,
+      lunar,
+      solarSystem,
+      matrices,
+      events: cachedEvents,
+      activeShowers,
+      // Backwards-compatible ephemeris summary fields for existing dashboard/compass consumers
+      ephemeris: {
+        julianDate: time.jdUT,
+        julianDateTT: time.jdTT,
+        julianDateFormatted: time.jdUT.toFixed(2),
+        deltaTSec: time.deltaTSec,
+        gmstDeg: time.gmstDeg,
+        gmstString: time.gmstString,
+        gmstFullString: time.gmstFullString,
+        gastDeg: time.gastDeg,
+        gastString: time.gastString,
+        lmstDeg: time.lmstDeg,
+        lmstString: time.lmstString,
+        lmstFullString: time.lmstFullString,
+        lastDeg: time.lastDeg,
+        lastString: time.lastString,
+        lastFullString: time.lastFullString,
+        eclipticLonDeg: solar.eclipticLonDeg,
+        solarDecDeg: solar.decDeg,
+        solarDecFormatted: solar.decFormatted,
+        solarRaFormatted: solar.raFormatted,
+        solarSector: solar.tropicalSector,
+        solarIauConstellation: solar.iauConstellation,
+        nextLunarEvent: lunar.nextLunarEvent,
+        daysToNextEvent: lunar.daysToNextEvent,
+        isApproximation: false,
+      },
+    };
+
+    return lastSnapshot;
+  }
+
+  locationManager.subscribe(() => {
+    invalidateCache();
+  });
+
+  return {
+    getSnapshot,
+    invalidateCache,
+    getNowDate,
+    setTimeOffsetMs(ms) {
+      timeOffsetMs = Number.isFinite(ms) ? ms : 0;
+      invalidateCache();
+    },
+    getTimeOffsetMs: () => timeOffsetMs,
+  };
+}

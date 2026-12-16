@@ -5,19 +5,22 @@ import './styles/interface.css';
 import { createSettingsStore } from './core/settings.js';
 import { getClockSnapshot } from './core/clock.js';
 import { createAnimationLoop } from './core/animation.js';
-import { computeEffectiveDpr, getQualityProfile } from './core/performance.js';
-import { createOrbitalRingRegistry } from './celestial/orbital-rings.js';
-import { buildAstrolabe, ASTROLABE_CENTER } from './celestial/astrolabe.js';
+import { computeEffectiveDpr, createBatteryMonitor, getQualityProfile } from './core/performance.js';
+import { createObserverLocationManager } from './astronomy/observer-location.js';
+import { createObservatoryEngine } from './astronomy/observatory-engine.js';
+import { loadAstronomicalCatalogs } from './astronomy/catalog-loader.js';
+import { normalizeDeg } from './astronomy/astronomy-core.js';
+import { buildAstrolabe } from './celestial/astrolabe.js';
 import { createClock3D } from './celestial/clock-3d.js';
 import { createMoonInstrument } from './celestial/moon-phase.js';
 import { createCompassInstrument } from './celestial/compass.js';
-import { createConstellationLayer } from './celestial/constellations.js';
-import { computeAstronomicalSnapshot } from './celestial/ephemeris.js';
+import { createCelestialSkyLayer } from './celestial/celestial-sky.js';
 import { createStarfield } from './celestial/starfield.js';
 import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
 import { createAudioVisualizer } from './effects/audio-visualizer.js';
+import { createEnvironmentController } from './effects/environment.js';
 import { createDashboardController } from './interface/dashboard.js';
 import { createInteractionController } from './interface/interactions.js';
 import { bindWallpaperEngine } from './wallpaper/wallpaper-engine.js';
@@ -36,14 +39,15 @@ function createCosmosStage(canvas, settingsStore) {
   renderer.toneMapping = THREE.NoToneMapping;
 
   const scene = new THREE.Scene();
-  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / window.innerHeight, 0.1, 100);
+  const camera = new THREE.PerspectiveCamera(45, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
   camera.position.set(0, 0, 10);
   camera.lookAt(0, 0, 0);
 
   let starfield = createStarfield(scene, {
-    starScale: profile.starScale,
+    maxStars: profile.maxCatalogStars,
     theme: initial.colorTheme,
     glow: initial.ambientGlow,
+    camera,
   });
   let nebula = createNebulaSystem(scene, {
     layerCount: profile.nebulaLayers,
@@ -61,39 +65,47 @@ function createCosmosStage(canvas, settingsStore) {
     glow: initial.ambientGlow,
   });
 
-  // Real parametric Build123d 3D cylindrical astrolabe loaded offline from ./assets/models/astraeum_clock.glb
   const clock3d = createClock3D(scene, renderer, camera, {
     theme: initial.colorTheme,
     glow: initial.ambientGlow,
     fractureEnabled: initial.crystallineFracture,
+    shadowsEnabled: profile.shadowsEnabled,
+    astroClockSync: initial.astroClockSync,
+    showAstroClockRings: initial.showAstroClockRings,
   });
 
-  function resize() {
+  function resize(effectiveQuality = settingsStore.get().visualQuality) {
     const width = window.innerWidth;
-    const height = window.innerHeight;
-    const dpr = computeEffectiveDpr(settingsStore.get().visualQuality);
-    camera.aspect = width / Math.max(height, 1);
+    const height = Math.max(1, window.innerHeight);
+    const dpr = computeEffectiveDpr(effectiveQuality);
+    camera.aspect = width / height;
     camera.updateProjectionMatrix();
     renderer.setPixelRatio(dpr);
     renderer.setSize(width, height, false);
     starfield.setPixelRatio(dpr);
+    starfield.invalidateProjection();
     particles.setPixelRatio(dpr);
+    clock3d.setPixelRatio(dpr);
     clock3d.layoutToCamera();
+
+    // Adapt particle world bounds to actual camera frustum (supports 21:9 & 32:9 multi-monitor)
+    const frustumH = 2 * 14 * Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5));
+    const frustumW = frustumH * camera.aspect;
+    particles.setBounds(frustumW * 0.52, frustumH * 0.52);
+
     renderer.render(scene, camera);
   }
 
-  function rebuildForQuality(quality) {
+  function applyQualityProfile(quality) {
     const state = settingsStore.get();
     const nextProfile = getQualityProfile(quality);
-    starfield.dispose();
+
+    starfield.setMaxStars(nextProfile.maxCatalogStars);
+    clock3d.setShadowsEnabled(nextProfile.shadowsEnabled);
+
     nebula.dispose();
     particles.dispose();
 
-    starfield = createStarfield(scene, {
-      starScale: nextProfile.starScale,
-      theme: state.colorTheme,
-      glow: state.ambientGlow,
-    });
     nebula = createNebulaSystem(scene, {
       layerCount: nextProfile.nebulaLayers,
       theme: state.colorTheme,
@@ -109,13 +121,11 @@ function createCosmosStage(canvas, settingsStore) {
       meteorIntensity: state.meteorIntensity,
       glow: state.ambientGlow,
     });
-    resize();
+    resize(quality);
   }
 
   function update(dt, state) {
     const speed = state.animationSpeed;
-    // Background cosmos & camera remain calm and unaffected by mouse hover;
-    // ONLY the real 3D cylindrical CAD clock responds to cursor tilt!
     starfield.update(dt, speed);
     nebula.update(dt, speed);
     particles.update(dt, speed);
@@ -127,13 +137,15 @@ function createCosmosStage(canvas, settingsStore) {
     renderer.render(scene, camera);
   }
 
-  resize();
+  resize(initial.visualQuality);
 
   return {
     camera,
     clock3d,
+    starfield,
+    getParticles: () => particles,
     resize,
-    rebuildForQuality,
+    applyQualityProfile,
     update,
     setTheme(theme) {
       starfield.setTheme(theme);
@@ -187,62 +199,258 @@ function bootstrap() {
 
   svg.replaceChildren();
 
-  // Build stationary SVG celestial sky (constellations, sweeping arcs, Moon medallion, Sidereal compass)
-  const ringRegistry = createOrbitalRingRegistry(ASTROLABE_CENTER.cx, ASTROLABE_CENTER.cy);
-  const constellations = createConstellationLayer(svg);
-  const astrolabe = buildAstrolabe(svg, ringRegistry, {
-    crystallineFracture: settings.get().crystallineFracture,
+  // Core Astronomy & Observer Location Engines
+  const initialState = settings.get();
+  const locationManager = createObserverLocationManager({
+    name: initialState.observerName,
+    lat: initialState.observerLat,
+    lon: initialState.observerLon,
+    elevationM: initialState.observerElevation,
+    timeZone: initialState.observerTimezone,
+  });
+  const observatoryEngine = createObservatoryEngine(locationManager);
+  const environment = createEnvironmentController();
+
+  // Unified Sky View Camera (Observatory horizon panorama vs. Planetarium interactive dome)
+  const skyView = {
+    mode: 'panorama',
+    centerAzDeg: locationManager.getActive().lat < 0 ? 0 : 180,
+    centerAltDeg: 38,
+    zoom: 1.0,
+  };
+
+  let dashboard = null;
+  let celestialSky = null;
+  let audioVisualizer = null;
+  let cosmos = null;
+  let moon = null;
+  let compass = null;
+  let activeQuality = initialState.visualQuality;
+  let onBatteryNow = false;
+  let lastActivityMs = performance.now();
+  let lastSyncSec = -1;
+  let cachedBrightStars = null;
+
+  // Build SVG Layers: Real Sky (88 Constellations, Reference Lines, Planets, Stars) + Arcs + Medallions
+  celestialSky = createCelestialSkyLayer(svg, {
+    onHover(payload) {
+      if (dashboard) dashboard.showTooltip(payload);
+    },
+    onSelect(payload) {
+      if (dashboard) dashboard.renderInspector(payload);
+    },
+  });
+
+  const astrolabe = buildAstrolabe(svg, null, {
+    crystallineFracture: initialState.crystallineFracture,
     use3DClock: true,
   });
-  const moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78, theme: settings.get().colorTheme });
-  const compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
+  moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78, theme: initialState.colorTheme });
+  compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
-  // Build WebGL 3D atmospheric stage + Build123d 3D cylindrical astrolabe
-  const cosmos = createCosmosStage(canvas, settings);
-  const audioVisualizer = visualizerCanvas
+  // Build WebGL 3D Stage & Optimized Audio Visualizer
+  cosmos = createCosmosStage(canvas, settings);
+  audioVisualizer = visualizerCanvas
     ? createAudioVisualizer(visualizerCanvas, {
-        theme: settings.get().colorTheme,
-        glow: settings.get().ambientGlow,
-        intensity: settings.get().audioIntensity,
+        theme: initialState.colorTheme,
+        glow: initialState.ambientGlow,
+        intensity: initialState.audioIntensity,
+        bassResponse: initialState.audioBassResponse,
+        haloResponse: initialState.audioHaloResponse,
+        initialDpr: computeEffectiveDpr(initialState.visualQuality),
       })
     : null;
+
   const ambientGlow = createAmbientGlowController({
     svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
   });
-  const dashboard = createDashboardController();
-  const interactions = createInteractionController({
-    svg,
-    astrolabe,
-    ringRegistry,
-    moon,
-    compass,
-    constellations,
-    dashboard,
-  });
-  const loop = createAnimationLoop({ fpsLimit: settings.get().fpsLimit });
 
-  function syncAstronomicalState() {
-    const clock = getClockSnapshot(new Date(), settings.get().clockFormat24h);
+  function recomputeEffectivePowerState() {
+    const st = settings.get();
+    const batteryReduced = st.batterySaverMode && onBatteryNow;
+    const nextQuality = batteryReduced && (st.visualQuality === 'high' || st.visualQuality === 'balanced' || st.visualQuality === 'medium')
+      ? 'low'
+      : st.visualQuality;
 
-    // Drive real 3D CAD horological clock hands
-    cosmos.clock3d.setClockAngles(clock);
+    if (nextQuality !== activeQuality) {
+      activeQuality = nextQuality;
+      cosmos.applyQualityProfile(activeQuality);
+      if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(activeQuality));
+    }
 
-    const lunar = moon.update(clock.julianDate);
-    const ephemeris = computeAstronomicalSnapshot(clock.julianDate, lunar);
-
-    constellations.update(ephemeris.gmstDeg);
-    compass.setSidereal(ephemeris.gmstDeg, ephemeris.gmstString);
-    dashboard.update({ clock, lunar, ephemeris });
+    const idleNow = st.adaptiveFps && performance.now() - lastActivityMs > 30000;
+    let targetFps = st.fpsLimit;
+    if (activeQuality === 'minimal') targetFps = Math.min(targetFps, 15);
+    else if (batteryReduced) targetFps = Math.min(targetFps, 30);
+    else if (idleNow) targetFps = Math.min(targetFps, st.idleFpsLimit);
+    loop.setFpsLimit(targetFps);
   }
 
-  syncAstronomicalState();
+  function refreshSkyProjection(snapshot, force = false) {
+    const st = settings.get();
+    const isPlanetarium = dashboard && dashboard.getMode() === 'planetarium';
+    const projectedBright = cosmos.starfield.projectSky(snapshot.matrices.eqjToHor, skyView, {
+      force,
+      camera: cosmos.camera,
+      clockCleared: isPlanetarium,
+    });
+    if (projectedBright !== null) {
+      cachedBrightStars = projectedBright;
+    }
+    celestialSky.update(snapshot, skyView, st, cachedBrightStars, { force });
+  }
+
+  dashboard = createDashboardController({
+    settingsStore: settings,
+    locationManager,
+    onModeChange(mode) {
+      const isPlanetarium = mode === 'planetarium';
+      cosmos.clock3d.setTargetVisibility(!isPlanetarium);
+      if (isPlanetarium) {
+        skyView.mode = 'dome';
+        skyView.centerAltDeg = 90;
+        skyView.centerAzDeg = locationManager.getActive().lat < 0 ? 0 : 180;
+        skyView.zoom = 1.0;
+      } else {
+        skyView.mode = 'panorama';
+        skyView.centerAltDeg = 38;
+        skyView.centerAzDeg = locationManager.getActive().lat < 0 ? 0 : 180;
+        skyView.zoom = 1.0;
+      }
+      const snap = observatoryEngine.getSnapshot({ force: true, use24h: settings.get().clockFormat24h });
+      refreshSkyProjection(snap, true);
+    },
+    onPlanetariumView({ preset, zoomDelta }) {
+      if (preset === 'zenith') {
+        skyView.centerAltDeg = 90;
+        skyView.centerAzDeg = locationManager.getActive().lat < 0 ? 0 : 180;
+      } else if (preset === 'N') {
+        skyView.centerAltDeg = 28;
+        skyView.centerAzDeg = 0;
+      } else if (preset === 'E') {
+        skyView.centerAltDeg = 28;
+        skyView.centerAzDeg = 90;
+      } else if (preset === 'S') {
+        skyView.centerAltDeg = 28;
+        skyView.centerAzDeg = 180;
+      } else if (preset === 'W') {
+        skyView.centerAltDeg = 28;
+        skyView.centerAzDeg = 270;
+      }
+      if (zoomDelta) {
+        skyView.zoom = Math.max(0.65, Math.min(2.6, skyView.zoom + zoomDelta));
+      }
+      const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
+      refreshSkyProjection(snap, true);
+    },
+    onCloseInspector() {
+      celestialSky.clearSelection();
+    },
+  });
+
+  const interactions = createInteractionController({
+    astrolabe,
+    moon,
+    compass,
+    dashboard,
+    onUserActivity() {
+      lastActivityMs = performance.now();
+    },
+    onPlanetariumDrag(dx, dy) {
+      if (skyView.centerAltDeg >= 89.5 && Math.abs(dy) > 2) {
+        skyView.centerAltDeg = 60;
+      }
+      skyView.centerAzDeg = normalizeDeg(skyView.centerAzDeg - dx * 0.18 / skyView.zoom);
+      skyView.centerAltDeg = Math.max(5, Math.min(90, skyView.centerAltDeg + dy * 0.16 / skyView.zoom));
+      const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
+      refreshSkyProjection(snap, true);
+    },
+  });
+
+  const loop = createAnimationLoop({
+    fpsLimit: initialState.fpsLimit,
+    onPauseChange(paused) {
+      if (audioVisualizer) audioVisualizer.setPaused(paused);
+    },
+  });
+
+  function syncAstronomicalState(force = false) {
+    const st = settings.get();
+    const nowDate = observatoryEngine.getNowDate();
+    const tz = st.useObserverTimezone ? locationManager.getActive().timeZone : null;
+    const clock = getClockSnapshot(nowDate, st.clockFormat24h, tz);
+
+    // 60 Hz: Smooth analog 3D horological clock hands
+    cosmos.clock3d.setClockAngles(clock);
+
+    // 1 Hz: Cached scientific ephemeris, solar system, lunar, sidereal & environment update
+    const secStamp = Math.floor(nowDate.getTime() / 1000);
+    if (!force && secStamp === lastSyncSec) return;
+    lastSyncSec = secStamp;
+
+    const snapshot = observatoryEngine.getSnapshot({ force, use24h: st.clockFormat24h, nowDate });
+
+    moon.update(snapshot.lunar);
+    compass.setSidereal(snapshot.time.lmstDeg, snapshot.time.lmstString, 'LMST');
+    cosmos.clock3d.setAstronomicalState({
+      gmstDeg: snapshot.time.gmstDeg,
+      lmstDeg: snapshot.time.lmstDeg,
+      solarEclipticLonDeg: snapshot.solar.eclipticLonDeg,
+      lunarPhaseAngleDeg: snapshot.lunar.phaseAngleDeg,
+      lunarIllumination: snapshot.lunar.illumination,
+    });
+
+    // Dynamic solar-altitude day / twilight / night environment
+    const isPlanetarium = dashboard.getMode() === 'planetarium';
+    const env = environment.apply(snapshot.solar.altDeg, {
+      enabled: st.dynamicDayNight,
+      isPlanetarium,
+    });
+    cosmos.starfield.setSkyVisibility(env.starVisibility);
+    celestialSky.setSkyOpacity(env.skyOpacity);
+
+    // Boost meteor activity gently when a real annual meteor shower radiant is above local horizon
+    const bestShower = (snapshot.activeShowers || []).find((s) => s.radiantAltDeg > 5);
+    cosmos.getParticles().setActiveShowerBoost(bestShower ? 1 + bestShower.activityFactor * 1.1 : 1.0);
+
+    refreshSkyProjection(snapshot, force);
+    dashboard.update({
+      clock,
+      lunar: snapshot.lunar,
+      ephemeris: snapshot.ephemeris,
+      snapshot,
+    });
+
+    recomputeEffectivePowerState();
+  }
+
+  // Load real Hipparcos star catalog (4,105 stars) & all 88 IAU constellations offline
+  loadAstronomicalCatalogs(observatoryEngine.getSnapshot({ force: true }).time.julianYearsSinceJ2000)
+    .then(({ stars, constellations }) => {
+      cosmos.starfield.setCatalog(stars);
+      celestialSky.setConstellationsCatalog(constellations);
+      syncAstronomicalState(true);
+    })
+    .catch((err) => {
+      console.error('Failed to load offline astronomical catalogs:', err);
+    });
+
+  // React instantly to Observer Location switches (presets, saved sites, manual edits, auto-detect)
+  locationManager.subscribe((activeLoc) => {
+    if (dashboard.getMode() !== 'planetarium') {
+      skyView.centerAzDeg = activeLoc.lat < 0 ? 0 : 180;
+    }
+    syncAstronomicalState(true);
+  });
+
+  syncAstronomicalState(true);
 
   loop.subscribe((dt) => {
     const state = settings.get();
-    syncAstronomicalState();
-    constellations.animate(dt, state.animationSpeed, state.ambientGlow);
+    syncAstronomicalState(false);
+    celestialSky.animate(dt, state.animationSpeed, state.ambientGlow);
     if (audioVisualizer) {
       audioVisualizer.update(dt, state.animationSpeed);
       cosmos.clock3d.setAudioBass(audioVisualizer.getBassEnergy());
@@ -252,11 +460,8 @@ function bootstrap() {
   });
 
   settings.subscribe((state, changed) => {
-    if (changed.includes('fpsLimit')) {
-      loop.setFpsLimit(state.fpsLimit);
-    }
-    if (changed.includes('visualQuality')) {
-      cosmos.rebuildForQuality(state.visualQuality);
+    if (changed.includes('fpsLimit') || changed.includes('adaptiveFps') || changed.includes('batterySaverMode') || changed.includes('visualQuality')) {
+      recomputeEffectivePowerState();
     }
     if (changed.includes('colorTheme')) {
       cosmos.setTheme(state.colorTheme);
@@ -267,47 +472,69 @@ function bootstrap() {
       cosmos.setGlow(state.ambientGlow);
       if (audioVisualizer) audioVisualizer.setGlow(state.ambientGlow);
     }
-    if (changed.includes('nebulaEnabled')) {
-      cosmos.setNebulaEnabled(state.nebulaEnabled);
-    }
-    if (changed.includes('nebulaIntensity')) {
-      cosmos.setNebulaIntensity(state.nebulaIntensity);
-    }
-    if (changed.includes('dustIntensity')) {
-      cosmos.setDustIntensity(state.dustIntensity);
-    }
-    if (changed.includes('meteorIntensity')) {
-      cosmos.setMeteorIntensity(state.meteorIntensity);
-    }
-    if (changed.includes('shootingStarsEnabled')) {
-      cosmos.setShootingStarsEnabled(state.shootingStarsEnabled);
-    }
+    if (changed.includes('nebulaEnabled')) cosmos.setNebulaEnabled(state.nebulaEnabled);
+    if (changed.includes('nebulaIntensity')) cosmos.setNebulaIntensity(state.nebulaIntensity);
+    if (changed.includes('dustIntensity')) cosmos.setDustIntensity(state.dustIntensity);
+    if (changed.includes('meteorIntensity')) cosmos.setMeteorIntensity(state.meteorIntensity);
+    if (changed.includes('shootingStarsEnabled')) cosmos.setShootingStarsEnabled(state.shootingStarsEnabled);
     if (changed.includes('audioIntensity') && audioVisualizer) {
       audioVisualizer.setIntensity(state.audioIntensity);
-      if (state.audioIntensity <= 0.001) {
-        cosmos.clock3d.setAudioBass(0);
-      }
+      if (state.audioIntensity <= 0.001) cosmos.clock3d.setAudioBass(0);
     }
-    if (changed.includes('clockFormat24h')) {
-      syncAstronomicalState();
+    if (changed.includes('audioBassResponse') && audioVisualizer) {
+      audioVisualizer.setBassResponse(state.audioBassResponse);
+    }
+    if (changed.includes('audioHaloResponse') && audioVisualizer) {
+      audioVisualizer.setHaloResponse(state.audioHaloResponse);
     }
     if (changed.includes('crystallineFracture')) {
       cosmos.setFractureEnabled(state.crystallineFracture);
     }
-    if (changed.includes('observerLat') || changed.includes('observerLon')) {
-      constellations.setLocation(state.observerLat, state.observerLon);
+    if (changed.includes('astroClockSync')) {
+      cosmos.clock3d.setAstroClockSync(state.astroClockSync);
+    }
+    if (changed.includes('showAstroClockRings')) {
+      cosmos.clock3d.setAstroClockRingsVisible(state.showAstroClockRings);
+    }
+    if (changed.includes('observerPreset') && state.observerPreset !== 'custom') {
+      locationManager.selectPreset(state.observerPreset);
+    } else if (changed.includes('observerLat') || changed.includes('observerLon') || changed.includes('observerElevation')) {
+      locationManager.setManual({
+        lat: state.observerLat,
+        lon: state.observerLon,
+        elevationM: state.observerElevation,
+      });
+    }
+    const skyKeys = [
+      'clockFormat24h', 'dynamicDayNight', 'useObserverTimezone',
+      'showConstellations', 'showConstellationLabels', 'showStarLabels',
+      'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
+      'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
+      'showMeridian', 'showHorizon', 'showZenithNadir', 'showAltAzGrid',
+    ];
+    if (changed.some((k) => skyKeys.includes(k))) {
+      syncAstronomicalState(true);
     }
   });
 
-  window.addEventListener('resize', () => {
-    cosmos.resize();
-    if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(settings.get().visualQuality));
+  // Battery-aware laptop power management
+  const batteryMonitor = createBatteryMonitor(({ onBattery }) => {
+    onBatteryNow = onBattery;
+    recomputeEffectivePowerState();
   });
+
+  window.addEventListener('resize', () => {
+    cosmos.resize(activeQuality);
+    if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(activeQuality));
+    const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
+    refreshSkyProjection(snap, true);
+  });
+
   document.addEventListener('visibilitychange', () => {
     if (document.hidden) {
-      loop.pause();
+      loop.pause('hidden');
     } else {
-      loop.resume();
+      loop.resume('hidden');
     }
   });
 
@@ -318,14 +545,17 @@ function bootstrap() {
     window.__astraeumDev = {
       settings,
       loop,
+      locationManager,
+      observatoryEngine,
       astrolabe,
-      constellations,
+      celestialSky,
       moon,
       compass,
       cosmos,
       audioVisualizer,
       dashboard,
       interactions,
+      batteryMonitor,
       setTheme: (colorTheme) => settings.update({ colorTheme }),
       setMode: (mode) => dashboard.setMode(mode),
     };

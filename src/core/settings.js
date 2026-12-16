@@ -1,32 +1,109 @@
 export const DEFAULT_SETTINGS = Object.freeze({
   animationSpeed: 1.0,
-  visualQuality: 'high', // 'low' | 'medium' | 'high'
-  fpsLimit: 60,          // 30 | 60
-  colorTheme: 'violet',  // 'violet' | 'sapphire' | 'obsidian' | 'gilded'
+  visualQuality: 'high',       // 'minimal' | 'low' | 'balanced' | 'medium' | 'high'
+  fpsLimit: 60,                // 15 | 30 | 60
+  idleFpsLimit: 30,            // Adaptive idle FPS target
+  adaptiveFps: true,           // Drop to idleFpsLimit after 30s of pointer inactivity
+  batterySaverMode: true,      // Auto-step down quality/FPS on laptop battery
+  colorTheme: 'violet',        // 'violet' | 'sapphire' | 'obsidian' | 'gilded'
   nebulaEnabled: true,
-  nebulaIntensity: 1.0,  // 0.0 .. 2.0
-  dustIntensity: 1.0,    // 0.0 .. 2.0
+  nebulaIntensity: 1.0,        // 0.0 .. 2.0
+  dustIntensity: 1.0,          // 0.0 .. 2.0
   shootingStarsEnabled: true,
-  meteorIntensity: 1.0,  // 0.0 .. 5.0
+  meteorIntensity: 1.0,        // 0.0 .. 5.0
   mouseParallaxEnabled: true,
-  parallaxStrength: 1.0, // 0.0 .. 2.0
-  ambientGlow: 1.0,      // 0.0 .. 1.5
+  parallaxStrength: 1.0,       // 0.0 .. 2.0
+  ambientGlow: 1.0,            // 0.0 .. 1.5
   dashboardVisible: true,
   clockFormat24h: true,
   crystallineFracture: true,
-  audioIntensity: 1.0,    // 0.0 .. 2.0
-  observerLat: 3.139,     // Kuala Lumpur, Malaysia default
-  observerLon: 101.6869,
+  audioIntensity: 1.0,         // 0.0 .. 2.0
+  audioBassResponse: 1.0,      // 0.0 .. 2.0 (independent bass response)
+  audioHaloResponse: 1.0,      // 0.0 .. 2.0 (independent 3D clock halo breath)
+  // Observer location defaults (Sungai Petani, Kedah, Malaysia)
+  observerPreset: 'sungai-petani',
+  observerName: 'Sungai Petani, Kedah',
+  observerLat: 5.647,
+  observerLon: 100.4877,
+  observerElevation: 25,
+  observerTimezone: 'Asia/Kuala_Lumpur',
+  useObserverTimezone: false,  // Show OS local time by default; opt-in to observer's zone
+  // Celestial sky & reference layers
+  showConstellations: true,
+  showConstellationLabels: true,
+  showStarLabels: true,
+  showPlanets: true,
+  showPlanetLabels: true,
+  showCelestialEquator: false,
+  showEcliptic: true,
+  showGalacticPlane: false,
+  showCelestialPoles: false,
+  showMeridian: false,
+  showHorizon: true,
+  showZenithNadir: false,
+  showAltAzGrid: false,
+  // Astronomical clock & immersion controls
+  astroClockSync: true,        // Synchronize mechanical rings & tourbillon to real astronomy
+  showAstroClockRings: true,   // Show live sidereal/solar/lunar mechanical ring markers
+  dynamicDayNight: true,       // Subtle solar-altitude atmospheric day/twilight/night lighting
+  showEventsPanel: false,
+  skyCenterAzDeg: 180,         // Default South-facing panorama (180°); auto-adjusts or user-steered
 });
 
 const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded']);
-const VALID_QUALITIES = new Set(['low', 'medium', 'high']);
+const VALID_QUALITIES = new Set(['minimal', 'low', 'medium', 'balanced', 'high']);
+
+const BOOL_KEYS = [
+  'nebulaEnabled',
+  'shootingStarsEnabled',
+  'mouseParallaxEnabled',
+  'dashboardVisible',
+  'clockFormat24h',
+  'crystallineFracture',
+  'adaptiveFps',
+  'batterySaverMode',
+  'useObserverTimezone',
+  'showConstellations',
+  'showConstellationLabels',
+  'showStarLabels',
+  'showPlanets',
+  'showPlanetLabels',
+  'showCelestialEquator',
+  'showEcliptic',
+  'showGalacticPlane',
+  'showCelestialPoles',
+  'showMeridian',
+  'showHorizon',
+  'showZenithNadir',
+  'showAltAzGrid',
+  'astroClockSync',
+  'showAstroClockRings',
+  'dynamicDayNight',
+  'showEventsPanel',
+];
+
+const CLAMPED_NUMBERS = {
+  animationSpeed: [0, 3],
+  nebulaIntensity: [0, 2],
+  dustIntensity: [0, 2],
+  meteorIntensity: [0, 5],
+  parallaxStrength: [0, 2],
+  ambientGlow: [0, 1.5],
+  audioIntensity: [0, 2],
+  audioBassResponse: [0, 2],
+  audioHaloResponse: [0, 2],
+  observerLat: [-89.999, 89.999],
+  observerLon: [-180, 180],
+  observerElevation: [-500, 12000],
+  skyCenterAzDeg: [0, 360],
+};
 
 export function createSettingsStore(initial = {}) {
   let state = { ...DEFAULT_SETTINGS, ...initial };
   const listeners = new Set();
 
   function applyDomAttributes(next) {
+    if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.dataset.theme = next.colorTheme;
     root.style.setProperty('--glow-intensity', String(next.ambientGlow));
@@ -40,59 +117,39 @@ export function createSettingsStore(initial = {}) {
   function sanitizePatch(patch) {
     const clean = {};
 
-    if (typeof patch.animationSpeed === 'number' && Number.isFinite(patch.animationSpeed)) {
-      clean.animationSpeed = Math.max(0, Math.min(3, patch.animationSpeed));
-    }
     if (VALID_QUALITIES.has(patch.visualQuality)) {
       clean.visualQuality = patch.visualQuality;
-    }
-    if (typeof patch.fpsLimit === 'number' && Number.isFinite(patch.fpsLimit)) {
-      clean.fpsLimit = Math.max(15, Math.min(120, Math.round(patch.fpsLimit)));
     }
     if (VALID_THEMES.has(patch.colorTheme)) {
       clean.colorTheme = patch.colorTheme;
     }
-    if (typeof patch.nebulaEnabled === 'boolean') {
-      clean.nebulaEnabled = patch.nebulaEnabled;
+    if (typeof patch.fpsLimit === 'number' && Number.isFinite(patch.fpsLimit)) {
+      clean.fpsLimit = Math.max(10, Math.min(120, Math.round(patch.fpsLimit)));
     }
-    if (typeof patch.nebulaIntensity === 'number' && Number.isFinite(patch.nebulaIntensity)) {
-      clean.nebulaIntensity = Math.max(0, Math.min(2, patch.nebulaIntensity));
+    if (typeof patch.idleFpsLimit === 'number' && Number.isFinite(patch.idleFpsLimit)) {
+      clean.idleFpsLimit = Math.max(10, Math.min(60, Math.round(patch.idleFpsLimit)));
     }
-    if (typeof patch.dustIntensity === 'number' && Number.isFinite(patch.dustIntensity)) {
-      clean.dustIntensity = Math.max(0, Math.min(2, patch.dustIntensity));
+
+    for (const key of BOOL_KEYS) {
+      if (typeof patch[key] === 'boolean') {
+        clean[key] = patch[key];
+      }
     }
-    if (typeof patch.shootingStarsEnabled === 'boolean') {
-      clean.shootingStarsEnabled = patch.shootingStarsEnabled;
+
+    for (const [key, [min, max]] of Object.entries(CLAMPED_NUMBERS)) {
+      if (typeof patch[key] === 'number' && Number.isFinite(patch[key])) {
+        clean[key] = Math.max(min, Math.min(max, patch[key]));
+      }
     }
-    if (typeof patch.meteorIntensity === 'number' && Number.isFinite(patch.meteorIntensity)) {
-      clean.meteorIntensity = Math.max(0, Math.min(5, patch.meteorIntensity));
+
+    if (typeof patch.observerPreset === 'string' && patch.observerPreset.trim()) {
+      clean.observerPreset = patch.observerPreset.trim();
     }
-    if (typeof patch.mouseParallaxEnabled === 'boolean') {
-      clean.mouseParallaxEnabled = patch.mouseParallaxEnabled;
+    if (typeof patch.observerName === 'string' && patch.observerName.trim()) {
+      clean.observerName = patch.observerName.trim();
     }
-    if (typeof patch.parallaxStrength === 'number' && Number.isFinite(patch.parallaxStrength)) {
-      clean.parallaxStrength = Math.max(0, Math.min(2, patch.parallaxStrength));
-    }
-    if (typeof patch.ambientGlow === 'number' && Number.isFinite(patch.ambientGlow)) {
-      clean.ambientGlow = Math.max(0, Math.min(1.5, patch.ambientGlow));
-    }
-    if (typeof patch.dashboardVisible === 'boolean') {
-      clean.dashboardVisible = patch.dashboardVisible;
-    }
-    if (typeof patch.clockFormat24h === 'boolean') {
-      clean.clockFormat24h = patch.clockFormat24h;
-    }
-    if (typeof patch.crystallineFracture === 'boolean') {
-      clean.crystallineFracture = patch.crystallineFracture;
-    }
-    if (typeof patch.audioIntensity === 'number' && Number.isFinite(patch.audioIntensity)) {
-      clean.audioIntensity = Math.max(0, Math.min(2, patch.audioIntensity));
-    }
-    if (typeof patch.observerLat === 'number' && Number.isFinite(patch.observerLat)) {
-      clean.observerLat = Math.max(-90, Math.min(90, patch.observerLat));
-    }
-    if (typeof patch.observerLon === 'number' && Number.isFinite(patch.observerLon)) {
-      clean.observerLon = Math.max(-180, Math.min(180, patch.observerLon));
+    if (typeof patch.observerTimezone === 'string' && patch.observerTimezone.trim()) {
+      clean.observerTimezone = patch.observerTimezone.trim();
     }
 
     return clean;

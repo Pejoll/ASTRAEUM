@@ -1,13 +1,78 @@
-/* Instrument-Integrated Ephemeris Telemetry & Smooth Display Mode Transitions */
+/* Instrument-Integrated Ephemeris Telemetry, Interactive Drawers & Display Mode Transitions */
+
+.observer-chip {
+  margin-top: 10px;
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-bg-deep) 56%, transparent);
+  color: color-mix(in srgb, var(--color-ink-sky) 84%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(8.5px, 0.75vh, 11px);
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.observer-chip:hover,
+.observer-chip.is-active {
+  border-color: color-mix(in srgb, var(--color-mist-light) 65%, transparent);
+  background: color-mix(in srgb, var(--color-bg-indigo) 78%, transparent);
+  color: var(--color-mist-light);
+}
+
+.chip-sep {
+  opacity: 0.48;
+}
+
+.status-actions {
+  margin-top: 6px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+.hud-pill-btn {
+  padding: 4px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
+  border-radius: 2px;
+  background: color-mix(in srgb, var(--color-bg-deep) 60%, transparent);
+  color: color-mix(in srgb, var(--color-ink-sky) 86%, transparent);
+  font-family: var(--font-mono);
+  font-size: clamp(8px, 0.72vh, 10.5px);
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  pointer-events: auto;
+  transition: border-color 0.25s ease, background 0.25s ease, color 0.25s ease;
+}
+
+.hud-pill-btn:hover,
+.hud-pill-btn.is-active {
+  border-color: var(--color-mist-light);
+  background: color-mix(in srgb, var(--color-accent-primary) 26%, var(--color-bg-deep));
+  color: var(--color-mist-light);
+}
+
+.twilight-badge {
+  font-family: var(--font-mono);
+  font-size: clamp(8px, 0.72vh, 10px);
+  letter-spacing: 0.16em;
+  color: color-mix(in srgb, var(--color-accent-pale) 66%, transparent);
+}
 
 .ephemeris-panel {
   position: absolute;
-  top: calc(var(--frame-inset) + clamp(52px, 8.2vh, 122px));
+  top: calc(var(--frame-inset) + clamp(82px, 11.2vh, 152px));
   right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
   display: flex;
   flex-direction: column;
   align-items: flex-end;
-  gap: clamp(3px, 0.48vh, 7px);
+  gap: clamp(3px, 0.45vh, 6px);
   padding-top: clamp(6px, 0.72vh, 11px);
   border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
   opacity: 0;
@@ -21,7 +86,7 @@
   align-items: baseline;
   gap: clamp(6px, 0.7vw, 10px);
   font-family: var(--font-mono);
-  font-size: clamp(7.5px, 0.78vh, 11.5px);
+  font-size: clamp(7.5px, 0.76vh, 11px);
   letter-spacing: 0.12em;
 }
 
@@ -36,15 +101,15 @@
 .ephem-note {
   margin-top: clamp(2px, 0.25vh, 4px);
   font-family: var(--font-sans);
-  font-size: clamp(7px, 0.68vh, 10px);
+  font-size: clamp(7px, 0.66vh, 9.5px);
   letter-spacing: 0.18em;
   color: color-mix(in srgb, var(--color-accent-pale) 46%, transparent);
 }
 
-/* Optional lunar detail strip (anchored cleanly beneath Moon medallion area) */
+/* Optional lunar detail strip */
 .moon-detail-strip {
   position: absolute;
-  top: calc(var(--frame-inset) + clamp(295px, 35vh, 490px));
+  top: calc(var(--frame-inset) + clamp(385px, 43vh, 575px));
   left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
   padding-top: 8px;
   border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
@@ -61,6 +126,387 @@
 .moon-detail-strip.is-open {
   opacity: 1;
   transform: translateY(0);
+}
+
+/* --- Hover Tooltip --- */
+.sky-hover-tooltip {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 30;
+  max-width: 270px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 38%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 88%, transparent);
+  backdrop-filter: blur(8px);
+  pointer-events: none;
+  opacity: 0;
+  transition: opacity 0.18s ease;
+}
+
+.sky-hover-tooltip.is-visible {
+  opacity: 1;
+}
+
+.tooltip-title {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.14em;
+  color: var(--color-mist-light);
+}
+
+.tooltip-cat {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.15em;
+  color: var(--color-accent-pale);
+  margin-top: 2px;
+}
+
+.tooltip-sub {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.08em;
+  color: color-mix(in srgb, var(--color-ink-sky) 80%, transparent);
+  margin-top: 3px;
+}
+
+/* --- Restrained Observatory Drawers (Inspector / Events / Observer) --- */
+.observatory-drawer {
+  position: absolute;
+  width: clamp(290px, 24vw, 390px);
+  max-height: 62vh;
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 30%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 86%, transparent);
+  backdrop-filter: blur(12px);
+  color: var(--color-ink-sky);
+  opacity: 0;
+  transform: translateY(8px);
+  pointer-events: none;
+  transition: opacity 0.35s ease, transform 0.35s ease;
+  z-index: 20;
+}
+
+.observatory-drawer.is-open {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+.inspector-drawer {
+  top: calc(var(--frame-inset) + clamp(118px, 14vh, 175px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+}
+
+.observer-drawer {
+  top: calc(var(--frame-inset) + clamp(118px, 14vh, 175px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+}
+
+.events-drawer {
+  top: calc(var(--frame-inset) + clamp(98px, 12.5vh, 160px));
+  right: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+}
+
+.drawer-header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  padding: 12px 14px 10px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent-pale) 20%, transparent);
+}
+
+.drawer-eyebrow {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: var(--color-accent-pale);
+}
+
+.drawer-title {
+  margin-top: 3px;
+  font-family: var(--font-serif);
+  font-weight: 400;
+  font-size: 20px;
+  letter-spacing: 0.16em;
+  color: var(--color-mist-light);
+}
+
+.drawer-close {
+  background: none;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  color: var(--color-ink-sky);
+  width: 24px;
+  height: 24px;
+  line-height: 20px;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+.drawer-close:hover {
+  border-color: var(--color-mist-light);
+  color: var(--color-mist-light);
+}
+
+.drawer-body {
+  padding: 11px 14px 14px;
+  overflow-y: auto;
+  scrollbar-width: thin;
+}
+
+.drawer-section-label {
+  margin: 12px 0 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.18em;
+  color: color-mix(in srgb, var(--color-accent-pale) 72%, transparent);
+}
+
+.inspector-grid {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.insp-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 10px;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  letter-spacing: 0.08em;
+  padding-bottom: 4px;
+  border-bottom: 1px solid color-mix(in srgb, var(--color-accent-pale) 10%, transparent);
+}
+
+.insp-k {
+  color: color-mix(in srgb, var(--color-accent-pale) 65%, transparent);
+  white-space: nowrap;
+}
+
+.insp-v {
+  color: var(--color-ink-sky);
+  text-align: right;
+}
+
+.insp-note {
+  font-family: var(--font-sans);
+  font-size: 11px;
+  line-height: 1.45;
+  color: color-mix(in srgb, var(--color-ink-sky) 82%, transparent);
+  margin-bottom: 6px;
+}
+
+.galilean-strip {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.galilean-pill {
+  padding: 3px 6px;
+  font-family: var(--font-mono);
+  font-size: 9px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  color: var(--color-ink-sky);
+}
+
+/* Events cards */
+.event-card {
+  padding: 8px 9px;
+  margin-bottom: 7px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 16%, transparent);
+  background: color-mix(in srgb, var(--color-bg-indigo) 36%, transparent);
+}
+
+.event-card.is-local {
+  border-left: 2px solid var(--color-accent-pale);
+}
+
+.event-card-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.event-name {
+  font-family: var(--font-serif);
+  font-size: 14px;
+  letter-spacing: 0.08em;
+  color: var(--color-mist-light);
+}
+
+.event-badge {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.14em;
+  padding: 2px 5px;
+  border: 1px solid currentColor;
+}
+
+.badge-local {
+  color: #b7e8c8;
+}
+
+.badge-global {
+  color: color-mix(in srgb, var(--color-accent-pale) 72%, transparent);
+}
+
+.event-meta {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--color-accent-pale);
+  margin-top: 3px;
+}
+
+.event-utc {
+  opacity: 0.65;
+  font-size: 8.5px;
+}
+
+.event-vis {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  color: var(--color-ink-sky);
+  margin-top: 4px;
+}
+
+.event-desc {
+  font-family: var(--font-sans);
+  font-size: 10.5px;
+  line-height: 1.4;
+  color: color-mix(in srgb, var(--color-ink-sky) 74%, transparent);
+  margin-top: 3px;
+}
+
+/* Observer form */
+.saved-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.saved-item {
+  display: inline-flex;
+  align-items: center;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+}
+
+.saved-item.is-active {
+  border-color: var(--color-mist-light);
+  background: color-mix(in srgb, var(--color-accent-primary) 24%, transparent);
+}
+
+.saved-pick-btn,
+.saved-del-btn {
+  background: none;
+  border: none;
+  color: var(--color-ink-sky);
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  padding: 4px 7px;
+  cursor: pointer;
+}
+
+.saved-del-btn {
+  border-left: 1px solid color-mix(in srgb, var(--color-accent-pale) 18%, transparent);
+  opacity: 0.7;
+}
+
+.obs-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+
+.obs-span-2 {
+  grid-column: span 2;
+}
+
+.obs-input {
+  width: 100%;
+  padding: 5px 7px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 80%, transparent);
+  color: var(--color-ink-sky);
+  font-family: var(--font-mono);
+  font-size: 10px;
+}
+
+.obs-btn-row {
+  margin-top: 8px;
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.obs-status-msg {
+  margin-top: 6px;
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  color: var(--color-accent-pale);
+  min-height: 13px;
+}
+
+/* --- Planetarium Controls Bar (anchored bottom-left where primary readout recedes) --- */
+.planetarium-bar {
+  position: absolute;
+  bottom: calc(var(--frame-inset) + clamp(24px, 3.8vh, 56px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  transform: translateY(14px);
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 11px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 84%, transparent);
+  backdrop-filter: blur(10px);
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, transform 0.45s ease;
+  z-index: 18;
+  max-width: min(62vw, 960px);
+  flex-wrap: wrap;
+  justify-content: flex-start;
+}
+
+.planetarium-group {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+
+.planetarium-divider {
+  width: 1px;
+  height: 16px;
+  background: color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+}
+
+.pbar-btn,
+.pbar-toggle {
+  padding: 4px 7px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
+  background: transparent;
+  color: color-mix(in srgb, var(--color-ink-sky) 76%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  cursor: pointer;
+  transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
+}
+
+.pbar-btn:hover,
+.pbar-toggle:hover,
+.pbar-btn.is-active,
+.pbar-toggle.is-active {
+  border-color: var(--color-mist-light);
+  background: color-mix(in srgb, var(--color-accent-primary) 26%, transparent);
+  color: var(--color-mist-light);
 }
 
 /* Constellation coordinate sublabels & interactive highlight styling */
@@ -87,15 +533,16 @@
 }
 
 .constellation-group.is-selected .constellation-edge {
-  stroke: color-mix(in srgb, var(--color-ink-sky) 65%, transparent);
+  stroke: color-mix(in srgb, var(--color-ink-sky) 78%, transparent);
+  stroke-width: 1.35;
 }
 
 .constellation-group.is-selected .constellation-label {
-  fill: var(--color-ink-sky);
+  fill: var(--color-mist-light);
 }
 
 .constellation-group.is-selected .constellation-coords {
-  opacity: 0.92;
+  opacity: 0.94;
 }
 
 /* --- Display Mode: QUIET (minimal) --- */
@@ -103,7 +550,8 @@
 [data-mode='minimal'] .vertical-meridian-tag,
 [data-mode='minimal'] .readout-eyebrow,
 [data-mode='minimal'] .readout-footer,
-[data-mode='minimal'] .readout-rule {
+[data-mode='minimal'] .readout-rule,
+[data-mode='minimal'] .observer-chip {
   opacity: 0;
   pointer-events: none;
 }
@@ -149,9 +597,53 @@
   opacity: 0.72;
 }
 
+/* --- Display Mode: PLANETARIUM (Full-Sky Interactive Observatory) --- */
+[data-mode='planetarium'] .layer-atmosphere {
+  opacity: 0.14 !important;
+  transition: opacity 0.7s ease;
+}
+
+[data-mode='planetarium'] .sweeping-arcs-layer,
+[data-mode='planetarium'] .secondary-instrument {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.6s ease;
+}
+
+[data-mode='planetarium'] .primary-readout,
+[data-mode='planetarium'] .vertical-meridian-tag,
+[data-mode='planetarium'] .moon-detail-strip {
+  opacity: 0 !important;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
+[data-mode='planetarium'] .planetarium-bar {
+  opacity: 1;
+  transform: translateY(0);
+  pointer-events: auto;
+}
+
+[data-mode='planetarium'] .constellation-edge {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 52%, transparent);
+}
+
+[data-mode='planetarium'] .constellation-label {
+  fill: color-mix(in srgb, var(--color-ink-sky) 90%, transparent);
+}
+
+[data-mode='planetarium'] .observatory-modes {
+  color: var(--color-ink-sky);
+}
+
+[data-mode='planetarium'] .mode-sub {
+  color: color-mix(in srgb, var(--color-accent-pale) 72%, transparent);
+}
+
 /* Smooth defaults for observatory mode */
 .constellation-layer,
 .secondary-instrument,
+.sweeping-arcs-layer,
 .readout-eyebrow,
 .readout-footer,
 .readout-rule {
@@ -171,7 +663,14 @@
   opacity: 0.92;
 }
 
+.dashboard-hidden .observatory-header,
+.dashboard-hidden .observatory-status,
+.dashboard-hidden .vertical-meridian-tag,
+.dashboard-hidden .primary-readout,
+.dashboard-hidden .observatory-modes,
 .dashboard-hidden .ephemeris-panel,
-.dashboard-hidden .moon-detail-strip {
+.dashboard-hidden .moon-detail-strip,
+.dashboard-hidden .planetarium-bar {
   opacity: 0 !important;
+  pointer-events: none !important;
 }

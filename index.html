@@ -11,10 +11,10 @@
       <!-- Layer 0: Curved Ecliptic Audio Visualizer (behind white mist & 3D clock) -->
       <canvas id="audio-visualizer-canvas" class="layer layer-visualizer" aria-hidden="true"></canvas>
 
-      <!-- Layer 1: Atmospheric Horizon Mist & Subtle Depth Gradients -->
-      <div class="layer layer-atmosphere" aria-hidden="true"></div>
+      <!-- Layer 1: Atmospheric Horizon Mist & Dynamic Solar-Altitude Sky Gradients -->
+      <div id="atmosphere-layer" class="layer layer-atmosphere" aria-hidden="true"></div>
 
-      <!-- Layer 2: Precision SVG Celestial Stage -->
+      <!-- Layer 2: Precision SVG Celestial Sky Stage (88 Constellations, Reference Lines, Planets, Medallions) -->
       <div id="celestial-stage" class="layer layer-celestial">
         <svg
           id="astrolabe-svg"
@@ -26,10 +26,10 @@
         ></svg>
       </div>
 
-      <!-- Layer 3: Three.js Atmospheric WebGL & 3D Horological Clock Canvas -->
+      <!-- Layer 3: Three.js WebGL Real Hipparcos Starfield, Nebula, Particles & 3D Horological Clock -->
       <canvas id="cosmos-canvas" class="layer layer-cosmos" aria-hidden="true"></canvas>
 
-      <!-- Layer 3: Editorial Frame & Instrument-Integrated Typography -->
+      <!-- Layer 4: Editorial Frame, Instrument-Integrated Typography & Interactive Observatory Panels -->
       <div id="interface-layer" class="layer layer-interface">
         <div class="frame-border" aria-hidden="true">
           <span class="frame-tick frame-tick-tl">+</span>
@@ -41,11 +41,25 @@
         <header class="observatory-header">
           <h1 class="observatory-title">ASTRAEUM</h1>
           <p class="observatory-subtitle">celestial observatory</p>
+          <button
+            type="button"
+            id="observer-trigger"
+            class="observer-chip"
+            title="Switch or configure observing location"
+          >
+            <span id="observer-chip-name">SUNGAI PETANI, KEDAH</span>
+            <span class="chip-sep">·</span>
+            <span id="observer-chip-coords">5.65°N · 100.49°E</span>
+          </button>
         </header>
 
         <aside class="observatory-status" aria-label="Observatory epoch">
           <span class="status-primary" id="status-sector">SAGITTARIUS SECTOR · λ 0.0°</span>
-          <span class="status-secondary" id="status-epoch">GMST 00h 00m · δ☉ 0.0°</span>
+          <span class="status-secondary" id="status-epoch">LMST 00h 00m · GMST 00h 00m · δ☉ 0.0°</span>
+          <div class="status-actions">
+            <button type="button" id="events-trigger" class="hud-pill-btn">CELESTIAL EVENTS</button>
+            <span class="twilight-badge" id="twilight-badge">NIGHT</span>
+          </div>
         </aside>
 
         <aside class="ephemeris-panel" aria-label="Celestial ephemeris telemetry">
@@ -54,18 +68,38 @@
             <span class="ephem-val" id="ephem-jd">JD 2451545.00</span>
           </div>
           <div class="ephem-row">
-            <span class="ephem-key">GMST</span>
-            <span class="ephem-val" id="ephem-gmst">00h 00m 00s</span>
+            <span class="ephem-key">UTC</span>
+            <span class="ephem-val" id="ephem-utc">00:00:00 UTC</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">GMST / LMST</span>
+            <span class="ephem-val" id="ephem-gmst">00h 00m / 00h 00m</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">LAST</span>
+            <span class="ephem-val" id="ephem-last">00h 00m 00s</span>
           </div>
           <div class="ephem-row">
             <span class="ephem-key">SOLAR</span>
-            <span class="ephem-val" id="ephem-solar">RA 00h 00m · DEC 0.0°</span>
+            <span class="ephem-val" id="ephem-solar">RA 00h 00m · DEC 0.0° · ALT 0°</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">SUNRISE / SET</span>
+            <span class="ephem-val" id="ephem-sun-rs">— / —</span>
           </div>
           <div class="ephem-row">
             <span class="ephem-key">LUNAR</span>
             <span class="ephem-val" id="ephem-lunar">FULL MOON IN 0.0D</span>
           </div>
-          <span class="ephem-note">OFFLINE ANALYTICAL APPROX.</span>
+          <div class="ephem-row">
+            <span class="ephem-key">MOONRISE / SET</span>
+            <span class="ephem-val" id="ephem-moon-rs">— / —</span>
+          </div>
+          <div class="ephem-row">
+            <span class="ephem-key">VISIBLE PLANETS</span>
+            <span class="ephem-val" id="ephem-planets">SCANNING...</span>
+          </div>
+          <span class="ephem-note" id="ephem-note">VSOP87 · ELP/MPP02 · HIPPARCOS J2000</span>
         </aside>
 
         <div id="moon-detail-strip" class="moon-detail-strip" aria-live="polite">
@@ -75,6 +109,97 @@
         <div class="vertical-meridian-tag" aria-hidden="true">
           <span id="meridian-label">MERIDIAN · UTC+00:00</span>
         </div>
+
+        <!-- Hover Tooltip for Stars, Constellations, Planets, Sun, Moon & Reference Lines -->
+        <div id="sky-hover-tooltip" class="sky-hover-tooltip" aria-hidden="true">
+          <div class="tooltip-title" id="tooltip-title"></div>
+          <div class="tooltip-cat" id="tooltip-cat"></div>
+          <div class="tooltip-sub" id="tooltip-sub"></div>
+        </div>
+
+        <!-- Unified Celestial Object / Lunar / Planetary Inspector Panel -->
+        <aside id="sky-inspector-panel" class="observatory-drawer inspector-drawer" aria-label="Celestial object inspector">
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-eyebrow" id="inspector-category">CELESTIAL OBJECT</div>
+              <h2 class="drawer-title" id="inspector-title">—</h2>
+            </div>
+            <button type="button" id="inspector-close" class="drawer-close" aria-label="Close inspector">×</button>
+          </div>
+          <div id="inspector-body" class="drawer-body"></div>
+        </aside>
+
+        <!-- Compact Celestial Events Drawer -->
+        <aside id="events-panel" class="observatory-drawer events-drawer" aria-label="Celestial events calendar">
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-eyebrow">ASTRONOMICAL CALENDAR · NEXT 180 DAYS</div>
+              <h2 class="drawer-title">CELESTIAL EVENTS</h2>
+            </div>
+            <button type="button" id="events-close" class="drawer-close" aria-label="Close events">×</button>
+          </div>
+          <div id="events-body" class="drawer-body events-list"></div>
+        </aside>
+
+        <!-- Observer Location & Telemetry Drawer -->
+        <aside id="observer-panel" class="observatory-drawer observer-drawer" aria-label="Observer location settings">
+          <div class="drawer-header">
+            <div>
+              <div class="drawer-eyebrow">OBSERVING STATION</div>
+              <h2 class="drawer-title">OBSERVER LOCATION</h2>
+            </div>
+            <button type="button" id="observer-close" class="drawer-close" aria-label="Close observer panel">×</button>
+          </div>
+          <div class="drawer-body">
+            <div id="observer-telemetry" class="inspector-grid"></div>
+            <div class="drawer-section-label">SAVED OBSERVATORIES</div>
+            <div id="saved-observatories-list" class="saved-list"></div>
+            <div class="drawer-section-label">GLOBAL PRESETS</div>
+            <select id="observer-preset-select" class="obs-input" aria-label="Select global observatory preset"></select>
+            <div class="drawer-section-label">MANUAL COORDINATES</div>
+            <div class="obs-form-grid">
+              <input id="obs-name-input" class="obs-input obs-span-2" type="text" placeholder="Location name" />
+              <input id="obs-lat-input" class="obs-input" type="number" step="0.001" min="-89.99" max="89.99" placeholder="Lat (°)" />
+              <input id="obs-lon-input" class="obs-input" type="number" step="0.001" min="-180" max="180" placeholder="Lon (°)" />
+              <input id="obs-elev-input" class="obs-input" type="number" step="1" min="-500" max="12000" placeholder="Elev (m)" />
+              <input id="obs-tz-input" class="obs-input" type="text" placeholder="IANA Timezone" />
+            </div>
+            <div class="obs-btn-row">
+              <button type="button" id="obs-apply-btn" class="hud-pill-btn">APPLY</button>
+              <button type="button" id="obs-save-btn" class="hud-pill-btn">SAVE SITE</button>
+              <button type="button" id="obs-auto-btn" class="hud-pill-btn">AUTO DETECT</button>
+            </div>
+            <div id="obs-status-msg" class="obs-status-msg"></div>
+          </div>
+        </aside>
+
+        <!-- Planetarium Interactive Controls Bar (visible only in Planetarium mode) -->
+        <nav id="planetarium-bar" class="planetarium-bar" aria-label="Planetarium controls">
+          <div class="planetarium-group">
+            <button type="button" class="pbar-btn is-active" data-pview="zenith">DOME</button>
+            <button type="button" class="pbar-btn" data-pview="N">N</button>
+            <button type="button" class="pbar-btn" data-pview="E">E</button>
+            <button type="button" class="pbar-btn" data-pview="S">S</button>
+            <button type="button" class="pbar-btn" data-pview="W">W</button>
+            <button type="button" class="pbar-btn" data-pzoom="in">+</button>
+            <button type="button" class="pbar-btn" data-pzoom="out">−</button>
+          </div>
+          <div class="planetarium-divider" aria-hidden="true"></div>
+          <div class="planetarium-group">
+            <button type="button" class="pbar-toggle" data-ptoggle="showConstellationLabels">CONST</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showStarLabels">STARS</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showPlanetLabels">PLANETS</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialEquator">EQUATOR</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showEcliptic">ECLIPTIC</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showGalacticPlane">GALACTIC</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showHorizon">HORIZON</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showMeridian">MERIDIAN</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialPoles">POLES</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showAltAzGrid">GRID</button>
+          </div>
+          <div class="planetarium-divider" aria-hidden="true"></div>
+          <button type="button" class="pbar-btn" id="planetarium-exit-btn">RETURN</button>
+        </nav>
 
         <section class="primary-readout" aria-label="Local astronomical time">
           <div class="readout-eyebrow">
@@ -110,6 +235,10 @@
           <div class="mode-item" data-mode="telemetry">
             <span class="mode-title">CELESTIAL</span>
             <span class="mode-sub">ephemeris</span>
+          </div>
+          <div class="mode-item" data-mode="planetarium">
+            <span class="mode-title">PLANETARIUM</span>
+            <span class="mode-sub">full sky</span>
           </div>
         </aside>
       </div>

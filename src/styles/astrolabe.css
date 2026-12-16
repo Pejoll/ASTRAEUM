@@ -299,8 +299,9 @@
 
 /* Upper-Sky Constellations */
 .constellation-edge {
-  stroke: color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
-  stroke-width: 0.85;
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 28%, transparent);
+  stroke-width: 0.9;
   stroke-dasharray: 3 4;
 }
 
@@ -418,6 +419,124 @@
   fill: var(--color-ink-sky);
 }
 
-.constellation-group.is-interactive:hover .constellation-coords {
+[data-mode='planetarium'] .constellation-group.is-interactive:hover .constellation-coords {
   opacity: 0.78;
+}
+
+/* --- Real-Time Celestial Reference Systems, Bright Stars & Solar System Objects --- */
+.sky-ref-line {
+  fill: none;
+  pointer-events: stroke;
+  transition: stroke-opacity 0.35s ease, opacity 0.35s ease;
+}
+
+.sky-ref-equator {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 26%, transparent);
+  stroke-width: 1;
+  stroke-dasharray: 5 5;
+}
+
+.sky-ref-ecliptic {
+  stroke: rgba(235, 206, 142, 0.34);
+  stroke-width: 1.1;
+  stroke-dasharray: 2 5;
+}
+
+.sky-ref-galactic {
+  stroke: color-mix(in srgb, var(--color-accent-primary) 26%, transparent);
+  stroke-width: 2.2;
+  stroke-dasharray: 12 8;
+}
+
+.sky-ref-meridian {
+  stroke: color-mix(in srgb, var(--color-ink-sky) 22%, transparent);
+  stroke-width: 0.9;
+  stroke-dasharray: 3 6;
+}
+
+.sky-ref-horizon {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 42%, transparent);
+  stroke-width: 1.15;
+}
+
+.sky-ref-grid {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 14%, transparent);
+  stroke-width: 0.7;
+  stroke-dasharray: 2 7;
+  pointer-events: none;
+}
+
+.sky-cardinal-label {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 400;
+  letter-spacing: 0.16em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 62%, transparent);
+  pointer-events: none;
+}
+
+.sky-marker-ring,
+.sky-marker-cross {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink-sky) 65%, transparent);
+  stroke-width: 0.95;
+}
+
+.sky-marker-label {
+  font-family: var(--font-mono);
+  font-size: 9.5px;
+  letter-spacing: 0.16em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 74%, transparent);
+}
+
+.bright-star-ring {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-ink-sky) 0%, transparent);
+  stroke-width: 0.9;
+  transition: stroke 0.25s ease;
+}
+
+.bright-star-node:hover .bright-star-ring,
+.bright-star-node.is-selected .bright-star-ring {
+  stroke: color-mix(in srgb, var(--color-ink-sky) 78%, transparent);
+}
+
+.bright-star-label {
+  font-family: var(--font-sans);
+  font-size: 9.5px;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 56%, transparent);
+  pointer-events: none;
+  transition: fill 0.25s ease;
+}
+
+.bright-star-node:hover .bright-star-label,
+.bright-star-node.is-selected .bright-star-label {
+  fill: var(--color-mist-light);
+}
+
+.sky-body-halo {
+  fill: url(#star-flare-grad);
+  opacity: 0.42;
+  transition: opacity 0.25s ease;
+}
+
+.sky-body-node:hover .sky-body-halo,
+.sky-body-node.is-selected .sky-body-halo {
+  opacity: 0.85;
+}
+
+.sky-body-disc {
+  stroke: rgba(255, 255, 255, 0.45);
+  stroke-width: 0.8;
+}
+
+.sky-body-label {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 400;
+  letter-spacing: 0.18em;
+  fill: color-mix(in srgb, var(--color-ink-sky) 86%, transparent);
+  pointer-events: none;
 }

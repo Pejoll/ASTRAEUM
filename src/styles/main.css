@@ -17,6 +17,8 @@
 
   --frame-inset: clamp(20px, 2.3vh, 38px);
   --glow-intensity: 1;
+  --env-warm-alpha: 0;
+  --env-day-alpha: 0;
 }
 
 [data-theme='sapphire'] {
@@ -86,11 +88,23 @@ body {
   overflow: hidden;
   background:
     radial-gradient(
+      ellipse 86% 62% at 50% 22%,
+      rgba(74, 112, 178, var(--env-day-alpha)) 0%,
+      transparent 72%
+    ),
+    radial-gradient(
+      ellipse 94% 48% at 50% 96%,
+      rgba(226, 134, 96, var(--env-warm-alpha)) 0%,
+      rgba(156, 94, 148, calc(var(--env-warm-alpha) * 0.55)) 42%,
+      transparent 76%
+    ),
+    radial-gradient(
       ellipse 78% 58% at 52% 45%,
       color-mix(in srgb, var(--color-bg-indigo) 92%, transparent) 0%,
       var(--color-bg-mid) 48%,
       var(--color-bg-deep) 100%
     );
+  transition: background 1.2s ease;
 }
 
 .layer {

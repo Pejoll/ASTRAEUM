@@ -1,40 +1,44 @@
 # ASTRAEUM — Performance & Optimization Guide
 
-## 1. Target Hardware & Budgets
+## 1. Rendering Profiles & Power Management
 
-- **Primary target**: Windows 11, `2560 × 1440 @ 60 FPS` (RTX 4060 Laptop GPU, 16 GB RAM).
-- **Low-power option**: `30 FPS` (`fpslimit = "30"`) + `visualquality = "low"`.
-- **Supported resolutions**: `1920 × 1080`, `2560 × 1440`, `3440 × 1440` (21:9), `3840 × 2160` (4K).
+| Profile | Max DPR | Catalog Stars | Particle Scale | Nebula Layers | 3D Drop Shadows | Default FPS |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: |
+| `high` | `1.5` | `4,105` | `1.0` | `4` | On | `60` |
+| `balanced` | `1.25` | `3,000` | `0.75` | `3` | On | `60` |
+| `low` | `1.0` | `2,000` | `0.45` | `2` | Off | `30` |
+| `minimal` | `1.0` | `1,200` | `0.20` | `1` | Off | `15` |
+
+- **Adaptive Idle FPS (`adaptivefps`)**: Automatically steps frame rate down to `30 FPS` after 30 seconds of pointer inactivity and resumes `60 FPS` immediately upon mouse motion or click.
+- **Laptop Battery-Aware Mode (`batterysaver`)**: Monitors `navigator.getBattery()`; when running on battery, automatically steps `high`/`balanced` down to `low` quality (disabling 13 gear shadow clones, lowering DPR to `1.0`, capping catalog stars to `2,000`, capping FPS to `30`) and restores previous settings when AC power reconnects.
 
 ---
 
 ## 2. Key Engineering Optimizations
 
-1. **Single WebGL Context**: Starfield, nebula, dust, ecliptic stardust stream, shooting stars, and the 3D CAD horological clock share one `THREE.WebGLRenderer` (`alpha: true`, `NoToneMapping`)—zero multi-context overhead.
-2. **GPU Vertex-Shader Instancing / Merging**:
-   - All **181** independently floating, tumbling 3D crystal shards render in **1 single draw call** via union-find centroid tagging (`aShardCenter`, `aShardSeed`) once at GLB load and vertex-shader zero-gravity motion.
-   - All **21** crystalline 4-point star-flare glints render in 2 tiny `THREE.Points` draw calls.
-   - Starfield twinkling runs 100% on the GPU in a custom GLSL `ShaderMaterial`.
-3. **Zero Runtime Allocations in Animation Loop**:
-   - Shooting stars use **8 reusable pooled meshes**; constellation star glares use **2 reusable pooled SVG `<g>` nodes**; audio visualizer uses fixed `Float32Array(72)` buffers.
-   - DOM telemetry writes in `dashboard.js` are diff-checked (`setIfChanged`) and constellation sky projections are throttled to `>= 0.04°` GMST delta (~12 seconds).
-4. **Lightweight Horological Shadows**:
-   - Uses projected translucent mesh clones + analytical GLSL cavity AO (`depthShade` + `wallShadow`) instead of a 2048px WebGL shadow-map pass, eliminating shadow acne and keeping frame times low at 4K.
-5. **Lifecycle Pause & Quality Scaling**:
-   - `window.wallpaperPropertyListener.setPaused(isPaused)` and `document.visibilitychange` halt the animation loop cleanly when covered by games or fullscreen apps.
-   - Quality presets (`high` / `medium` / `low`) scale effective DPR, starfield count, particle count, and nebula layer count.
-6. **Production Bundle Splitting (`vite.config.js`)**:
-   - `three` is split into a dedicated `three-vendor` chunk (`520.41 kB` / `131.03 kB` gzip) while application code stays `171.55 kB` (`55.07 kB` gzip).
+1. **Decoupled 60 Hz Rendering vs. 1 Hz Astronomy vs. Daily Event Caching**:
+   - Only smooth visual transforms (analog hands, gears, balance wheel, GPU twinkle, audio bars) execute at 60 Hz.
+   - `observatory-engine.js` caches ephemeris at 1 Hz and caches expensive searches (sunrise/sunset, moonrise/moonset, twilight, lunar apsides/quarters, 180-day event calendar) once per calendar day or observer location change.
+   - Full `4,105`-star J2000 → Horizontal projection uses a single precomputed `3×3` `Rotation_EQJ_HOR` matrix (measured `< 7 ms` in Node unit tests) and re-uploads buffers only when GMST shifts by `>= 0.04°` (~10 seconds), observer changes, or Planetarium camera pans.
+2. **Audio Visualizer Zero-Allocation Rendering**:
+   - Eliminated 72 per-frame `ctx.createLinearGradient()` calls in favor of 1 shared theme gradient and 1 batched inner-needle stroke pass.
+   - Reuses fixed `Float32Array(72)` buffers across audio callbacks, syncs DPR with quality profile changes, skips audio packets when paused, and clears the canvas once when `audioIntensity === 0`.
+3. **Zero Wasted CPU Work When Effects Are Disabled**:
+   - `particles.js` skips both the 208-particle CPU integration loop and GPU buffer uploads when `dustIntensity === 0`.
+   - `clock-3d.js` skips all 148k clock triangles and shadow clones (`clockRoot.visible = false`) when faded out in Planetarium mode, and skips shader light-direction uniform updates when the pointer is stationary.
+   - Eliminated legacy per-mousemove `svg.getScreenCTM()` calls against empty 2D ring registries.
+4. **Multi-Source Fullscreen Pause Arbitration**:
+   - `animation.js` tracks independent pause reasons (`wallpaper` from `setPaused`, `hidden` from `visibilitychange`) so fullscreen games/apps never get unpaused prematurely.
+5. **Production Bundle Chunk Splitting (`vite.config.js`)**:
+   - `three-vendor`: `522.13 kB` (`131.51 kB` gzip)
+   - `astronomy-vendor`: `86.54 kB` (`36.72 kB` gzip)
+   - `index` application bundle: `227.45 kB` (`74.15 kB` gzip)
+   - Static offline JSON catalogs: `stars.json` (`309.9 kB`), `constellations.json` (`55.9 kB`).
 
 ---
 
-## 3. Verified QA Results (Milestone 7)
+## 3. Verified Test & Build Results
 
-| Check | Resolution / Mode | Console / WebGL Errors | Failed Requests | Status |
-| :--- | :--- | :---: | :---: | :---: |
-| Full HD | `1920 × 1080 @ 60 FPS` | `0` | `0` | PASS |
-| Primary QHD | `2560 × 1440 @ 60 FPS` | `0` | `0` | PASS |
-| Ultrawide 21:9 | `3440 × 1440 @ 60 FPS` | `0` | `0` | PASS |
-| 4K UHD | `3840 × 2160 @ 60 FPS` | `0` | `0` | PASS |
-| Low Power | `2560 × 1440 @ 30 FPS (low)` | `0` | `0` | PASS |
-| Production Build | `npm run build` (`1.31s`) | `0` warnings | — | PASS |
+- **Unit Test Suite (`npm test`):** `10/10` test groups (covering all 12 astronomical validation areas) **PASS** in `~134–232 ms`.
+- **Production Build (`npm run build`):** Built cleanly in `1.58s` with `0` warnings and `0` errors.
+- **Live Browser Verification (`1920×1080` production preview):** `0` console errors, `0` uncaught page errors, `0` failed network requests across Observatory, Lunar Inspector, Celestial Ephemeris, Celestial Events, Sydney Observer switch, and Planetarium modes.

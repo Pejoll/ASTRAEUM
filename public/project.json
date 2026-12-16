@@ -1,6 +1,6 @@
 {
   "title": "ASTRAEUM — Interactive Celestial Observatory",
-  "description": "Offline interactive 3D celestial observatory and skeletonized Swiss tourbillon clock with real-time Malaysia J2000 star atlas, live lunar phase, and curved ecliptic audio visualizer.",
+  "description": "Offline scientifically accurate 3D celestial observatory & skeletonized Swiss tourbillon clock featuring 4,105 Hipparcos stars, all 88 IAU constellations, real-time solar system & lunar ephemeris, Planetarium mode, astronomical event calendar, and curved ecliptic audio visualizer.",
   "file": "index.html",
   "type": "web",
   "general": {
@@ -20,24 +20,38 @@
       },
       "visualquality": {
         "order": 110,
-        "text": "Visual Quality",
+        "text": "Rendering Quality Profile",
         "type": "combo",
         "value": "high",
         "options": [
-          { "label": "High (Recommended)", "value": "high" },
-          { "label": "Medium", "value": "medium" },
-          { "label": "Low (Power Saving)", "value": "low" }
+          { "label": "High Quality (Recommended)", "value": "high" },
+          { "label": "Balanced", "value": "balanced" },
+          { "label": "Low Power (Laptop)", "value": "low" },
+          { "label": "Minimal (Ultra Light)", "value": "minimal" }
         ]
       },
       "fpslimit": {
         "order": 120,
-        "text": "Target FPS Limit",
+        "text": "Active Desktop FPS Limit",
         "type": "combo",
         "value": "60",
         "options": [
           { "label": "60 FPS (Smooth)", "value": "60" },
-          { "label": "30 FPS (Low Power)", "value": "30" }
+          { "label": "30 FPS (Balanced / Low Power)", "value": "30" },
+          { "label": "15 FPS (Minimal)", "value": "15" }
         ]
+      },
+      "adaptivefps": {
+        "order": 122,
+        "text": "Adaptive Idle FPS (Drops to 30 FPS when idle)",
+        "type": "bool",
+        "value": true
+      },
+      "batterysaver": {
+        "order": 125,
+        "text": "Laptop Battery-Aware Power Saving",
+        "type": "bool",
+        "value": true
       },
       "animationspeed": {
         "order": 130,
@@ -60,6 +74,12 @@
         "step": 0.05,
         "precision": 2,
         "editable": true
+      },
+      "dynamicdaynight": {
+        "order": 145,
+        "text": "Dynamic Solar Day / Twilight / Night Atmosphere",
+        "type": "bool",
+        "value": true
       },
       "nebulaintensity": {
         "order": 150,
@@ -105,6 +125,28 @@
         "precision": 2,
         "editable": true
       },
+      "audiobassresponse": {
+        "order": 182,
+        "text": "Audio Bass Response",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
+      "audiohaloresponse": {
+        "order": 184,
+        "text": "3D Clock Halo Audio Breath",
+        "type": "slider",
+        "value": 1,
+        "min": 0,
+        "max": 2,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
+      },
       "parallaxstrength": {
         "order": 190,
         "text": "3D Clock Mouse Tilt Strength (0 = Off)",
@@ -134,17 +176,90 @@
         "type": "bool",
         "value": true
       },
-      "observerlat": {
+      "astroclocksync": {
+        "order": 222,
+        "text": "Synchronize Clock Rings & Tourbillon to Live Astronomy",
+        "type": "bool",
+        "value": true
+      },
+      "showastroclockrings": {
+        "order": 224,
+        "text": "Show Sidereal / Solar / Lunar Clock Ring Indicators",
+        "type": "bool",
+        "value": true
+      },
+      "showconstellations": {
+        "order": 226,
+        "text": "Show 88 IAU Constellations",
+        "type": "bool",
+        "value": true
+      },
+      "showplanets": {
+        "order": 227,
+        "text": "Show Real-Time Solar System Planets",
+        "type": "bool",
+        "value": true
+      },
+      "showecliptic": {
+        "order": 228,
+        "text": "Show Ecliptic Plane",
+        "type": "bool",
+        "value": true
+      },
+      "showhorizon": {
+        "order": 229,
+        "text": "Show Local Horizon & Cardinals",
+        "type": "bool",
+        "value": true
+      },
+      "showcelestialequator": {
         "order": 230,
-        "text": "Sky Observer Latitude (Default: Kuala Lumpur 3.139)",
+        "text": "Show Celestial Equator",
+        "type": "bool",
+        "value": false
+      },
+      "showgalacticplane": {
+        "order": 231,
+        "text": "Show Galactic Plane",
+        "type": "bool",
+        "value": false
+      },
+      "observerpreset": {
+        "order": 235,
+        "text": "Observatory Preset",
+        "type": "combo",
+        "value": "sungai-petani",
+        "options": [
+          { "label": "Sungai Petani, Kedah (Default)", "value": "sungai-petani" },
+          { "label": "Kuala Lumpur, MY", "value": "kuala-lumpur" },
+          { "label": "Singapore, SG", "value": "singapore" },
+          { "label": "Tokyo, JP", "value": "tokyo" },
+          { "label": "Sydney, AU", "value": "sydney" },
+          { "label": "Royal Observatory Greenwich, UK", "value": "greenwich" },
+          { "label": "New York, US", "value": "new-york" },
+          { "label": "Mauna Kea Observatory, HI", "value": "mauna-kea" },
+          { "label": "ESO Paranal Observatory, CL", "value": "paranal" },
+          { "label": "Reykjavik, IS", "value": "reykjavik" },
+          { "label": "Custom Coordinates Below", "value": "custom" }
+        ]
+      },
+      "observerlat": {
+        "order": 240,
+        "text": "Custom Observer Latitude (°)",
         "type": "textinput",
-        "value": "3.139"
+        "value": "5.647"
       },
       "observerlon": {
-        "order": 240,
-        "text": "Sky Observer Longitude (Default: Kuala Lumpur 101.6869)",
+        "order": 245,
+        "text": "Custom Observer Longitude (°)",
         "type": "textinput",
-        "value": "101.6869"
+        "value": "100.4877"
+      },
+      "observerelevation": {
+        "order": 250,
+        "text": "Custom Observer Elevation (m)",
+        "type": "textinput",
+        "value": "25"
       }
     }
   }

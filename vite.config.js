@@ -19,6 +19,7 @@ export default defineConfig({
       output: {
         manualChunks: {
           'three-vendor': ['three'],
+          'astronomy-vendor': ['astronomy-engine'],
         },
       },
     },

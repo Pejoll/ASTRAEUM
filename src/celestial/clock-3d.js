@@ -408,7 +408,7 @@ export function createClock3D(
   scene,
   renderer,
   camera,
-  { theme = 'violet', glow = 1.0, fractureEnabled = true } = {},
+  { theme = 'violet', glow = 1.0, fractureEnabled = true, shadowsEnabled = true, astroClockSync = true, showAstroClockRings = true } = {},
 ) {
   const maxAnisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
   const palette = THEME_3D_PALETTES[theme] || THEME_3D_PALETTES.violet;
@@ -561,6 +561,23 @@ export function createClock3D(
   let currentTheme = theme;
   let currentFracture = Boolean(fractureEnabled);
   let currentGlow = glow;
+  let currentShadowsEnabled = Boolean(shadowsEnabled);
+  let currentAstroSync = Boolean(astroClockSync);
+  let currentAstroRings = Boolean(showAstroClockRings);
+  let currentSecondAngleDeg = 0;
+  let astroState = {
+    gmstDeg: 0,
+    lmstDeg: 0,
+    solarEclipticLonDeg: 0,
+    lunarPhaseAngleDeg: 0,
+    lunarIllumination: 0.5,
+  };
+  let targetFade = 1.0;
+  let currentFade = 1.0;
+  let baseClockScale = 1.0;
+  let lastLightKey = '';
+  let envKeyTint = new THREE.Color(0xffffff);
+  let envKeyStrength = 0.0;
 
   let outerTextTex = createOuterInscriptionTexture({ ...palette, maxAnisotropy });
   const outerTextMat = new THREE.MeshBasicMaterial({ map: outerTextTex, transparent: true, depthWrite: false });
@@ -642,6 +659,60 @@ export function createClock3D(
     [244, 1.12, 0.02, 1.25, 3.4, 1.30],
   ]);
   clockRoot.add(shardGlints);
+
+  // --- Concentric Astronomical Complication Indicators (Sidereal / Solar Ecliptic / Lunar Phase) ---
+  const astroRingsGroup = new THREE.Group();
+  astroRingsGroup.name = 'astraeum_astro_complication_rings';
+  astroRingsGroup.visible = currentAstroRings;
+
+  // Fine concentric sidereal & ecliptic track hairlines seated cleanly in the upper bezel plane
+  const siderealTrackGeo = new THREE.RingGeometry(0.654, 0.660, 96);
+  const siderealTrackMat = new THREE.MeshBasicMaterial({
+    color: palette.rimColor,
+    transparent: true,
+    opacity: 0.34,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const siderealTrack = new THREE.Mesh(siderealTrackGeo, siderealTrackMat);
+  siderealTrack.position.z = 0.036;
+  astroRingsGroup.add(siderealTrack);
+
+  // 1. Sidereal LMST pointer (slender celestial-silver diamond seated at r=0.657)
+  const siderealPivot = new THREE.Group();
+  siderealPivot.position.z = 0.042;
+  const siderealMarkerGeo = new THREE.CircleGeometry(0.026, 4);
+  const siderealMarkerMat = new THREE.MeshBasicMaterial({ color: palette.edgeBright, transparent: true, opacity: 0.92, depthWrite: false });
+  const siderealMarker = new THREE.Mesh(siderealMarkerGeo, siderealMarkerMat);
+  siderealMarker.position.y = 0.657;
+  siderealPivot.add(siderealMarker);
+  astroRingsGroup.add(siderealPivot);
+
+  // 2. Solar Ecliptic Longitude indicator (warm gilded sun-disc + halo on inner ecliptic bezel r=0.612)
+  const solarPivot = new THREE.Group();
+  solarPivot.position.z = 0.044;
+  const solarDiscGeo = new THREE.CircleGeometry(0.028, 24);
+  const solarDiscMat = new THREE.MeshBasicMaterial({ color: 0xffe4a3, transparent: true, opacity: 0.95, depthWrite: false });
+  const solarDisc = new THREE.Mesh(solarDiscGeo, solarDiscMat);
+  solarDisc.position.y = 0.612;
+  const solarRingGeo = new THREE.RingGeometry(0.036, 0.043, 24);
+  const solarRingMat = new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  const solarRing = new THREE.Mesh(solarRingGeo, solarRingMat);
+  solarRing.position.y = 0.612;
+  solarPivot.add(solarDisc, solarRing);
+  astroRingsGroup.add(solarPivot);
+
+  // 3. Lunar Phase / Illumination indicator (luminous silver pearl orb offset by real lunar phase angle from Sun)
+  const lunarPivot = new THREE.Group();
+  lunarPivot.position.z = 0.045;
+  const lunarOrbGeo = new THREE.CircleGeometry(0.022, 20);
+  const lunarOrbMat = new THREE.MeshBasicMaterial({ color: 0xeae4f8, transparent: true, opacity: 0.85, depthWrite: false });
+  const lunarOrb = new THREE.Mesh(lunarOrbGeo, lunarOrbMat);
+  lunarOrb.position.y = 0.612;
+  lunarPivot.add(lunarOrb);
+  astroRingsGroup.add(lunarPivot);
+
+  clockRoot.add(astroRingsGroup);
 
   const parts = {};
   const shadowCasters = [];
@@ -766,6 +837,9 @@ export function createClock3D(
 
       clockRoot.add(model);
       loaded = true;
+      for (const sc of shadowCasters) {
+        sc.shadow.visible = currentShadowsEnabled;
+      }
       applyFractureVisibility();
     },
     undefined,
@@ -797,10 +871,10 @@ export function createClock3D(
 
     const offsetX = (1340 / 2560 - 0.5) * stageW;
     const offsetY = (0.5 - 645 / 1440) * stageH;
-    const clockScale = 0.325 * stageH;
+    baseClockScale = 0.325 * stageH;
 
     clockRoot.position.set(offsetX, offsetY, 0);
-    clockRoot.scale.setScalar(clockScale);
+    clockRoot.scale.setScalar(baseClockScale * Math.max(0.001, 0.84 + 0.16 * currentFade));
   }
 
   layoutToCamera();
@@ -827,8 +901,10 @@ export function createClock3D(
   window.addEventListener('pointerleave', onPointerLeave, { passive: true });
   window.addEventListener('blur', onPointerLeave, { passive: true });
 
+  const materialList = Object.values(materials);
+
   function syncGlowUniforms(val) {
-    for (const mat of Object.values(materials)) {
+    for (const mat of materialList) {
       if (mat.uniforms && mat.uniforms.uGlow) {
         mat.uniforms.uGlow.value = val;
       }
@@ -843,10 +919,48 @@ export function createClock3D(
     root: clockRoot,
     isLoaded: () => loaded,
     layoutToCamera,
+    setPixelRatio(dpr) {
+      glintMat.uniforms.uPixelRatio.value = Math.min(2, Math.max(0.5, dpr || 1));
+    },
     setClockAngles({ hour12AngleDeg, minuteAngleDeg, secondAngleDeg }) {
+      currentSecondAngleDeg = secondAngleDeg;
       if (parts.hand_hour) parts.hand_hour.rotation.z = -THREE.MathUtils.degToRad(hour12AngleDeg);
       if (parts.hand_minute) parts.hand_minute.rotation.z = -THREE.MathUtils.degToRad(minuteAngleDeg);
       if (parts.hand_second) parts.hand_second.rotation.z = -THREE.MathUtils.degToRad(secondAngleDeg);
+    },
+    setAstronomicalState({ gmstDeg, lmstDeg, solarEclipticLonDeg, lunarPhaseAngleDeg, lunarIllumination }) {
+      if (Number.isFinite(gmstDeg)) astroState.gmstDeg = gmstDeg;
+      if (Number.isFinite(lmstDeg)) astroState.lmstDeg = lmstDeg;
+      if (Number.isFinite(solarEclipticLonDeg)) astroState.solarEclipticLonDeg = solarEclipticLonDeg;
+      if (Number.isFinite(lunarPhaseAngleDeg)) astroState.lunarPhaseAngleDeg = lunarPhaseAngleDeg;
+      if (Number.isFinite(lunarIllumination)) astroState.lunarIllumination = lunarIllumination;
+
+      // Update concentric astronomical indicator markers
+      siderealPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.lmstDeg);
+      solarPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.solarEclipticLonDeg);
+      lunarPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.solarEclipticLonDeg + astroState.lunarPhaseAngleDeg);
+      lunarOrbMat.opacity = 0.32 + 0.64 * Math.max(0, Math.min(1, astroState.lunarIllumination));
+    },
+    setAstroClockSync(enabled) {
+      currentAstroSync = Boolean(enabled);
+    },
+    setAstroClockRingsVisible(visible) {
+      currentAstroRings = Boolean(visible);
+      astroRingsGroup.visible = currentAstroRings;
+    },
+    setShadowsEnabled(enabled) {
+      currentShadowsEnabled = Boolean(enabled);
+      for (const sc of shadowCasters) {
+        sc.shadow.visible = currentShadowsEnabled;
+      }
+    },
+    setTargetVisibility(visible) {
+      targetFade = visible ? 1.0 : 0.0;
+    },
+    setEnvironmentLight({ tintHex = 0xffffff, strength = 0 } = {}) {
+      envKeyTint.setHex(tintHex);
+      envKeyStrength = Math.max(0, Math.min(0.4, strength));
+      lastLightKey = '';
     },
     setFractureEnabled(enabled) {
       const next = Boolean(enabled);
@@ -920,6 +1034,9 @@ export function createClock3D(
       outerTextTex = swapTex(outerTextMat, outerTextTex, createOuterInscriptionTexture({ ...p, maxAnisotropy }));
       reteTex = swapTex(reteMat, reteTex, createInnerReteFiligreeTexture({ ...p, maxAnisotropy }));
       haloTex = swapTex(haloMat, haloTex, createHaloGlowTexture(p));
+      siderealTrackMat.color.setHex(p.rimColor);
+      siderealMarkerMat.color.setHex(p.edgeBright);
+      lastLightKey = '';
     },
     setGlow(value) {
       currentGlow = Math.max(0, Math.min(1.5, value));
@@ -932,6 +1049,18 @@ export function createClock3D(
       haloMesh.scale.setScalar(1 + b * 0.055);
     },
     update(dt, { animationSpeed = 1.0, mouseParallaxEnabled = true, parallaxStrength = 1.0 } = {}) {
+      // Smooth Planetarium fade-in / fade-out transition (skips entire 3D draw when faded out!)
+      const fadeAlpha = 1 - Math.exp(-5.5 * dt);
+      currentFade += (targetFade - currentFade) * fadeAlpha;
+      if (Math.abs(currentFade - targetFade) < 0.005) currentFade = targetFade;
+
+      if (currentFade <= 0.005) {
+        clockRoot.visible = false;
+        return;
+      }
+      clockRoot.visible = true;
+      clockRoot.scale.setScalar(baseClockScale * (0.84 + 0.16 * currentFade));
+
       const effStrength = mouseParallaxEnabled ? Math.max(0, Math.min(2, parallaxStrength)) : 0;
       const goalX = targetX * effStrength;
       const goalY = targetY * effStrength;
@@ -945,16 +1074,20 @@ export function createClock3D(
       clockRoot.rotation.y = smoothX * 0.42;
       clockRoot.rotation.x = smoothY * 0.32;
 
-      // Interactive moonlight specular tracking: sweep key & rim highlights across flutes, grooves & shards
+      // Interactive moonlight specular tracking (only update uniforms when cursor/environment changed)
       const keyX = -0.48 + smoothX * 0.32;
       const keyY = 0.58 - smoothY * 0.26;
       const rimX = 0.62 - smoothX * 0.55;
       const rimY = -0.46 + smoothY * 0.45;
-      for (const mat of Object.values(materials)) {
-        if (mat.uniforms) {
-          if (mat.uniforms.uKeyDir) mat.uniforms.uKeyDir.value.set(keyX, keyY, 0.66).normalize();
-          if (mat.uniforms.uRimDir) mat.uniforms.uRimDir.value.set(rimX, rimY, 0.64).normalize();
-          if (mat.uniforms.uLightDir) mat.uniforms.uLightDir.value.set(keyX, keyY, 0.56).normalize();
+      const lightKey = `${keyX.toFixed(4)}|${keyY.toFixed(4)}|${envKeyStrength.toFixed(2)}`;
+      if (lightKey !== lastLightKey) {
+        lastLightKey = lightKey;
+        for (const mat of materialList) {
+          if (mat.uniforms) {
+            if (mat.uniforms.uKeyDir) mat.uniforms.uKeyDir.value.set(keyX, keyY, 0.66).normalize();
+            if (mat.uniforms.uRimDir) mat.uniforms.uRimDir.value.set(rimX, rimY, 0.64).normalize();
+            if (mat.uniforms.uLightDir) mat.uniforms.uLightDir.value.set(keyX, keyY, 0.56).normalize();
+          }
         }
       }
 
@@ -966,21 +1099,33 @@ export function createClock3D(
         materials.mechRuby.uniforms.uTime.value = simTime;
         glintMat.uniforms.uTime.value = simTime;
 
-        if (parts.ring_outer_halo) {
-          parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(simTime * 0.35);
+        if (currentAstroSync) {
+          // Astronomically synchronized concentric horological rings
+          if (parts.ring_outer_halo) {
+            parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(astroState.gmstDeg);
+          }
+          if (parts.ring_celestial_glyphs) {
+            parts.ring_celestial_glyphs.rotation.z = -THREE.MathUtils.degToRad(astroState.solarEclipticLonDeg);
+          }
+          reteMesh.rotation.z = -THREE.MathUtils.degToRad(astroState.lmstDeg);
+        } else {
+          if (parts.ring_outer_halo) {
+            parts.ring_outer_halo.rotation.z = -THREE.MathUtils.degToRad(simTime * 0.35);
+          }
+          if (parts.ring_celestial_glyphs) {
+            parts.ring_celestial_glyphs.rotation.z = THREE.MathUtils.degToRad(simTime * 0.9);
+          }
+          reteMesh.rotation.z = -THREE.MathUtils.degToRad(simTime * 1.35);
         }
+
         if (parts.ring_vernier) {
           parts.ring_vernier.rotation.z = THREE.MathUtils.degToRad(simTime * 0.6);
         }
-        if (parts.ring_celestial_glyphs) {
-          parts.ring_celestial_glyphs.rotation.z = THREE.MathUtils.degToRad(simTime * 0.9);
-        }
-        reteMesh.rotation.z = -THREE.MathUtils.degToRad(simTime * 1.35);
         const compassSpin = THREE.MathUtils.degToRad(simTime * 12.0);
         if (parts.core_compass_star) parts.core_compass_star.rotation.z = compassSpin;
         if (parts.core_compass_jewel) parts.core_compass_jewel.rotation.z = compassSpin;
 
-        // Mathematically meshing lower gear train (exact tooth ratios!)
+        // Mathematically meshing lower gear train (exact tooth ratios preserved!)
         const wCenter = -simTime * 0.24;
         if (parts.gear_center_gold) parts.gear_center_gold.rotation.z = wCenter;
         if (parts.gear_barrel_silver) parts.gear_barrel_silver.rotation.z = -wCenter * (36 / 37);
@@ -995,7 +1140,7 @@ export function createClock3D(
         if (parts.gear_upper_idler_gold) parts.gear_upper_idler_gold.rotation.z = -wUpper * (30 / 22);
         if (parts.gear_upper_idler_silver) parts.gear_upper_idler_silver.rotation.z = -wUpper * (30 / 22);
 
-        // 6 o'clock Flying Tourbillon: 2.5 Hz oscillating balance wheel + pulsing escape wheel + 60s cage
+        // 6 o'clock Flying Tourbillon: 2.5 Hz balance wheel + 5-beat/s escape wheel + real-second 60s cage
         if (parts.mech_balance_wheel) {
           parts.mech_balance_wheel.rotation.z = Math.sin(simTime * Math.PI * 5.0) * 0.92;
         }
@@ -1006,20 +1151,24 @@ export function createClock3D(
           parts.mech_escape_wheel.rotation.z = -(Math.floor(beat) + smoothStep) * ((Math.PI * 2) / 15);
         }
         if (parts.mech_tourbillon_cage) {
-          parts.mech_tourbillon_cage.rotation.z = -simTime * ((Math.PI * 2) / 60);
+          parts.mech_tourbillon_cage.rotation.z = currentAstroSync
+            ? -THREE.MathUtils.degToRad(currentSecondAngleDeg)
+            : -simTime * ((Math.PI * 2) / 60);
         }
       }
 
-      // Sync frame-exact dynamic drop shadows beneath gears, bridges, tourbillon & hands opposite live key light
-      const shadowDx = -keyX * 0.78;
-      const shadowDy = -keyY * 0.78;
-      for (const sc of shadowCasters) {
-        sc.shadow.rotation.copy(sc.src.rotation);
-        sc.shadow.position.set(
-          sc.basePos.x + shadowDx * sc.dz,
-          sc.basePos.y + shadowDy * sc.dz,
-          sc.basePos.z - sc.dz,
-        );
+      // Sync dynamic drop shadows beneath gears, bridges, tourbillon & hands (only when enabled)
+      if (currentShadowsEnabled) {
+        const shadowDx = -keyX * 0.78;
+        const shadowDy = -keyY * 0.78;
+        for (const sc of shadowCasters) {
+          sc.shadow.rotation.copy(sc.src.rotation);
+          sc.shadow.position.set(
+            sc.basePos.x + shadowDx * sc.dz,
+            sc.basePos.y + shadowDy * sc.dz,
+            sc.basePos.z - sc.dz,
+          );
+        }
       }
     },
     dispose() {
@@ -1030,14 +1179,30 @@ export function createClock3D(
       reteTex.dispose();
       haloTex.dispose();
       domeGeo.dispose();
+      haloMesh.geometry.dispose();
+      outerTextMesh.geometry.dispose();
+      reteMesh.geometry.dispose();
+      siderealTrackGeo.dispose();
+      siderealTrackMat.dispose();
+      siderealMarkerGeo.dispose();
+      siderealMarkerMat.dispose();
+      solarDiscGeo.dispose();
+      solarDiscMat.dispose();
+      solarRingGeo.dispose();
+      solarRingMat.dispose();
+      lunarOrbGeo.dispose();
+      lunarOrbMat.dispose();
       bezelGlints.geometry.dispose();
       shardGlints.geometry.dispose();
       glintMat.dispose();
       shadowMat.dispose();
-      for (const m of Object.values(materials)) m.dispose();
+      for (const m of materialList) m.dispose();
       outerTextMat.dispose();
       reteMat.dispose();
       haloMat.dispose();
+      clockRoot.traverse((obj) => {
+        if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+      });
       scene.remove(clockRoot);
     },
   };

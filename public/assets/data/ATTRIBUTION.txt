@@ -1,0 +1,14 @@
+ASTRAEUM Offline Astronomical Datasets Attribution
+==================================================
+
+1. stars.json
+   Source: HYG Database v3.8 (David Nash / Astronexus), compiling ESA Hipparcos,
+   Yale Bright Star Catalog (BSC5), and Gliese Catalog data at Epoch J2000.0.
+   License: Creative Commons Attribution-ShareAlike 4.0 International (CC-BY-SA-4.0)
+   URL: https://github.com/astronexus/HYG-Database
+
+2. constellations.json
+   Source: Official 88 IAU constellations and stick-figure polylines derived from
+   d3-celestial (Olaf Frohn) enriched with brightest star data from HYG v3.8.
+   License: BSD-3-Clause (d3-celestial) & CC-BY-SA-4.0 (HYG v3.8)
+   URL: https://github.com/ofrohn/d3-celestial
