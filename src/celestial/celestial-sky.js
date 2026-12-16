@@ -148,10 +148,10 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
   function attachInteractiveHandlers(el, getPayload) {
     el.classList.add('is-interactive');
     el.addEventListener('pointerenter', () => {
-      if (!onHover) return;
+      if (!onHover || isDomeMode) return;
       const payload = getPayload();
       // In clock mode (!isDomeMode), only reveal constellation names on click, not hover
-      if (payload.type === 'constellation' && !isDomeMode) return;
+      if (payload.type === 'constellation') return;
       onHover(payload);
     });
     el.addEventListener('pointerleave', () => {
