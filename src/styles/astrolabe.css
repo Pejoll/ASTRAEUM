@@ -541,33 +541,7 @@
   pointer-events: none;
 }
 
-/* --- Subtle Milky Way Galactic Band & Engraved Deep-Sky Objects --- */
-.milky-way-layer {
-  pointer-events: none;
-  transition: opacity 0.8s ease;
-}
-
-.milky-way-band {
-  fill: none;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
-.milky-way-outer {
-  stroke: color-mix(in srgb, var(--color-accent-primary) 9%, transparent);
-  stroke-width: 96;
-}
-
-.milky-way-mid {
-  stroke: color-mix(in srgb, var(--color-accent-pale) 8%, transparent);
-  stroke-width: 48;
-}
-
-.milky-way-core {
-  stroke: color-mix(in srgb, var(--color-mist-light) 7%, transparent);
-  stroke-width: 18;
-}
-
+/* --- Engraved Deep-Sky Objects --- */
 .dso-symbol {
   fill: none;
   stroke: color-mix(in srgb, var(--color-accent-pale) 64%, transparent);

@@ -37,16 +37,6 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     class: 'celestial-sky-layer',
   });
 
-  // --- Sub-layer 0: Subtle Milky Way Galactic Band (3 soft layered vector strokes along galToHor) ---
-  const milkyWayGroup = svgEl('g', { id: 'layer-milky-way', class: 'milky-way-layer' });
-  const mwOuter = svgEl('path', { class: 'milky-way-band milky-way-outer', d: '' });
-  const mwMid = svgEl('path', { class: 'milky-way-band milky-way-mid', d: '' });
-  const mwCore = svgEl('path', { class: 'milky-way-band milky-way-core', d: '' });
-  milkyWayGroup.appendChild(mwOuter);
-  milkyWayGroup.appendChild(mwMid);
-  milkyWayGroup.appendChild(mwCore);
-  root.appendChild(milkyWayGroup);
-
   // --- Sub-layer 1: Celestial Reference Systems ---
   const refGroup = svgEl('g', { id: 'layer-sky-references', class: 'sky-references-layer' });
   const refPaths = {
@@ -431,17 +421,6 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     lastRenderSignature = sig;
 
     const { eqjToHor, eqdToHor, eclToHor, galToHor } = snapshot.matrices;
-
-    // 0. Update Subtle Milky Way Galactic Band (modulated by Bortle class & solar twilight)
-    const showMW = Boolean(settings.showMilkyWay) && milkyWayOpacity > 0.02;
-    milkyWayGroup.style.display = showMW ? '' : 'none';
-    if (showMW) {
-      const mwPath = segmentsToSvgPath(sampleGreatCircle(galToHor, view, 144, true));
-      mwOuter.setAttribute('d', mwPath);
-      mwMid.setAttribute('d', mwPath);
-      mwCore.setAttribute('d', mwPath);
-      milkyWayGroup.style.opacity = fmt(milkyWayOpacity * (isDome ? 1.0 : 0.65));
-    }
 
     // 1. Update Reference Circles
     refPaths.equator.style.display = settings.showCelestialEquator ? '' : 'none';

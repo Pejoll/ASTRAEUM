@@ -305,13 +305,17 @@ function bootstrap() {
       clockCleared: isPlanetarium,
       magLimit: env.magLimit,
     });
+    cosmos.starfield.projectMilkyWay(snapshot.matrices.galToHor, skyView, {
+      visible: st.showMilkyWay,
+      opacity: env.milkyWayOpacity,
+      force,
+      camera: cosmos.camera,
+      clockCleared: isPlanetarium,
+    });
     if (projectedBright !== null) {
       cachedBrightStars = projectedBright;
     }
-    celestialSky.update(snapshot, skyView, st, cachedBrightStars, {
-      force,
-      milkyWayOpacity: env.milkyWayOpacity,
-    });
+    celestialSky.update(snapshot, skyView, st, cachedBrightStars, { force });
   }
 
   dashboard = createDashboardController({
