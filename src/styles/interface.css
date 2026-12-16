@@ -58,6 +58,14 @@
   color: var(--color-mist-light);
 }
 
+.status-clock-12h {
+  font-family: var(--font-mono);
+  font-size: clamp(9.5px, 0.85vh, 12px);
+  letter-spacing: 0.14em;
+  color: var(--color-ink-sky);
+  font-variant-numeric: tabular-nums;
+}
+
 .twilight-badge {
   font-family: var(--font-mono);
   font-size: clamp(8px, 0.72vh, 10px);
