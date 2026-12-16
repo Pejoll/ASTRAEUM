@@ -452,16 +452,20 @@
   min-height: 13px;
 }
 
-/* --- Planetarium Controls Bar (anchored bottom-left where primary readout recedes) --- */
+/* --- Planetarium Controls Rail (vertical sidebar on the left) --- */
 .planetarium-bar {
   position: absolute;
-  bottom: calc(var(--frame-inset) + clamp(24px, 3.8vh, 56px));
+  top: calc(var(--frame-inset) + clamp(142px, 17.5vh, 204px));
   left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
-  transform: translateY(14px);
+  transform: translateX(-14px);
   display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 7px 11px;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 7px;
+  padding: 9px 8px;
+  width: 118px;
+  max-height: calc(100vh - var(--frame-inset) * 2 - 220px);
+  overflow-y: auto;
   border: 1px solid color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
   background: color-mix(in srgb, var(--color-bg-deep) 84%, transparent);
   backdrop-filter: blur(10px);
@@ -469,33 +473,42 @@
   pointer-events: none;
   transition: opacity 0.45s ease, transform 0.45s ease;
   z-index: 18;
-  max-width: min(62vw, 960px);
-  flex-wrap: wrap;
-  justify-content: flex-start;
+  scrollbar-width: thin;
 }
 
 .planetarium-group {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: 4px;
-  flex-wrap: wrap;
+}
+
+.planetarium-group:first-child {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 4px;
+}
+
+.planetarium-group:first-child [data-pview='zenith'] {
+  grid-column: span 2;
 }
 
 .planetarium-divider {
-  width: 1px;
-  height: 16px;
+  width: 100%;
+  height: 1px;
   background: color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
 }
 
 .pbar-btn,
 .pbar-toggle {
-  padding: 4px 7px;
+  padding: 5px 7px;
   border: 1px solid color-mix(in srgb, var(--color-accent-pale) 24%, transparent);
   background: transparent;
   color: color-mix(in srgb, var(--color-ink-sky) 76%, transparent);
   font-family: var(--font-mono);
   font-size: 9px;
   letter-spacing: 0.14em;
+  text-align: center;
   cursor: pointer;
   transition: border-color 0.2s ease, background 0.2s ease, color 0.2s ease;
 }
@@ -620,7 +633,7 @@
 
 [data-mode='planetarium'] .planetarium-bar {
   opacity: 1;
-  transform: translateY(0);
+  transform: translateX(0);
   pointer-events: auto;
 }
 
