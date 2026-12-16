@@ -35,6 +35,30 @@ const THEME_VISUALIZER_PALETTES = {
     bottom: 'rgba(168, 138, 92, 0.04)',
     tip: 'rgba(252, 246, 234, 0.85)',
   },
+  emerald: {
+    top: 'rgba(235, 250, 245, 0.94)',
+    mid: 'rgba(124, 206, 180, 0.68)',
+    bottom: 'rgba(64, 152, 126, 0.04)',
+    tip: 'rgba(240, 252, 248, 0.85)',
+  },
+  crimson: {
+    top: 'rgba(252, 238, 241, 0.94)',
+    mid: 'rgba(222, 132, 150, 0.68)',
+    bottom: 'rgba(166, 72, 92, 0.04)',
+    tip: 'rgba(255, 244, 246, 0.85)',
+  },
+  amber: {
+    top: 'rgba(252, 244, 234, 0.94)',
+    mid: 'rgba(226, 170, 112, 0.68)',
+    bottom: 'rgba(172, 112, 58, 0.04)',
+    tip: 'rgba(255, 248, 240, 0.85)',
+  },
+  arctic: {
+    top: 'rgba(238, 250, 254, 0.94)',
+    mid: 'rgba(132, 206, 230, 0.68)',
+    bottom: 'rgba(70, 148, 180, 0.04)',
+    tip: 'rgba(244, 252, 255, 0.85)',
+  },
 };
 
 const CURVE_P0 = { x: 420, y: 1465 };

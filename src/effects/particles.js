@@ -13,6 +13,10 @@ const THEME_PARTICLE_COLORS = {
   sapphire: { dust: 0xcbe0fa, streakHead: 0xf0f6ff, streakTail: 0x8baae3 },
   obsidian: { dust: 0xdfe2ec, streakHead: 0xf7f8fb, streakTail: 0xaeb3c7 },
   gilded: { dust: 0xede0c5, streakHead: 0xfaf6ec, streakTail: 0xcbb384 },
+  emerald: { dust: 0xc2efe0, streakHead: 0xebfaf5, streakTail: 0x74bfa8 },
+  crimson: { dust: 0xf5cbd4, streakHead: 0xfcf0f2, streakTail: 0xd47b8c },
+  amber: { dust: 0xf5d9ba, streakHead: 0xfcf5ed, streakTail: 0xd9a066 },
+  arctic: { dust: 0xc4eaf7, streakHead: 0xedf9fd, streakTail: 0x7bc4dc },
 };
 
 const DUST_VERTEX_SHADER = `

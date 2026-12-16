@@ -15,7 +15,11 @@
           { "label": "Cosmic Violet (Default)", "value": "violet" },
           { "label": "Deep Sapphire", "value": "sapphire" },
           { "label": "Obsidian Silver", "value": "obsidian" },
-          { "label": "Gilded Observatory", "value": "gilded" }
+          { "label": "Gilded Observatory", "value": "gilded" },
+          { "label": "Aurora Emerald", "value": "emerald" },
+          { "label": "Blood Moon Crimson", "value": "crimson" },
+          { "label": "Solar Bronze", "value": "amber" },
+          { "label": "Polar Arctic Cyan", "value": "arctic" }
         ]
       },
       "visualquality": {

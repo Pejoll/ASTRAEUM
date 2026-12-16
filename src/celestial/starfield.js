@@ -7,6 +7,10 @@ const THEME_STAR_TINTS = {
   sapphire: new THREE.Color('#DDE9FB'),
   obsidian: new THREE.Color('#ECEEF4'),
   gilded: new THREE.Color('#F5EEDF'),
+  emerald: new THREE.Color('#DFF5EE'),
+  crimson: new THREE.Color('#F7E2E7'),
+  amber: new THREE.Color('#F7EBD9'),
+  arctic: new THREE.Color('#E2F5FA'),
 };
 
 const VERTEX_SHADER = `

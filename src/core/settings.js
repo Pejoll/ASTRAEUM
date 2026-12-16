@@ -50,7 +50,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   skyCenterAzDeg: 180,         // Default South-facing panorama (180°); auto-adjusts or user-steered
 });
 
-const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded']);
+const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic']);
 const VALID_QUALITIES = new Set(['minimal', 'low', 'medium', 'balanced', 'high']);
 
 const BOOL_KEYS = [

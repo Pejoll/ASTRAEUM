@@ -70,6 +70,34 @@ const THEME_MOON_PALETTES = {
     limbInner: '#e3d3b1',
     limbOuter: '#cbb384',
   },
+  emerald: {
+    base: ['#f2fbf8', '#d2ede4', '#9bc9b9', '#5a8a7a'],
+    mariaRgb: '34, 78, 66',
+    craterRgb: '24, 62, 52',
+    limbInner: '#aee3d1',
+    limbOuter: '#74bfa8',
+  },
+  crimson: {
+    base: ['#fcf3f5', '#f0d4da', '#cc99a5', '#8c5664'],
+    mariaRgb: '92, 42, 56',
+    craterRgb: '72, 30, 42',
+    limbInner: '#efb4bf',
+    limbOuter: '#d47b8c',
+  },
+  amber: {
+    base: ['#fcf7f0', '#f0dfc9', '#cca982', '#8c6946'],
+    mariaRgb: '92, 64, 38',
+    craterRgb: '72, 48, 28',
+    limbInner: '#f0caa0',
+    limbOuter: '#d9a066',
+  },
+  arctic: {
+    base: ['#f2fafd', '#d2ebf5', '#9bc8db', '#58879c'],
+    mariaRgb: '34, 72, 92',
+    craterRgb: '24, 56, 74',
+    limbInner: '#b6e3f2',
+    limbOuter: '#7bc4dc',
+  },
 };
 
 /**

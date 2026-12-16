@@ -15,7 +15,7 @@ ASTRAEUM implements the documented Wallpaper Engine Web Wallpaper specification:
 
 | Property Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `colortheme` | `combo` | `violet` | Colour theme: `violet`, `sapphire`, `obsidian`, or `gilded`. |
+| `colortheme` | `combo` | `violet` | Colour theme: `violet`, `sapphire`, `obsidian`, `gilded`, `emerald`, `crimson`, `amber`, or `arctic`. |
 | `visualquality` | `combo` | `high` | Quality profile: `high`, `balanced`, `low`, or `minimal`. |
 | `fpslimit` | `combo` | `60` | Active desktop FPS limit: `60`, `30`, or `15`. |
 | `adaptivefps` | `bool` | `true` | Drop to 30 FPS when pointer is idle for 30 seconds. |
