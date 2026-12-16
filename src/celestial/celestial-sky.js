@@ -158,10 +158,6 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     for (const item of constellationItems) {
       const isSel = selectedKey === `constellation:${item.id}`;
       item.element.classList.toggle('is-selected', isSel);
-      if (!isDomeMode) {
-        item.label.style.display = isSel ? '' : 'none';
-        item.coordsLabel.style.display = isSel ? '' : 'none';
-      }
     }
     for (const [id, node] of planetNodes.entries()) {
       node.root.classList.toggle('is-selected', selectedKey === `body:${id}`);
@@ -547,11 +543,10 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
           }
         }
 
-        // In clock mode (!isDome), only show constellation name/coords when clicked (selected)
         const isSel = selectedKey === `constellation:${item.id}`;
-        const showLbl = isDome ? (settings.showConstellationLabels || isSel) : isSel;
-        item.label.style.display = showLbl ? '' : 'none';
-        item.coordsLabel.style.display = showLbl ? '' : 'none';
+        const showLbl = settings.showConstellationLabels && (isDome || item.rank <= 2 || isSel);
+        item.label.style.display = showLbl || isSel ? '' : 'none';
+        item.coordsLabel.style.display = showLbl || isSel ? '' : 'none';
 
         if (anchorPt) {
           const nearRight = anchorPt.x > 2180;
