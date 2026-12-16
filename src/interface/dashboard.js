@@ -111,6 +111,8 @@ export function createDashboardController({
     obsAutoBtn: document.getElementById('obs-auto-btn'),
     obsStatusMsg: document.getElementById('obs-status-msg'),
     // Planetarium bar & Time-travel strip
+    planetariumHide: document.getElementById('planetarium-hide-btn'),
+    planetariumShow: document.getElementById('planetarium-show-btn'),
     planetariumExit: document.getElementById('planetarium-exit-btn'),
     skySearchInput: document.getElementById('sky-search-input'),
     timeTravelBar: document.getElementById('time-travel-bar'),
@@ -140,6 +142,7 @@ export function createDashboardController({
     currentMode = nextMode;
     if (root) {
       root.dataset.mode = currentMode;
+      if (currentMode !== 'planetarium') root.classList.remove('planetarium-ui-hidden');
     }
     setIfChanged('modeLabel', dom.modeLabel, MODE_LABELS[currentMode]);
     for (const btn of modeButtons) {
@@ -572,6 +575,17 @@ export function createDashboardController({
   if (dom.eventsClose) dom.eventsClose.addEventListener('click', () => setEventsOpen(false));
   if (dom.observerTrigger) dom.observerTrigger.addEventListener('click', () => setObserverOpen(!observerOpen));
   if (dom.observerClose) dom.observerClose.addEventListener('click', () => setObserverOpen(false));
+  if (dom.planetariumHide) {
+    dom.planetariumHide.addEventListener('click', () => {
+      if (root) root.classList.add('planetarium-ui-hidden');
+      showTooltip(null);
+    });
+  }
+  if (dom.planetariumShow) {
+    dom.planetariumShow.addEventListener('click', () => {
+      if (root) root.classList.remove('planetarium-ui-hidden');
+    });
+  }
   if (dom.planetariumExit) dom.planetariumExit.addEventListener('click', () => setMode('observatory'));
 
   if (dom.skySearchInput) {

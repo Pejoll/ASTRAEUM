@@ -755,6 +755,48 @@
   pointer-events: auto;
 }
 
+.planetarium-show-btn {
+  position: absolute;
+  top: calc(var(--frame-inset) + clamp(142px, 17.5vh, 204px));
+  left: calc(var(--frame-inset) + clamp(28px, 3.4vw, 64px));
+  padding: 6px 10px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 32%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 78%, transparent);
+  backdrop-filter: blur(8px);
+  color: color-mix(in srgb, var(--color-ink-sky) 80%, transparent);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.16em;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.3s ease, border-color 0.2s ease, color 0.2s ease;
+  z-index: 18;
+}
+
+.planetarium-show-btn:hover {
+  border-color: var(--color-mist-light);
+  color: var(--color-mist-light);
+  opacity: 1;
+}
+
+[data-mode='planetarium'].planetarium-ui-hidden .planetarium-bar {
+  opacity: 0 !important;
+  transform: translateX(-14px);
+  pointer-events: none !important;
+}
+
+[data-mode='planetarium'].planetarium-ui-hidden .time-travel-bar {
+  opacity: 0 !important;
+  transform: translateX(14px);
+  pointer-events: none !important;
+}
+
+[data-mode='planetarium'].planetarium-ui-hidden .planetarium-show-btn {
+  opacity: 0.68;
+  pointer-events: auto;
+}
+
 [data-mode='planetarium'] .constellation-edge {
   stroke: color-mix(in srgb, var(--color-accent-pale) 52%, transparent);
 }
@@ -801,7 +843,8 @@
 .dashboard-hidden .observatory-modes,
 .dashboard-hidden .ephemeris-panel,
 .dashboard-hidden .moon-detail-strip,
-.dashboard-hidden .planetarium-bar {
+.dashboard-hidden .planetarium-bar,
+.dashboard-hidden .planetarium-show-btn {
   opacity: 0 !important;
   pointer-events: none !important;
 }
