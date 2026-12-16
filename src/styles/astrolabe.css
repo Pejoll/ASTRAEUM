@@ -540,3 +540,65 @@
   fill: color-mix(in srgb, var(--color-ink-sky) 86%, transparent);
   pointer-events: none;
 }
+
+/* --- Subtle Milky Way Galactic Band & Engraved Deep-Sky Objects --- */
+.milky-way-layer {
+  pointer-events: none;
+  transition: opacity 0.8s ease;
+}
+
+.milky-way-band {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.milky-way-outer {
+  stroke: color-mix(in srgb, var(--color-accent-primary) 9%, transparent);
+  stroke-width: 96;
+}
+
+.milky-way-mid {
+  stroke: color-mix(in srgb, var(--color-accent-pale) 8%, transparent);
+  stroke-width: 48;
+}
+
+.milky-way-core {
+  stroke: color-mix(in srgb, var(--color-mist-light) 7%, transparent);
+  stroke-width: 18;
+}
+
+.dso-symbol {
+  fill: none;
+  stroke: color-mix(in srgb, var(--color-accent-pale) 64%, transparent);
+  stroke-width: 1.05;
+  transition: stroke 0.25s ease;
+}
+
+.dso-nebula {
+  stroke-dasharray: 2.5 2;
+}
+
+.dso-open {
+  stroke-dasharray: 1.5 2.5;
+}
+
+.dso-label {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  font-weight: 300;
+  letter-spacing: 0.14em;
+  fill: color-mix(in srgb, var(--color-accent-pale) 62%, transparent);
+  pointer-events: none;
+  transition: fill 0.25s ease;
+}
+
+.dso-node:hover .dso-symbol,
+.dso-node.is-selected .dso-symbol {
+  stroke: var(--color-mist-light);
+}
+
+.dso-node:hover .dso-label,
+.dso-node.is-selected .dso-label {
+  fill: var(--color-mist-light);
+}

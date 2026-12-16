@@ -228,6 +228,29 @@
         "type": "bool",
         "value": false
       },
+      "showdeepsky": {
+        "order": 232,
+        "text": "Show Deep-Sky Objects (30 Messier / NGC Gems)",
+        "type": "bool",
+        "value": true
+      },
+      "showmilkyway": {
+        "order": 233,
+        "text": "Show Subtle Milky Way Band",
+        "type": "bool",
+        "value": true
+      },
+      "bortleclass": {
+        "order": 234,
+        "text": "Light Pollution (Bortle 1 Dark Sky – 9 City)",
+        "type": "slider",
+        "value": 4,
+        "min": 1,
+        "max": 9,
+        "step": 1,
+        "precision": 0,
+        "editable": true
+      },
       "observerpreset": {
         "order": 235,
         "text": "Observatory Preset",

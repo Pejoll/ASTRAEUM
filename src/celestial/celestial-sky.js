@@ -29,12 +29,23 @@ import {
   sampleLocalMeridian,
   segmentsToSvgPath,
 } from '../astronomy/sky-projection.js';
+import { DEEP_SKY_OBJECTS } from '../astronomy/dso-catalog.js';
 
 export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = null } = {}) {
   const root = svgEl('g', {
     id: 'layer-celestial-sky',
     class: 'celestial-sky-layer',
   });
+
+  // --- Sub-layer 0: Subtle Milky Way Galactic Band (3 soft layered vector strokes along galToHor) ---
+  const milkyWayGroup = svgEl('g', { id: 'layer-milky-way', class: 'milky-way-layer' });
+  const mwOuter = svgEl('path', { class: 'milky-way-band milky-way-outer', d: '' });
+  const mwMid = svgEl('path', { class: 'milky-way-band milky-way-mid', d: '' });
+  const mwCore = svgEl('path', { class: 'milky-way-band milky-way-core', d: '' });
+  milkyWayGroup.appendChild(mwOuter);
+  milkyWayGroup.appendChild(mwMid);
+  milkyWayGroup.appendChild(mwCore);
+  root.appendChild(milkyWayGroup);
 
   // --- Sub-layer 1: Celestial Reference Systems ---
   const refGroup = svgEl('g', { id: 'layer-sky-references', class: 'sky-references-layer' });
@@ -95,6 +106,10 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
   // --- Sub-layer 3: Interactive Bright Star Markers & Labels ---
   const brightStarsGroup = svgEl('g', { id: 'layer-bright-stars', class: 'bright-stars-layer' });
   root.appendChild(brightStarsGroup);
+
+  // --- Sub-layer 3b: Deep-Sky Objects (30 Messier & Southern Sky Gems) ---
+  const dsoGroup = svgEl('g', { id: 'layer-deep-sky', class: 'dso-layer' });
+  root.appendChild(dsoGroup);
 
   // --- Sub-layer 4: Real-Time Solar System Objects (Sun, Moon, 7 Planets) ---
   const planetsGroup = svgEl('g', { id: 'layer-solar-system', class: 'solar-system-layer' });
@@ -164,6 +179,9 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     }
     for (const bs of brightStarPool) {
       bs.root.classList.toggle('is-selected', Boolean(bs.currentKey && selectedKey === bs.currentKey));
+    }
+    for (const dso of dsoNodes) {
+      dso.root.classList.toggle('is-selected', selectedKey === `dso:${dso.obj.id}`);
     }
   }
 
@@ -274,6 +292,38 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     brightStarPool.push(slot);
   }
 
+  // Pre-build 30 engraved Deep-Sky Object markers (Galaxy oval, Nebula dashed box, Open/Globular cluster)
+  const dsoNodes = DEEP_SKY_OBJECTS.map((obj) => {
+    const g = svgEl('g', { class: `dso-node dso-type-${obj.type.toLowerCase()}`, 'data-dso': obj.id });
+    g.style.display = 'none';
+    g.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 12, fill: 'transparent' }));
+    if (obj.type === 'G') {
+      g.appendChild(svgEl('ellipse', { cx: 0, cy: 0, rx: 6.5, ry: 3.4, transform: 'rotate(-28)', class: 'dso-symbol' }));
+    } else if (obj.type === 'N') {
+      g.appendChild(svgEl('rect', { x: -4.5, y: -4.5, width: 9, height: 9, class: 'dso-symbol dso-nebula' }));
+    } else if (obj.type === 'GC') {
+      g.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 4.8, class: 'dso-symbol' }));
+      g.appendChild(svgEl('line', { x1: -4.8, y1: 0, x2: 4.8, y2: 0, class: 'dso-symbol' }));
+      g.appendChild(svgEl('line', { x1: 0, y1: -4.8, x2: 0, y2: 4.8, class: 'dso-symbol' }));
+    } else {
+      g.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 5.0, class: 'dso-symbol dso-open' }));
+    }
+    const label = svgEl('text', { x: 9, y: 3, class: 'dso-label' }, obj.id);
+    g.appendChild(label);
+    dsoGroup.appendChild(g);
+
+    const record = { obj, root: g, label, altDeg: 0, azDeg: 0 };
+    attachInteractiveHandlers(g, () => ({
+      type: 'dso',
+      selectionKey: `dso:${obj.id}`,
+      title: `${obj.id} · ${obj.name}`,
+      category: `${obj.typeName} (${obj.con})`,
+      subtitle: `Mag ${obj.mag.toFixed(1)} · Alt ${Math.round(record.altDeg)}° · Az ${Math.round(record.azDeg)}°`,
+      data: { ...obj, altDeg: record.altDeg, azDeg: record.azDeg },
+    }));
+    return record;
+  });
+
   function ensurePlanetNode(id, meta) {
     if (planetNodes.has(id)) return planetNodes.get(id);
     const g = svgEl('g', { class: `sky-body-node sky-body-${id}`, 'data-body': id });
@@ -340,7 +390,13 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     return record;
   }
 
-  function update(snapshot, view, settings, pickableBrightStars = null, { force = false } = {}) {
+  function update(
+    snapshot,
+    view,
+    settings,
+    pickableBrightStars = null,
+    { force = false, milkyWayOpacity = 1.0 } = {},
+  ) {
     if (!snapshot || !snapshot.matrices) return;
     const isDome = view.mode === 'dome';
     isDomeMode = isDome;
@@ -366,12 +422,26 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       settings.showHorizon,
       settings.showZenithNadir,
       settings.showAltAzGrid,
+      settings.showDeepSky,
+      settings.showMilkyWay,
+      milkyWayOpacity.toFixed(2),
     ].join('|');
 
     if (!force && sig === lastRenderSignature) return;
     lastRenderSignature = sig;
 
     const { eqjToHor, eqdToHor, eclToHor, galToHor } = snapshot.matrices;
+
+    // 0. Update Subtle Milky Way Galactic Band (modulated by Bortle class & solar twilight)
+    const showMW = Boolean(settings.showMilkyWay) && milkyWayOpacity > 0.02;
+    milkyWayGroup.style.display = showMW ? '' : 'none';
+    if (showMW) {
+      const mwPath = segmentsToSvgPath(sampleGreatCircle(galToHor, view, 144, true));
+      mwOuter.setAttribute('d', mwPath);
+      mwMid.setAttribute('d', mwPath);
+      mwCore.setAttribute('d', mwPath);
+      milkyWayGroup.style.opacity = fmt(milkyWayOpacity * (isDome ? 1.0 : 0.65));
+    }
 
     // 1. Update Reference Circles
     refPaths.equator.style.display = settings.showCelestialEquator ? '' : 'none';
@@ -593,6 +663,26 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
         brightStarPool[i].root.style.display = 'none';
         brightStarPool[i].currentData = null;
         brightStarPool[i].currentKey = null;
+      }
+    }
+
+    // 3b. Update Deep-Sky Objects (visible in Planetarium & Celestial modes when above horizon)
+    const showDso = Boolean(settings.showDeepSky);
+    dsoGroup.style.display = showDso ? '' : 'none';
+    if (showDso) {
+      for (const rec of dsoNodes) {
+        const h = rotateUnitToHorizontal(eqjToHor, rec.obj.ux, rec.obj.uy, rec.obj.uz, true);
+        rec.altDeg = h.altDeg;
+        rec.azDeg = h.azDeg;
+        const pt = projectHorizontalToStage(h.altDeg, h.azDeg, view);
+        const clearOfClock = isDome || Math.hypot(pt.x - 1340, pt.y - 645) > 420;
+        if (h.altDeg > 2 && pt.inFront && clearOfClock && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
+          rec.root.style.display = '';
+          rec.root.setAttribute('transform', `translate(${fmt(pt.x)}, ${fmt(pt.y)})`);
+          rec.label.style.display = isDome ? '' : 'none';
+        } else {
+          rec.root.style.display = 'none';
+        }
       }
     }
 

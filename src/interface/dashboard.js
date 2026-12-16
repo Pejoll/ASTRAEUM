@@ -284,6 +284,19 @@ export function createDashboardController({
       html += kvRow('PROPER MOTION', `${star.pmra.toFixed(1)}, ${star.pmdec.toFixed(1)} mas/yr`);
       html += kvRow('LOCAL ALT / AZ', `${altDeg.toFixed(1)}° / ${azDeg.toFixed(1)}° (${formatCompassCardinal(azDeg)})`);
       html += `</div>`;
+    } else if (payload.type === 'dso' && payload.data) {
+      const d = payload.data;
+      const distStr = d.ly >= 1e6 ? `${(d.ly / 1e6).toFixed(2)} M light-years` : `${d.ly.toLocaleString()} light-years`;
+      html += `<div class="inspector-grid">`;
+      html += kvRow('CATALOG ID', d.id);
+      html += kvRow('OBJECT TYPE', d.typeName);
+      html += kvRow('CONSTELLATION', d.con);
+      html += kvRow('MAGNITUDE', `${d.mag.toFixed(1)} mag`);
+      html += kvRow('ANGULAR SIZE', `${d.sizeArcmin}′`);
+      html += kvRow('DISTANCE', distStr);
+      html += kvRow('J2000 RA / DEC', `${formatRightAscension(d.ra / 15)} / ${formatSignedDeg(d.dec, 2)}`);
+      html += kvRow('LOCAL ALT / AZ', `${d.altDeg.toFixed(1)}° / ${d.azDeg.toFixed(1)}° (${formatCompassCardinal(d.azDeg)})`);
+      html += `</div>`;
     }
 
     if (dom.inspectorBody) dom.inspectorBody.innerHTML = html;

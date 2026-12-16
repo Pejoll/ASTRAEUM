@@ -61,6 +61,9 @@ function mapUserPropertiesToPatch(props) {
   if (props.showhorizon) patch.showHorizon = Boolean(props.showhorizon.value);
   if (props.showcelestialequator) patch.showCelestialEquator = Boolean(props.showcelestialequator.value);
   if (props.showgalacticplane) patch.showGalacticPlane = Boolean(props.showgalacticplane.value);
+  if (props.showdeepsky) patch.showDeepSky = Boolean(props.showdeepsky.value);
+  if (props.showmilkyway) patch.showMilkyWay = Boolean(props.showmilkyway.value);
+  if (props.bortleclass) patch.bortleClass = parseNumber(props.bortleclass.value, 4);
   if (props.observerpreset) patch.observerPreset = String(props.observerpreset.value);
   if (props.observerlat) {
     const lat = parseNumber(props.observerlat.value, NaN);

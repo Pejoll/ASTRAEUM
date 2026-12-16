@@ -19,6 +19,7 @@
   --glow-intensity: 1;
   --env-warm-alpha: 0;
   --env-day-alpha: 0;
+  --env-bortle-glow: 0;
 }
 
 [data-theme='sapphire'] {
@@ -149,6 +150,12 @@ body {
       rgba(226, 134, 96, var(--env-warm-alpha)) 0%,
       rgba(156, 94, 148, calc(var(--env-warm-alpha) * 0.55)) 42%,
       transparent 76%
+    ),
+    radial-gradient(
+      ellipse 100% 38% at 50% 100%,
+      rgba(198, 152, 118, var(--env-bortle-glow)) 0%,
+      rgba(128, 108, 156, calc(var(--env-bortle-glow) * 0.55)) 48%,
+      transparent 82%
     ),
     radial-gradient(
       ellipse 78% 58% at 52% 45%,

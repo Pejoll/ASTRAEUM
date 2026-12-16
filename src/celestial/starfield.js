@@ -175,11 +175,15 @@ export function createStarfield(
    * Projects all catalog stars using the precomputed `eqjToHor` 3x3 matrix and active view.
    * Also returns the array of visible projected bright stars for hover/click picking!
    */
-  function projectSky(eqjToHor, view, { force = false, camera: camOverride = null, clockCleared = false } = {}) {
+  function projectSky(
+    eqjToHor,
+    view,
+    { force = false, camera: camOverride = null, clockCleared = false, magLimit = 5.8 } = {},
+  ) {
     if (camOverride) lastCamera = camOverride;
     if (!catalogStars.length || !eqjToHor) return [];
 
-    const key = `${eqjToHor[0][0].toFixed(4)}|${eqjToHor[1][0].toFixed(4)}|${eqjToHor[2][2].toFixed(4)}|${view.mode}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${currentMaxStars}|${clockCleared ? 1 : 0}`;
+    const key = `${eqjToHor[0][0].toFixed(4)}|${eqjToHor[1][0].toFixed(4)}|${eqjToHor[2][2].toFixed(4)}|${view.mode}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${currentMaxStars}|${clockCleared ? 1 : 0}|${magLimit.toFixed(2)}`;
     if (!force && key === lastProjectKey) return null;
     lastProjectKey = key;
 
@@ -192,6 +196,12 @@ export function createStarfield(
 
     for (let i = 0; i < count; i++) {
       const s = catalogStars[i];
+      // Catalog is sorted brightest-first: hide stars fainter than the active Bortle limiting magnitude
+      if (s.mag > magLimit) {
+        alphas[i] = 0;
+        positions[i * 3 + 2] = -999;
+        continue;
+      }
       const h = rotateUnitToHorizontal(eqjToHor, s.ux, s.uy, s.uz, true);
 
       if (h.altDeg < -0.25) {
@@ -214,9 +224,10 @@ export function createStarfield(
       positions[i * 3 + 1] = wy;
       positions[i * 3 + 2] = STAR_Z;
 
-      // Atmospheric extinction near horizon + magnitude brightness curve
+      // Atmospheric extinction near horizon + magnitude brightness curve + smooth Bortle cutoff rolloff
       const horizonFade = Math.max(0.08, Math.min(1.0, (h.altDeg + 0.25) / 11.0));
       const magBrightness = Math.max(0.24, Math.min(1.0, 0.94 - s.mag * 0.115));
+      const bortleFade = Math.max(0.15, Math.min(1.0, (magLimit - s.mag + 0.45) / 0.85));
 
       // Gently dim stars directly behind the central 3D clock in Observatory mode
       let clockMask = 1.0;
@@ -226,7 +237,7 @@ export function createStarfield(
         else if (dClock < 460) clockMask = 0.2 + ((dClock - 340) / 120) * 0.8;
       }
 
-      alphas[i] = horizonFade * magBrightness * clockMask;
+      alphas[i] = horizonFade * magBrightness * bortleFade * clockMask;
       visibleCount++;
 
       // Collect named / bright stars (mag <= 2.4) for interactive hover & click inspection

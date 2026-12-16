@@ -42,6 +42,9 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showHorizon: true,
   showZenithNadir: false,
   showAltAzGrid: false,
+  showDeepSky: true,
+  showMilkyWay: true,
+  bortleClass: 4,              // 1 (Dark Sky) .. 9 (Inner City)
   // Astronomical clock & immersion controls
   astroClockSync: true,        // Synchronize mechanical rings & tourbillon to real astronomy
   showAstroClockRings: true,   // Show live sidereal/solar/lunar mechanical ring markers
@@ -76,6 +79,8 @@ const BOOL_KEYS = [
   'showHorizon',
   'showZenithNadir',
   'showAltAzGrid',
+  'showDeepSky',
+  'showMilkyWay',
   'astroClockSync',
   'showAstroClockRings',
   'dynamicDayNight',
@@ -96,6 +101,7 @@ const CLAMPED_NUMBERS = {
   observerLon: [-180, 180],
   observerElevation: [-500, 12000],
   skyCenterAzDeg: [0, 360],
+  bortleClass: [1, 9],
 };
 
 export function createSettingsStore(initial = {}) {

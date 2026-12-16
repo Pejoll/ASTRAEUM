@@ -23,7 +23,8 @@ import { computeSolarSystemSnapshot } from '../src/astronomy/planetary-system.js
 import { computeUpcomingEvents } from '../src/astronomy/astronomical-events.js';
 import { projectHorizontalToStage } from '../src/astronomy/sky-projection.js';
 import { getClockSnapshot } from '../src/core/clock.js';
-import { computeEnvironmentState } from '../src/effects/environment.js';
+import { bortleToMagLimit, computeEnvironmentState } from '../src/effects/environment.js';
+import { DEEP_SKY_OBJECTS } from '../src/astronomy/dso-catalog.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../public/assets/data');
@@ -222,4 +223,12 @@ test('12. Real Hipparcos catalog & all 88 IAU constellations load and project in
 
   assert.ok(visible > 1500 && visible < 2600, `Expected ~half the sky (~2050 stars) above horizon, got ${visible}`);
   assert.ok(elapsedMs < 25, `Full 4,105-star horizontal projection took ${elapsedMs.toFixed(2)} ms (budget < 25 ms)`);
+
+  // Verify 30 DSO catalog + Bortle scale monotonic limiting magnitude
+  assert.equal(DEEP_SKY_OBJECTS.length, 30);
+  assert.ok(bortleToMagLimit(1) > bortleToMagLimit(5) && bortleToMagLimit(5) > bortleToMagLimit(9));
+  const darkEnv = computeEnvironmentState(-25, { enabled: true, bortleClass: 1 });
+  const cityEnv = computeEnvironmentState(-25, { enabled: true, bortleClass: 9 });
+  assert.ok(darkEnv.milkyWayOpacity > cityEnv.milkyWayOpacity);
+  assert.ok(cityEnv.bortleGlowAlpha > darkEnv.bortleGlowAlpha);
 });

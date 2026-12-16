@@ -288,18 +288,27 @@ function bootstrap() {
     loop.setFpsLimit(targetFps);
   }
 
-  function refreshSkyProjection(snapshot, force = false) {
+  function refreshSkyProjection(snapshot, force = false, envState = null) {
     const st = settings.get();
     const isPlanetarium = dashboard && dashboard.getMode() === 'planetarium';
+    const env = envState || environment.apply(snapshot.solar.altDeg, {
+      enabled: st.dynamicDayNight,
+      isPlanetarium,
+      bortleClass: st.bortleClass,
+    });
     const projectedBright = cosmos.starfield.projectSky(snapshot.matrices.eqjToHor, skyView, {
       force,
       camera: cosmos.camera,
       clockCleared: isPlanetarium,
+      magLimit: env.magLimit,
     });
     if (projectedBright !== null) {
       cachedBrightStars = projectedBright;
     }
-    celestialSky.update(snapshot, skyView, st, cachedBrightStars, { force });
+    celestialSky.update(snapshot, skyView, st, cachedBrightStars, {
+      force,
+      milkyWayOpacity: env.milkyWayOpacity,
+    });
   }
 
   dashboard = createDashboardController({
@@ -409,11 +418,12 @@ function bootstrap() {
       eclipseState: snapshot.eclipseState,
     });
 
-    // Dynamic solar-altitude day / twilight / night environment
+    // Dynamic solar-altitude & Bortle light-pollution environment
     const isPlanetarium = dashboard.getMode() === 'planetarium';
     const env = environment.apply(snapshot.solar.altDeg, {
       enabled: st.dynamicDayNight,
       isPlanetarium,
+      bortleClass: st.bortleClass,
     });
     cosmos.starfield.setSkyVisibility(env.starVisibility);
     celestialSky.setSkyOpacity(env.skyOpacity);
@@ -422,7 +432,7 @@ function bootstrap() {
     const bestShower = (snapshot.activeShowers || []).find((s) => s.radiantAltDeg > 5);
     cosmos.getParticles().setActiveShowerBoost(bestShower ? 1 + bestShower.activityFactor * 1.1 : 1.0);
 
-    refreshSkyProjection(snapshot, force);
+    refreshSkyProjection(snapshot, force, env);
     dashboard.update({
       clock,
       lunar: snapshot.lunar,
@@ -518,6 +528,7 @@ function bootstrap() {
       'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
       'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
       'showMeridian', 'showHorizon', 'showZenithNadir', 'showAltAzGrid',
+      'showDeepSky', 'showMilkyWay', 'bortleClass',
     ];
     if (changed.some((k) => skyKeys.includes(k))) {
       syncAstronomicalState(true);

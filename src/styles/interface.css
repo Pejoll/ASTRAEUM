@@ -582,7 +582,14 @@
   transition: opacity 0.6s ease;
 }
 
-/* Keep constellation lines in OBSERVATORY & QUIET, but hide names unless clicked */
+/* Keep constellation lines in OBSERVATORY & QUIET, but hide names & DSO clutter unless in Celestial/Planetarium */
+[data-mode='observatory'] .dso-layer,
+[data-mode='minimal'] .dso-layer {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.5s ease;
+}
+
 [data-mode='observatory'] .constellation-group:not(.is-selected) .constellation-label,
 [data-mode='observatory'] .constellation-group:not(.is-selected) .constellation-coords,
 [data-mode='minimal'] .constellation-group:not(.is-selected) .constellation-label,
