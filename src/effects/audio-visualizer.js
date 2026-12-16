@@ -121,7 +121,7 @@ export function createAudioVisualizer(
     sharedBarGrad = g;
 
     const r0 = DOME_BASE_R * domeZoom;
-    const rg = ctx.createRadialGradient(DOME_CX, DOME_CY, r0, DOME_CX, DOME_CY, r0 + 210);
+    const rg = ctx.createRadialGradient(DOME_CX, DOME_CY, r0, DOME_CX, DOME_CY, r0 + 108);
     rg.addColorStop(0, palette.top);
     rg.addColorStop(0.55, palette.mid);
     rg.addColorStop(1, palette.bottom);
@@ -237,32 +237,45 @@ export function createAudioVisualizer(
     const isDome = visualizerMode === 'dome';
 
     if (isDome) {
-      // Smooth closed radial wave radiating outward around the 360° Planetarium horizon circle
+      // Symmetrical, uncropped horological corona around the 360° Planetarium horizon circle
+      // (max 92px outward fits comfortably inside 1440px height; mirrored L/R removes the 12 o'clock seam)
       const domeR = DOME_BASE_R * domeZoom;
-      const maxWave = 175;
+      const maxWave = 72;
+      const half = BAR_COUNT / 2;
+
+      const sampleSym = (idx) => {
+        const k = ((idx % BAR_COUNT) + BAR_COUNT) % BAR_COUNT;
+        // Mirror around vertical axis so left & right hemispheres balance cleanly (no bass->treble cliff)
+        const mirror = k < half ? k : BAR_COUNT - 1 - k;
+        const bin = Math.min(BAR_COUNT - 1, mirror * 2);
+        return Math.min(1.2, smoothed[bin]);
+      };
+
+      const smoothSym = (idx) =>
+        sampleSym(idx - 2) * 0.12 +
+        sampleSym(idx - 1) * 0.22 +
+        sampleSym(idx) * 0.32 +
+        sampleSym(idx + 1) * 0.22 +
+        sampleSym(idx + 2) * 0.12;
 
       const buildWavePath = (ampScale, phaseShift) => {
         ctx.beginPath();
         for (let i = 0; i < BAR_COUNT; i++) {
-          const prevIdx = (i - 1 + BAR_COUNT) % BAR_COUNT;
-          const nextIdx = (i + 1) % BAR_COUNT;
-          // 3-tap circular smoothing so the 360° wave wraps seamlessly with zero seam kink
-          const v = (smoothed[prevIdx] * 0.25 + smoothed[i] * 0.5 + smoothed[nextIdx] * 0.25);
-          const r = domeR + 6 + Math.min(1.35, v) * maxWave * ampScale;
+          const r = domeR + 4 + smoothSym(i) * maxWave * ampScale;
           const d = domeDirs[(i + phaseShift) % BAR_COUNT];
           const x = DOME_CX + d.nx * r;
           const y = DOME_CY + d.ny * r;
 
-          const vNext = (smoothed[i] * 0.25 + smoothed[nextIdx] * 0.5 + smoothed[(nextIdx + 1) % BAR_COUNT] * 0.25);
-          const rNext = domeR + 6 + Math.min(1.35, vNext) * maxWave * ampScale;
+          const nextIdx = (i + 1) % BAR_COUNT;
+          const rNext = domeR + 4 + smoothSym(nextIdx) * maxWave * ampScale;
           const dNext = domeDirs[(nextIdx + phaseShift) % BAR_COUNT];
           const midX = (x + DOME_CX + dNext.nx * rNext) * 0.5;
           const midY = (y + DOME_CY + dNext.ny * rNext) * 0.5;
 
           if (i === 0) {
+            const prevIdx = BAR_COUNT - 1;
+            const rPrev = domeR + 4 + smoothSym(prevIdx) * maxWave * ampScale;
             const dPrev = domeDirs[(prevIdx + phaseShift) % BAR_COUNT];
-            const vPrev = (smoothed[(prevIdx - 1 + BAR_COUNT) % BAR_COUNT] * 0.25 + smoothed[prevIdx] * 0.5 + smoothed[i] * 0.25);
-            const rPrev = domeR + 6 + Math.min(1.35, vPrev) * maxWave * ampScale;
             ctx.moveTo((DOME_CX + dPrev.nx * rPrev + x) * 0.5, (DOME_CY + dPrev.ny * rPrev + y) * 0.5);
           }
           ctx.quadraticCurveTo(x, y, midX, midY);
@@ -270,43 +283,43 @@ export function createAudioVisualizer(
         ctx.closePath();
       };
 
-      // 1. Soft radial aurora wave fill behind the bars
+      // 1. Soft translucent aurora corona fill
       buildWavePath(1.0, 0);
       ctx.moveTo(DOME_CX + domeR, DOME_CY);
       ctx.arc(DOME_CX, DOME_CY, domeR, 0, Math.PI * 2, true);
       ctx.fillStyle = sharedDomeGrad;
-      ctx.globalAlpha = Math.min(0.46, 0.34 * glowFactor);
+      ctx.globalAlpha = Math.min(0.32, 0.24 * glowFactor);
       ctx.fill('evenodd');
 
-      // 2. 72 crisp outward radial bars anchored to the horizon circle
+      // 2. Delicate gossamer radial filaments shooting outward from the horizon ring
       ctx.strokeStyle = sharedDomeGrad;
-      ctx.lineWidth = 5.5;
+      ctx.lineWidth = 2.1;
       ctx.lineCap = 'round';
       for (let i = 0; i < BAR_COUNT; i++) {
-        const v = Math.min(1.35, smoothed[i]);
-        const barLen = 6 + v * maxWave;
-        if (barLen <= 6.5 && hasLiveAudioEngine) continue;
+        const v = smoothSym(i);
+        const barLen = 4 + v * maxWave * 0.94;
+        if (barLen <= 4.5 && hasLiveAudioEngine) continue;
         const d = domeDirs[i];
         const sx = DOME_CX + d.nx * (domeR + 2);
         const sy = DOME_CY + d.ny * (domeR + 2);
-        ctx.globalAlpha = Math.min(0.9, (0.32 + v * 0.56) * glowFactor);
+        ctx.globalAlpha = Math.min(0.78, (0.24 + v * 0.54) * glowFactor);
         ctx.beginPath();
         ctx.moveTo(sx, sy);
         ctx.lineTo(sx + d.nx * barLen, sy + d.ny * barLen);
         ctx.stroke();
       }
 
-      // 3. Crisp luminous primary wave crest connecting the bar peaks + subtle inner echo
+      // 3. Fine luminous outer wave ribbon + whisper-thin harmonic echo
       buildWavePath(1.0, 0);
       ctx.strokeStyle = palette.tip;
-      ctx.lineWidth = 2.0;
-      ctx.globalAlpha = Math.min(0.9, 0.74 * glowFactor);
+      ctx.lineWidth = 1.45;
+      ctx.globalAlpha = Math.min(0.84, 0.68 * glowFactor);
       ctx.stroke();
 
-      buildWavePath(0.58, 2);
+      buildWavePath(0.55, 0);
       ctx.strokeStyle = palette.mid;
-      ctx.lineWidth = 1.2;
-      ctx.globalAlpha = Math.min(0.55, 0.4 * glowFactor);
+      ctx.lineWidth = 0.9;
+      ctx.globalAlpha = Math.min(0.45, 0.34 * glowFactor);
       ctx.stroke();
 
       ctx.restore();
