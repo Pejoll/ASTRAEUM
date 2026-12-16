@@ -44,6 +44,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showAltAzGrid: false,
   showDeepSky: true,
   showMilkyWay: true,
+  showStarTrails: false,
   planetariumFullView: false,
   bortleClass: 4,              // 1 (Dark Sky) .. 9 (Inner City)
   // Astronomical clock & immersion controls
@@ -54,7 +55,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   skyCenterAzDeg: 180,         // Default South-facing panorama (180°); auto-adjusts or user-steered
 });
 
-const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic']);
+const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic', 'nightvision']);
 const VALID_QUALITIES = new Set(['minimal', 'low', 'medium', 'balanced', 'high']);
 
 const BOOL_KEYS = [
@@ -82,6 +83,7 @@ const BOOL_KEYS = [
   'showAltAzGrid',
   'showDeepSky',
   'showMilkyWay',
+  'showStarTrails',
   'planetariumFullView',
   'astroClockSync',
   'showAstroClockRings',

@@ -19,7 +19,8 @@
           { "label": "Aurora Emerald", "value": "emerald" },
           { "label": "Blood Moon Crimson", "value": "crimson" },
           { "label": "Solar Bronze", "value": "amber" },
-          { "label": "Polar Arctic Cyan", "value": "arctic" }
+          { "label": "Polar Arctic Cyan", "value": "arctic" },
+          { "label": "Night Vision Red (650nm)", "value": "nightvision" }
         ]
       },
       "visualquality": {

@@ -59,6 +59,12 @@ const THEME_VISUALIZER_PALETTES = {
     bottom: 'rgba(70, 148, 180, 0.04)',
     tip: 'rgba(244, 252, 255, 0.85)',
   },
+  nightvision: {
+    top: 'rgba(224, 68, 68, 0.90)',
+    mid: 'rgba(168, 28, 28, 0.62)',
+    bottom: 'rgba(92, 10, 10, 0.04)',
+    tip: 'rgba(238, 84, 84, 0.82)',
+  },
 };
 
 const CURVE_P0 = { x: 420, y: 1465 };

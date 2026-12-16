@@ -89,6 +89,11 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
   root.appendChild(refGroup);
 
+  // --- Sub-layer 1b: Long-Exposure Star & Planet Trails (Planetarium mode) ---
+  const trailsGroup = svgEl('g', { id: 'layer-star-trails', class: 'star-trails-layer' });
+  trailsGroup.style.display = 'none';
+  root.appendChild(trailsGroup);
+
   // --- Sub-layer 2: 88 Official IAU Constellations ---
   const constGroup = svgEl('g', { id: 'layer-constellations', class: 'constellation-layer' });
   root.appendChild(constGroup);
@@ -136,6 +141,9 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
   let selectedKey = null;
   let lastRenderSignature = '';
   let isDomeMode = false;
+  const trailHistory = new Map(); // id -> { color, isPlanet, points: [[x,y], ...] }
+  const trailPathPool = [];
+  let lastTrailViewKey = '';
 
   function attachInteractiveHandlers(el, getPayload) {
     el.classList.add('is-interactive');
@@ -416,6 +424,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       settings.showAltAzGrid,
       settings.showDeepSky,
       settings.showMilkyWay,
+      settings.showStarTrails,
       milkyWayOpacity.toFixed(2),
     ].join('|');
 
@@ -741,6 +750,75 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       }
     }
 
+    // 5. Long-Exposure Star & Planet Trails (Planetarium mode only)
+    const trailsEnabled = isDome && Boolean(settings.showStarTrails);
+    trailsGroup.style.display = trailsEnabled ? '' : 'none';
+    const trailViewKey = `${view.mode}|${fullView ? 1 : 0}|${Math.round((view.centerAzDeg ?? 180) * 10)}|${Math.round((view.centerAltDeg ?? 90) * 10)}|${(view.zoom ?? 1).toFixed(2)}|${snapshot.location.lat.toFixed(2)}|${snapshot.location.lon.toFixed(2)}`;
+    if (!trailsEnabled || trailViewKey !== lastTrailViewKey) {
+      trailHistory.clear();
+      lastTrailViewKey = trailViewKey;
+      for (const p of trailPathPool) p.style.display = 'none';
+    }
+    if (trailsEnabled) {
+      const MAX_PTS = 34;
+      const recordPt = (id, x, y, color, isPlanet) => {
+        let entry = trailHistory.get(id);
+        if (!entry) {
+          entry = { color, isPlanet, points: [] };
+          trailHistory.set(id, entry);
+        }
+        const pts = entry.points;
+        const last = pts[pts.length - 1];
+        if (last) {
+          const dist = Math.hypot(x - last[0], y - last[1]);
+          if (dist < 1.2) return;
+          if (dist > 180) pts.length = 0; // Break across projection wrap
+        }
+        pts.push([x, y]);
+        if (pts.length > MAX_PTS) pts.shift();
+      };
+
+      if (Array.isArray(pickableBrightStars)) {
+        const starCap = Math.min(36, pickableBrightStars.length);
+        for (let i = 0; i < starCap; i++) {
+          const bs = pickableBrightStars[i];
+          if (bs.x > 20 && bs.x < STAGE_W - 20 && bs.y > 20 && bs.y < STAGE_H - 20) {
+            recordPt(`s:${bs.star.hip || bs.star.displayName}`, bs.x, bs.y, 'var(--color-ink-sky)', false);
+          }
+        }
+      }
+      for (const [id, node] of planetNodes.entries()) {
+        if (node.root.style.display === 'none' || !node.currentBody) continue;
+        const pt = projectHorizontalToStage(node.currentBody.altDeg, node.currentBody.azDeg, view);
+        if (pt.inFront && pt.x > 20 && pt.x < STAGE_W - 20 && pt.y > 20 && pt.y < STAGE_H - 20) {
+          recordPt(`p:${id}`, pt.x, pt.y, node.currentBody.color || 'var(--color-accent-pale)', true);
+        }
+      }
+
+      let poolIdx = 0;
+      for (const entry of trailHistory.values()) {
+        if (entry.points.length < 2) continue;
+        let pathEl = trailPathPool[poolIdx++];
+        if (!pathEl) {
+          pathEl = svgEl('path', { class: 'star-trail-path', fill: 'none' });
+          trailsGroup.appendChild(pathEl);
+          trailPathPool.push(pathEl);
+        }
+        let d = `M ${fmt(entry.points[0][0])} ${fmt(entry.points[0][1])}`;
+        for (let i = 1; i < entry.points.length; i++) {
+          d += ` L ${fmt(entry.points[i][0])} ${fmt(entry.points[i][1])}`;
+        }
+        pathEl.style.display = '';
+        pathEl.setAttribute('d', d);
+        pathEl.setAttribute('stroke', entry.color);
+        pathEl.setAttribute('stroke-width', entry.isPlanet ? '1.8' : '1.05');
+        pathEl.setAttribute('stroke-opacity', entry.isPlanet ? '0.62' : '0.36');
+      }
+      for (let i = poolIdx; i < trailPathPool.length; i++) {
+        trailPathPool[i].style.display = 'none';
+      }
+    }
+
     syncSelectionClasses();
   }
 
@@ -797,11 +875,91 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     lastRenderSignature = '';
   }
 
+  function searchObject(rawQuery, snapshot, namedStars = []) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q || !snapshot?.matrices) return { found: false };
+    const { eqjToHor } = snapshot.matrices;
+
+    const selectAndReturn = (payload, altDeg, azDeg) => {
+      selectedKey = payload.selectionKey;
+      syncSelectionClasses();
+      if (onSelect) onSelect(payload);
+      return { found: true, name: payload.title, altDeg, azDeg, category: payload.category };
+    };
+
+    // 1. Solar System bodies (Sun, Moon, 7 planets)
+    const bodies = [
+      { id: 'sun', name: 'Sun', category: 'G2V Main-Sequence Star', ...snapshot.solar, mag: -26.74, distanceLabel: `${snapshot.solar.distanceAu.toFixed(4)} AU`, angularDiameterArcsec: 1920 },
+      { id: 'moon', name: 'Moon', category: `Earth Satellite · ${snapshot.lunar.phaseName}`, ...snapshot.lunar, mag: -12.6 * snapshot.lunar.illumination, distanceLabel: `${Math.round(snapshot.lunar.distanceKm).toLocaleString()} km`, angularDiameterArcsec: snapshot.lunar.angularDiameterArcmin * 60 },
+      ...(snapshot.solarSystem?.planets || []),
+    ];
+    const bodyMatch = bodies.find((b) => b.name.toLowerCase() === q)
+      || bodies.find((b) => b.name.toLowerCase().includes(q));
+    if (bodyMatch) {
+      return selectAndReturn({
+        type: bodyMatch.id === 'moon' ? 'moon' : bodyMatch.id === 'sun' ? 'sun' : 'planet',
+        selectionKey: `body:${bodyMatch.id}`,
+        title: bodyMatch.name,
+        category: bodyMatch.category,
+        subtitle: `Alt ${Math.round(bodyMatch.altDeg)}° · Az ${Math.round(bodyMatch.azDeg)}° (${formatCompassCardinal(bodyMatch.azDeg)})`,
+        data: bodyMatch,
+      }, bodyMatch.altDeg, bodyMatch.azDeg);
+    }
+
+    // 2. All 88 IAU Constellations
+    const conMatch = constellationItems.find((c) => c.name.toLowerCase() === q || c.id.toLowerCase() === q)
+      || constellationItems.find((c) => c.name.toLowerCase().includes(q));
+    if (conMatch) {
+      const h = rotateUnitToHorizontal(eqjToHor, conMatch.centerUnit[0], conMatch.centerUnit[1], conMatch.centerUnit[2], true);
+      return selectAndReturn({
+        type: 'constellation',
+        selectionKey: `constellation:${conMatch.id}`,
+        title: conMatch.name,
+        category: `IAU Constellation (${conMatch.id})`,
+        subtitle: `RA ${formatRightAscension(conMatch.raDeg / 15)} · Dec ${formatSignedDeg(conMatch.decDeg, 1)}`,
+        data: conMatch,
+      }, h.altDeg, h.azDeg);
+    }
+
+    // 3. Deep-Sky Objects (30 Messier/NGC)
+    const dsoMatch = DEEP_SKY_OBJECTS.find((d) => d.id.toLowerCase() === q || d.name.toLowerCase() === q)
+      || DEEP_SKY_OBJECTS.find((d) => d.id.toLowerCase().includes(q) || d.name.toLowerCase().includes(q));
+    if (dsoMatch) {
+      const h = rotateUnitToHorizontal(eqjToHor, dsoMatch.ux, dsoMatch.uy, dsoMatch.uz, true);
+      return selectAndReturn({
+        type: 'dso',
+        selectionKey: `dso:${dsoMatch.id}`,
+        title: `${dsoMatch.id} — ${dsoMatch.name}`,
+        category: `${dsoMatch.type} · ${dsoMatch.con}`,
+        subtitle: `Mag ${dsoMatch.mag.toFixed(1)} · ${dsoMatch.dist}`,
+        data: { ...dsoMatch, altDeg: h.altDeg, azDeg: h.azDeg },
+      }, h.altDeg, h.azDeg);
+    }
+
+    // 4. Named Bright Stars from Hipparcos catalog
+    const starMatch = namedStars.find((s) => (s.name || '').toLowerCase() === q || (s.displayName || '').toLowerCase() === q)
+      || namedStars.find((s) => (s.name || '').toLowerCase().includes(q) || (s.displayName || '').toLowerCase().includes(q));
+    if (starMatch) {
+      const h = rotateUnitToHorizontal(eqjToHor, starMatch.ux, starMatch.uy, starMatch.uz, true);
+      return selectAndReturn({
+        type: 'star',
+        selectionKey: `star:${starMatch.hip || starMatch.displayName}`,
+        title: starMatch.displayName || starMatch.name,
+        category: `Catalog Star · ${starMatch.con || 'IAU'}`,
+        subtitle: `Mag ${starMatch.mag.toFixed(2)} · Alt ${Math.round(h.altDeg)}° · Az ${Math.round(h.azDeg)}°`,
+        data: { star: starMatch, altDeg: h.altDeg, azDeg: h.azDeg },
+      }, h.altDeg, h.azDeg);
+    }
+
+    return { found: false };
+  }
+
   return {
     element: root,
     setConstellationsCatalog,
     update,
     animate,
+    searchObject,
     clearSelection,
     invalidate,
     getConstellations: () => constellationItems,

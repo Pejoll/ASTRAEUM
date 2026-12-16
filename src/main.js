@@ -234,6 +234,7 @@ function bootstrap() {
   let timeRate = 1;
   const TIME_RATES = [1, 60, 3600, 86400];
   let cachedBrightStars = null;
+  let catalogNamedStars = [];
 
   // Build SVG Layers: Real Sky (88 Constellations, Reference Lines, Planets, Stars) + Arcs + Medallions
   celestialSky = createCelestialSkyLayer(svg, {
@@ -390,6 +391,18 @@ function bootstrap() {
       }
       syncAstronomicalState(true);
     },
+    onSkySearch(query) {
+      const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
+      const res = celestialSky.searchObject(query, snap, catalogNamedStars);
+      if (!res.found) return res;
+      if (res.altDeg < 0 && !settings.get().planetariumFullView) {
+        settings.update({ planetariumFullView: true });
+      }
+      skyView.centerAzDeg = res.azDeg;
+      skyView.centerAltDeg = res.altDeg < 0 ? 90 : Math.max(12, Math.min(90, res.altDeg));
+      refreshSkyProjection(snap, true);
+      return res;
+    },
   });
 
   const interactions = createInteractionController({
@@ -493,6 +506,7 @@ function bootstrap() {
   // Load real Hipparcos star catalog (4,105 stars) & all 88 IAU constellations offline
   loadAstronomicalCatalogs(observatoryEngine.getSnapshot({ force: true }).time.julianYearsSinceJ2000)
     .then(({ stars, constellations }) => {
+      catalogNamedStars = stars.filter((s) => s.name || s.bf);
       cosmos.starfield.setCatalog(stars);
       celestialSky.setConstellationsCatalog(constellations);
       syncAstronomicalState(true);
@@ -578,7 +592,7 @@ function bootstrap() {
       'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
       'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
       'showMeridian', 'showHorizon', 'showZenithNadir', 'showAltAzGrid',
-      'showDeepSky', 'showMilkyWay', 'planetariumFullView', 'bortleClass',
+      'showDeepSky', 'showMilkyWay', 'showStarTrails', 'planetariumFullView', 'bortleClass',
     ];
     if (changed.some((k) => skyKeys.includes(k))) {
       syncAstronomicalState(true);

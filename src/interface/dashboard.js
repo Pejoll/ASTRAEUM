@@ -47,6 +47,7 @@ export function createDashboardController({
   onPlanetariumView = null,
   onCloseInspector = null,
   onTimeAction = null,
+  onSkySearch = null,
 } = {}) {
   const root = document.getElementById('astraeum-root');
   const modeButtons = Array.from(document.querySelectorAll('.mode-item[data-mode]'));
@@ -111,6 +112,7 @@ export function createDashboardController({
     obsStatusMsg: document.getElementById('obs-status-msg'),
     // Planetarium bar & Time-travel strip
     planetariumExit: document.getElementById('planetarium-exit-btn'),
+    skySearchInput: document.getElementById('sky-search-input'),
     timeTravelBar: document.getElementById('time-travel-bar'),
     timeLiveBtn: document.getElementById('time-live-btn'),
     timeSpeedBtn: document.getElementById('time-speed-btn'),
@@ -384,6 +386,7 @@ export function createDashboardController({
       kvRow('SUNRISE / SET', `${formatTimeInZone(solar.riseTime, tz, use24h)} / ${formatTimeInZone(solar.setTime, tz, use24h)}`),
       kvRow('MOONRISE / SET', `${formatTimeInZone(lunar.moonrise, tz, use24h)} / ${formatTimeInZone(lunar.moonset, tz, use24h)}`),
       kvRow('SOLAR ALT', `${solar.altDeg.toFixed(1)}° (${TWILIGHT_LABELS[solar.twilightPhase] || ''})`),
+      kvRow('EQ OF TIME', `${solar.equationOfTimeFormatted || '0m 00s'} (Apparent − Mean)`),
       kvRow('LUNAR ALT', `${lunar.altDeg.toFixed(1)}° (${lunar.illuminationPercent.toFixed(0)}%)`),
     ].join('');
   }
@@ -511,7 +514,7 @@ export function createDashboardController({
     setIfChanged(
       'statusEpoch',
       dom.statusEpoch,
-      `LMST ${ephemeris.lmstString || ephemeris.gmstString} · GMST ${ephemeris.gmstString} · δ☉ ${ephemeris.solarDecFormatted}`,
+      `LMST ${ephemeris.lmstString || ephemeris.gmstString} · GMST ${ephemeris.gmstString} · EoT ${ephemeris.equationOfTimeFormatted || '0m 00s'}`,
     );
 
     if (snapshot?.solar) {
@@ -526,7 +529,7 @@ export function createDashboardController({
     setIfChanged(
       'ephemerisSolar',
       dom.ephemerisSolar,
-      `RA ${ephemeris.solarRaFormatted} · DEC ${ephemeris.solarDecFormatted}${snapshot?.solar ? ` · ALT ${snapshot.solar.altDeg.toFixed(0)}°` : ''}`,
+      `RA ${ephemeris.solarRaFormatted} · DEC ${ephemeris.solarDecFormatted} · EoT ${ephemeris.equationOfTimeFormatted || '0m 00s'}`,
     );
     if (snapshot?.solar) {
       setIfChanged(
@@ -570,6 +573,24 @@ export function createDashboardController({
   if (dom.observerTrigger) dom.observerTrigger.addEventListener('click', () => setObserverOpen(!observerOpen));
   if (dom.observerClose) dom.observerClose.addEventListener('click', () => setObserverOpen(false));
   if (dom.planetariumExit) dom.planetariumExit.addEventListener('click', () => setMode('observatory'));
+
+  if (dom.skySearchInput) {
+    dom.skySearchInput.addEventListener('keydown', (e) => {
+      e.stopPropagation(); // Keep Space/G/H/etc. from triggering global wallpaper hotkeys while typing
+      if (e.key === 'Enter' && onSkySearch) {
+        const res = onSkySearch(dom.skySearchInput.value);
+        dom.skySearchInput.classList.toggle('is-miss', !res?.found);
+        if (res?.found) dom.skySearchInput.blur();
+      } else if (e.key === 'Escape') {
+        dom.skySearchInput.value = '';
+        dom.skySearchInput.classList.remove('is-miss');
+        dom.skySearchInput.blur();
+      }
+    });
+    dom.skySearchInput.addEventListener('input', () => {
+      dom.skySearchInput.classList.remove('is-miss');
+    });
+  }
 
   // Event card PREVIEW button delegation
   if (dom.eventsBody) {

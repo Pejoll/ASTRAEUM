@@ -143,6 +143,8 @@ test('8 & 9. Solar altitude at Greenwich June Solstice noon and valid sunrise/su
   const solsticeNoon = new Date('2026-06-21T12:01:00Z');
   const sol = computeSolarState(solsticeNoon, greenwich);
   assert.ok(Math.abs(sol.altDeg - 61.96) < 0.6, `Expected Greenwich June solstice noon Alt ~61.96°, got ${sol.altDeg}`);
+  assert.ok(sol.equationOfTimeMin > -18 && sol.equationOfTimeMin < 18, `Unexpected EoT: ${sol.equationOfTimeMin}`);
+  assert.match(sol.equationOfTimeFormatted, /^[+−]\d+m \d{2}s$/);
   assert.equal(sol.twilightPhase, 'day');
   assert.ok(sol.riseTime instanceof Date && sol.setTime instanceof Date);
   assert.ok(sol.riseTime.getTime() < sol.setTime.getTime(), 'Sunrise should precede sunset');

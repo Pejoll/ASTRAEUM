@@ -262,6 +262,15 @@ export function j2000ToHorizontal(raDeg, decDeg, astroTime, observer, pmRa = 0, 
   return rotateUnitToHorizontal(rot, ux, uy, uz, true);
 }
 
+export function formatEquationOfTime(minutes) {
+  if (!Number.isFinite(minutes)) return '0m 00s';
+  const sign = minutes >= 0 ? '+' : '−';
+  const totalSec = Math.round(Math.abs(minutes) * 60);
+  const m = Math.floor(totalSec / 60);
+  const s = totalSec % 60;
+  return `${sign}${m}m ${String(s).padStart(2, '0')}s`;
+}
+
 /**
  * Computes comprehensive solar position, twilight phase, and local rise/set times.
  */
@@ -333,6 +342,7 @@ export function computeSolarState(date, observer, cachedDaily = null) {
     iauConstellation: iauCon.name,
     iauSymbol: iauCon.symbol,
     equationOfTimeMin,
+    equationOfTimeFormatted: formatEquationOfTime(equationOfTimeMin),
     twilightPhase,
     visible: hor.altitude > -0.833,
     riseTime,

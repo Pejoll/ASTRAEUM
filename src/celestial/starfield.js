@@ -11,6 +11,7 @@ const THEME_STAR_TINTS = {
   crimson: new THREE.Color('#F7E2E7'),
   amber: new THREE.Color('#F7EBD9'),
   arctic: new THREE.Color('#E2F5FA'),
+  nightvision: new THREE.Color('#D93838'),
 };
 
 const VERTEX_SHADER = `

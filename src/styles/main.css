@@ -113,6 +113,20 @@
   --color-ink-horizon-muted: #3f6275;
 }
 
+/* Astronomer's 650nm Night-Vision Red — preserves dark adaptation */
+[data-theme='nightvision'] {
+  --color-bg-deep: #0b0202;
+  --color-bg-mid: #160404;
+  --color-bg-indigo: #240707;
+  --color-accent-primary: #b82525;
+  --color-accent-pale: #d94a4a;
+  --color-ink-sky: #e05252;
+  --color-ink-muted: #822828;
+  --color-mist-light: #eb6060;
+  --color-ink-horizon: #140303;
+  --color-ink-horizon-muted: #591616;
+}
+
 *,
 *::before,
 *::after {

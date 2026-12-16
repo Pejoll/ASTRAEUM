@@ -553,13 +553,45 @@
   gap: 4px;
 }
 
-.planetarium-group:first-child {
+.pbar-search {
+  width: 100%;
+  padding: 5px 6px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 28%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 78%, transparent);
+  color: var(--color-ink-sky);
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.12em;
+  outline: none;
+  transition: border-color 0.2s ease;
+}
+
+.pbar-search::placeholder {
+  color: color-mix(in srgb, var(--color-ink-muted) 80%, transparent);
+}
+
+.pbar-search:focus {
+  border-color: var(--color-mist-light);
+}
+
+.pbar-search.is-miss {
+  border-color: #e06060;
+}
+
+.star-trail-path {
+  fill: none;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+  pointer-events: none;
+}
+
+.planetarium-group:first-of-type {
   display: grid;
   grid-template-columns: 1fr 1fr;
   gap: 4px;
 }
 
-.planetarium-group:first-child [data-pview='zenith'] {
+.planetarium-group:first-of-type [data-pview='zenith'] {
   grid-column: span 2;
 }
 

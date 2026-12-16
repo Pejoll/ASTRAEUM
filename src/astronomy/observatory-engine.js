@@ -146,6 +146,8 @@ export function createObservatoryEngine(locationManager) {
         solarRaFormatted: solar.raFormatted,
         solarSector: solar.tropicalSector,
         solarIauConstellation: solar.iauConstellation,
+        equationOfTimeMin: solar.equationOfTimeMin,
+        equationOfTimeFormatted: solar.equationOfTimeFormatted,
         nextLunarEvent: lunar.nextLunarEvent,
         daysToNextEvent: lunar.daysToNextEvent,
         isApproximation: false,

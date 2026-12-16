@@ -17,6 +17,7 @@ const THEME_PARTICLE_COLORS = {
   crimson: { dust: 0xf5cbd4, streakHead: 0xfcf0f2, streakTail: 0xd47b8c },
   amber: { dust: 0xf5d9ba, streakHead: 0xfcf5ed, streakTail: 0xd9a066 },
   arctic: { dust: 0xc4eaf7, streakHead: 0xedf9fd, streakTail: 0x7bc4dc },
+  nightvision: { dust: 0xb82828, streakHead: 0xe64c4c, streakTail: 0x7d1414 },
 };
 
 const DUST_VERTEX_SHADER = `
