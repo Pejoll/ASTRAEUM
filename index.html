@@ -173,6 +173,17 @@
           </div>
         </aside>
 
+        <!-- Time-Travel / Epoch Preview Strip (visible in Planetarium mode or when previewing an event) -->
+        <div id="time-travel-bar" class="time-travel-bar" aria-label="Time travel controls">
+          <button type="button" class="pbar-btn" data-tstep="-86400000">−1D</button>
+          <button type="button" class="pbar-btn" data-tstep="-3600000">−1H</button>
+          <button type="button" class="pbar-btn is-active" id="time-live-btn">LIVE</button>
+          <button type="button" class="pbar-btn" data-tstep="3600000">+1H</button>
+          <button type="button" class="pbar-btn" data-tstep="86400000">+1D</button>
+          <button type="button" class="pbar-btn" id="time-speed-btn" title="Cycle simulation speed">1×</button>
+          <span class="time-travel-readout" id="time-travel-readout">REAL TIME</span>
+        </div>
+
         <!-- Planetarium Interactive Controls Bar (visible only in Planetarium mode) -->
         <nav id="planetarium-bar" class="planetarium-bar" aria-label="Planetarium controls">
           <div class="planetarium-group">

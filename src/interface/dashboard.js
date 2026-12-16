@@ -46,6 +46,7 @@ export function createDashboardController({
   onModeChange = null,
   onPlanetariumView = null,
   onCloseInspector = null,
+  onTimeAction = null,
 } = {}) {
   const root = document.getElementById('astraeum-root');
   const modeButtons = Array.from(document.querySelectorAll('.mode-item[data-mode]'));
@@ -108,8 +109,12 @@ export function createDashboardController({
     obsSaveBtn: document.getElementById('obs-save-btn'),
     obsAutoBtn: document.getElementById('obs-auto-btn'),
     obsStatusMsg: document.getElementById('obs-status-msg'),
-    // Planetarium bar
+    // Planetarium bar & Time-travel strip
     planetariumExit: document.getElementById('planetarium-exit-btn'),
+    timeTravelBar: document.getElementById('time-travel-bar'),
+    timeLiveBtn: document.getElementById('time-live-btn'),
+    timeSpeedBtn: document.getElementById('time-speed-btn'),
+    timeReadout: document.getElementById('time-travel-readout'),
   };
 
   const prev = {};
@@ -352,7 +357,10 @@ export function createDashboardController({
       html += `<div class="event-card ${ev.locallyVisible ? 'is-local' : ''}">
         <div class="event-card-top">
           <span class="event-name">${escapeHtml(ev.name)}</span>
-          <span class="event-badge ${badgeCls}">${badgeText}</span>
+          <div class="event-top-right">
+            <button type="button" class="event-preview-btn" data-preview-ms="${ev.date.getTime()}">PREVIEW</button>
+            <span class="event-badge ${badgeCls}">${badgeText}</span>
+          </div>
         </div>
         <div class="event-meta">${escapeHtml(ev.localTime)} · ${escapeHtml(daysTxt)}</div>
         <div class="event-meta event-utc">${escapeHtml(ev.utcTime)}</div>
@@ -563,6 +571,60 @@ export function createDashboardController({
   if (dom.observerClose) dom.observerClose.addEventListener('click', () => setObserverOpen(false));
   if (dom.planetariumExit) dom.planetariumExit.addEventListener('click', () => setMode('observatory'));
 
+  // Event card PREVIEW button delegation
+  if (dom.eventsBody) {
+    dom.eventsBody.addEventListener('click', (e) => {
+      const btn = e.target.closest('.event-preview-btn[data-preview-ms]');
+      if (!btn) return;
+      const targetMs = Number(btn.dataset.previewMs);
+      if (Number.isFinite(targetMs) && onTimeAction) {
+        onTimeAction({ jumpToMs: targetMs });
+        setEventsOpen(false);
+      }
+    });
+  }
+
+  // Time-travel strip buttons
+  document.querySelectorAll('[data-tstep]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const deltaMs = Number(btn.dataset.tstep);
+      if (Number.isFinite(deltaMs) && onTimeAction) onTimeAction({ stepMs: deltaMs });
+    });
+  });
+  if (dom.timeLiveBtn) {
+    dom.timeLiveBtn.addEventListener('click', () => {
+      if (onTimeAction) onTimeAction({ resetLive: true });
+    });
+  }
+  if (dom.timeSpeedBtn) {
+    dom.timeSpeedBtn.addEventListener('click', () => {
+      if (onTimeAction) onTimeAction({ cycleSpeed: true });
+    });
+  }
+
+  function updateTimeTravelUi({ isSimulated, speedRate, simDate, timeZone }) {
+    if (dom.timeTravelBar) {
+      dom.timeTravelBar.classList.toggle('is-simulated', Boolean(isSimulated));
+    }
+    if (dom.timeLiveBtn) {
+      dom.timeLiveBtn.classList.toggle('is-active', !isSimulated);
+    }
+    if (dom.timeSpeedBtn) {
+      dom.timeSpeedBtn.textContent = `${speedRate}×`;
+      dom.timeSpeedBtn.classList.toggle('is-active', speedRate > 1);
+    }
+    if (dom.timeReadout) {
+      if (!isSimulated) {
+        dom.timeReadout.textContent = 'REAL TIME';
+      } else {
+        const use24h = settingsStore ? settingsStore.get().clockFormat24h : true;
+        const dStr = simDate.toISOString().slice(0, 10);
+        const tStr = formatTimeInZone(simDate, timeZone, use24h);
+        dom.timeReadout.textContent = `SIM · ${dStr} ${tStr}`;
+      }
+    }
+  }
+
   if (dom.presetSelect && locationManager) {
     dom.presetSelect.addEventListener('change', () => {
       if (dom.presetSelect.value) {
@@ -651,6 +713,7 @@ export function createDashboardController({
     setObserverOpen,
     showTooltip,
     moveTooltip,
+    updateTimeTravelUi,
     getMode: () => currentMode,
     modeButtons,
   };

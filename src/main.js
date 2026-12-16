@@ -229,6 +229,9 @@ function bootstrap() {
   let onBatteryNow = false;
   let lastActivityMs = performance.now();
   let lastSyncSec = -1;
+  let lastSimWallMs = 0;
+  let timeRate = 1;
+  const TIME_RATES = [1, 60, 3600, 86400];
   let cachedBrightStars = null;
 
   // Build SVG Layers: Real Sky (88 Constellations, Reference Lines, Planets, Stars) + Arcs + Medallions
@@ -363,6 +366,21 @@ function bootstrap() {
     onCloseInspector() {
       celestialSky.clearSelection();
     },
+    onTimeAction({ stepMs, jumpToMs, resetLive, cycleSpeed }) {
+      if (resetLive) {
+        timeRate = 1;
+        observatoryEngine.setTimeOffsetMs(0);
+      } else if (Number.isFinite(jumpToMs)) {
+        timeRate = 1;
+        observatoryEngine.setTimeOffsetMs(jumpToMs - Date.now());
+      } else if (Number.isFinite(stepMs)) {
+        observatoryEngine.setTimeOffsetMs(observatoryEngine.getTimeOffsetMs() + stepMs);
+      } else if (cycleSpeed) {
+        const idx = TIME_RATES.indexOf(timeRate);
+        timeRate = TIME_RATES[(idx + 1) % TIME_RATES.length];
+      }
+      syncAstronomicalState(true);
+    },
   });
 
   const interactions = createInteractionController({
@@ -400,12 +418,21 @@ function bootstrap() {
     // 60 Hz: Smooth analog 3D horological clock hands
     cosmos.clock3d.setClockAngles(clock);
 
-    // 1 Hz: Cached scientific ephemeris, solar system, lunar, sidereal & environment update
+    // 1 Hz in real-time; ~10 Hz when fast-forwarding so sky/planets/clock animate smoothly
     const secStamp = Math.floor(nowDate.getTime() / 1000);
-    if (!force && secStamp === lastSyncSec) return;
+    const wallNow = performance.now();
+    const isSim = Math.abs(observatoryEngine.getTimeOffsetMs()) > 1000 || timeRate > 1;
+    if (!force) {
+      if (timeRate > 1) {
+        if (wallNow - lastSimWallMs < 95) return;
+      } else if (secStamp === lastSyncSec) {
+        return;
+      }
+    }
     lastSyncSec = secStamp;
+    lastSimWallMs = wallNow;
 
-    const snapshot = observatoryEngine.getSnapshot({ force, use24h: st.clockFormat24h, nowDate });
+    const snapshot = observatoryEngine.getSnapshot({ force: force || timeRate > 1, use24h: st.clockFormat24h, nowDate });
 
     moon.update(snapshot.lunar);
     compass.setSidereal(snapshot.time.lmstDeg, snapshot.time.lmstString, 'LMST');
@@ -439,6 +466,12 @@ function bootstrap() {
       ephemeris: snapshot.ephemeris,
       snapshot,
     });
+    dashboard.updateTimeTravelUi({
+      isSimulated: isSim,
+      speedRate: timeRate,
+      simDate: nowDate,
+      timeZone: snapshot.location.timeZone,
+    });
 
     recomputeEffectivePowerState();
   }
@@ -466,6 +499,9 @@ function bootstrap() {
 
   loop.subscribe((dt) => {
     const state = settings.get();
+    if (timeRate > 1) {
+      observatoryEngine.setTimeOffsetMs(observatoryEngine.getTimeOffsetMs() + dt * (timeRate - 1) * 1000);
+    }
     syncAstronomicalState(false);
     celestialSky.animate(dt, state.animationSpeed, state.ambientGlow);
     if (audioVisualizer) {

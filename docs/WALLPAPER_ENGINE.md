@@ -41,6 +41,9 @@ ASTRAEUM implements the documented Wallpaper Engine Web Wallpaper specification:
 | `showhorizon` | `bool` | `true` | Show true local horizon line & cardinal markers. |
 | `showcelestialequator` | `bool` | `false` | Show Celestial Equator (`Dec = 0°`). |
 | `showgalacticplane` | `bool` | `false` | Show Galactic Plane (`b = 0°`). |
+| `showdeepsky` | `bool` | `true` | Show 30 Messier / NGC Deep-Sky Objects in Celestial & Planetarium modes. |
+| `showmilkyway` | `bool` | `true` | Show subtle Milky Way galactic band (modulated by Bortle class). |
+| `bortleclass` | `slider` | `4` | Light pollution scale (`1` Dark Sky `mag 5.8` – `9` Inner City `mag 2.85`). |
 | `observerpreset` | `combo` | `sungai-petani` | Quick global observatory preset or `custom`. |
 | `observerlat` | `textinput` | `5.647` | Custom observer latitude in degrees (`-89.99` to `+89.99`). |
 | `observerlon` | `textinput` | `100.4877` | Custom observer longitude in degrees (`-180` to `+180`). |
