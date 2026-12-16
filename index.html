@@ -192,36 +192,37 @@
             class="pbar-search"
             placeholder="FIND SKY..."
             aria-label="Search stars, planets, constellations, or Messier objects"
+            data-tip="Search any star, planet, constellation, or Messier object and press Enter"
             autocomplete="off"
           />
           <div class="planetarium-group">
-            <button type="button" class="pbar-btn is-active" data-pview="zenith">DOME</button>
-            <button type="button" class="pbar-btn" data-pview="N">N</button>
-            <button type="button" class="pbar-btn" data-pview="E">E</button>
-            <button type="button" class="pbar-btn" data-pview="S">S</button>
-            <button type="button" class="pbar-btn" data-pview="W">W</button>
-            <button type="button" class="pbar-btn" data-pzoom="in">+</button>
-            <button type="button" class="pbar-btn" data-pzoom="out">−</button>
+            <button type="button" class="pbar-btn is-active" data-pview="zenith" data-tip="Full overhead sky dome centered on your local zenith">DOME</button>
+            <button type="button" class="pbar-btn" data-pview="N" data-tip="Look toward the Northern horizon">N</button>
+            <button type="button" class="pbar-btn" data-pview="E" data-tip="Look toward the Eastern horizon (where objects rise)">E</button>
+            <button type="button" class="pbar-btn" data-pview="S" data-tip="Look toward the Southern horizon">S</button>
+            <button type="button" class="pbar-btn" data-pview="W" data-tip="Look toward the Western horizon (where objects set)">W</button>
+            <button type="button" class="pbar-btn" data-pzoom="in" data-tip="Zoom in on the sky dome">+</button>
+            <button type="button" class="pbar-btn" data-pzoom="out" data-tip="Zoom out for a wider sky view">−</button>
           </div>
           <div class="planetarium-divider" aria-hidden="true"></div>
           <div class="planetarium-group">
-            <button type="button" class="pbar-toggle" data-ptoggle="planetariumFullView">FULL VIEW</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showConstellationLabels">CONST</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showStarLabels">STARS</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showPlanetLabels">PLANETS</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showDeepSky">DEEP SKY</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showMilkyWay">MILKY WAY</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showStarTrails">TRAILS</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialEquator">EQUATOR</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showEcliptic">ECLIPTIC</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showGalacticPlane">GALACTIC</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showHorizon">HORIZON</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showMeridian">MERIDIAN</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialPoles">POLES</button>
-            <button type="button" class="pbar-toggle" data-ptoggle="showAltAzGrid">GRID</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="planetariumFullView" data-tip="Show all 360° of sky including objects below the horizon; hides visualizer">FULL VIEW</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showConstellationLabels" data-tip="Show or hide the 88 IAU constellation names">CONST</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showStarLabels" data-tip="Show or hide bright catalog star names">STARS</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showPlanetLabels" data-tip="Show or hide Sun, Moon, and planet labels">PLANETS</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showDeepSky" data-tip="Toggle 30 Messier & NGC nebulae, galaxies, and star clusters">DEEP SKY</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showMilkyWay" data-tip="Toggle the WebGL Milky Way galactic star-dust band">MILKY WAY</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showStarTrails" data-tip="Leave long-exposure motion trails behind bright stars and planets">TRAILS</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialEquator" data-tip="Projection of Earth's equator onto the celestial sphere (0° Dec)">EQUATOR</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showEcliptic" data-tip="Apparent annual path of the Sun and zodiac across the sky">ECLIPTIC</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showGalacticPlane" data-tip="Central plane of the Milky Way galaxy (0° Galactic latitude)">GALACTIC</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showHorizon" data-tip="Observer's local 0° horizon ring and cardinal compass points">HORIZON</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showMeridian" data-tip="North–South arc through zenith where objects reach peak altitude">MERIDIAN</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showCelestialPoles" data-tip="Mark the North and South Celestial Poles (Earth's rotation axis)">POLES</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="showAltAzGrid" data-tip="Overlay 30° and 60° local altitude reference circles">GRID</button>
           </div>
           <div class="planetarium-divider" aria-hidden="true"></div>
-          <button type="button" class="pbar-btn" id="planetarium-exit-btn">RETURN</button>
+          <button type="button" class="pbar-btn" id="planetarium-exit-btn" data-tip="Return to Observatory mechanical clock mode">RETURN</button>
         </nav>
 
         <section class="primary-readout" aria-label="Local astronomical time">

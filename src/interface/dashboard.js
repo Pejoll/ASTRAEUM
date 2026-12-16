@@ -716,6 +716,19 @@ export function createDashboardController({
     });
   });
 
+  // Hover explanations for Planetarium left-rail controls
+  document.querySelectorAll('#planetarium-bar [data-tip]').forEach((el) => {
+    el.addEventListener('pointerenter', (e) => {
+      const label = el.tagName === 'INPUT' ? 'SKY SEARCH' : el.textContent.trim();
+      showTooltip(
+        { title: label, category: 'PLANETARIUM CONTROL', subtitle: el.dataset.tip },
+        e.clientX,
+        e.clientY,
+      );
+    });
+    el.addEventListener('pointerleave', () => showTooltip(null));
+  });
+
   if (settingsStore) {
     settingsStore.subscribe(() => syncPlanetariumToggleButtons());
     syncPlanetariumToggleButtons();
