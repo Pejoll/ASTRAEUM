@@ -88,6 +88,8 @@ export function createAudioVisualizer(
   let simTime = 0;
   let smoothedBass = 0;
   let clearedWhileOff = false;
+  let visualizerMode = 'ecliptic'; // 'ecliptic' | 'dome'
+  let domeZoom = 1.0;
 
   // Fixed pre-allocated typed buffers (zero GC pressure in audio callback & rAF loop)
   const rawBins = new Float32Array(BAR_COUNT);
@@ -99,14 +101,31 @@ export function createAudioVisualizer(
     return sampleLowerEcliptic(t);
   });
 
-  // Pre-build 1 reusable gradient in 2560x1440 stage space per theme (zero per-frame gradient allocations!)
+  // 72 radial unit directions around the Planetarium horizon dome circle (center 1280, 720)
+  const DOME_CX = 1280;
+  const DOME_CY = 720;
+  const DOME_BASE_R = 640;
+  const domeDirs = Array.from({ length: BAR_COUNT }, (_, i) => {
+    const angle = (i / BAR_COUNT) * Math.PI * 2 - Math.PI * 0.5;
+    return { nx: Math.cos(angle), ny: Math.sin(angle) };
+  });
+
+  // Pre-build 1 reusable gradient per mode per theme (zero per-frame gradient allocations!)
   let sharedBarGrad = null;
+  let sharedDomeGrad = null;
   function rebuildSharedGradient() {
     const g = ctx.createLinearGradient(1500, 725, 1500, 1580);
     g.addColorStop(0, palette.top);
     g.addColorStop(0.55, palette.mid);
     g.addColorStop(1, palette.bottom);
     sharedBarGrad = g;
+
+    const r0 = DOME_BASE_R * domeZoom;
+    const rg = ctx.createRadialGradient(DOME_CX, DOME_CY, r0, DOME_CX, DOME_CY, r0 + 210);
+    rg.addColorStop(0, palette.top);
+    rg.addColorStop(0.55, palette.mid);
+    rg.addColorStop(1, palette.bottom);
+    sharedDomeGrad = rg;
   }
   rebuildSharedGradient();
 
@@ -215,22 +234,38 @@ export function createAudioVisualizer(
     ctx.scale(scale, scale);
 
     const glowFactor = Math.min(1.3, Math.max(0.25, currentGlow));
-    const maxBarLen = 290;
+    const isDome = visualizerMode === 'dome';
+    const maxBarLen = isDome ? 185 : 290;
+    const domeR = DOME_BASE_R * domeZoom;
 
-    // Pass 1: Outer luminous bars (uses 1 shared gradient, batched line settings)
-    ctx.strokeStyle = sharedBarGrad;
-    ctx.lineWidth = 8.5;
+    // Pass 1: Outer luminous bars (uses 1 shared gradient)
+    ctx.strokeStyle = isDome ? sharedDomeGrad : sharedBarGrad;
+    ctx.lineWidth = isDome ? 7.0 : 8.5;
     ctx.lineCap = 'round';
     for (let i = 0; i < BAR_COUNT; i++) {
       const v = Math.min(1.35, smoothed[i]);
-      const barLen = 10 + v * maxBarLen;
+      const barLen = (isDome ? 8 : 10) + v * maxBarLen;
       if (barLen <= 10.5 && hasLiveAudioEngine) continue;
 
-      const a = anchors[i];
+      let sx, sy, nx, ny;
+      if (isDome) {
+        const d = domeDirs[i];
+        nx = d.nx;
+        ny = d.ny;
+        sx = DOME_CX + nx * (domeR + 2);
+        sy = DOME_CY + ny * (domeR + 2);
+      } else {
+        const a = anchors[i];
+        sx = a.x;
+        sy = a.y + 2;
+        nx = a.nx;
+        ny = a.ny;
+      }
+
       ctx.globalAlpha = Math.min(0.92, (0.34 + v * 0.58) * glowFactor);
       ctx.beginPath();
-      ctx.moveTo(a.x, a.y + 2);
-      ctx.lineTo(a.x + a.nx * barLen, a.y + a.ny * barLen);
+      ctx.moveTo(sx, sy);
+      ctx.lineTo(sx + nx * barLen, sy + ny * barLen);
       ctx.stroke();
     }
 
@@ -241,11 +276,20 @@ export function createAudioVisualizer(
     ctx.beginPath();
     for (let i = 0; i < BAR_COUNT; i++) {
       const v = Math.min(1.35, smoothed[i]);
-      const barLen = 10 + v * maxBarLen;
+      const barLen = (isDome ? 8 : 10) + v * maxBarLen;
       if (barLen <= 10.5 && hasLiveAudioEngine) continue;
-      const a = anchors[i];
-      ctx.moveTo(a.x, a.y + 2);
-      ctx.lineTo(a.x + a.nx * (barLen * 0.65), a.y + a.ny * (barLen * 0.65));
+
+      if (isDome) {
+        const d = domeDirs[i];
+        const sx = DOME_CX + d.nx * (domeR + 2);
+        const sy = DOME_CY + d.ny * (domeR + 2);
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + d.nx * (barLen * 0.65), sy + d.ny * (barLen * 0.65));
+      } else {
+        const a = anchors[i];
+        ctx.moveTo(a.x, a.y + 2);
+        ctx.lineTo(a.x + a.nx * (barLen * 0.65), a.y + a.ny * (barLen * 0.65));
+      }
     }
     ctx.stroke();
 
@@ -255,6 +299,14 @@ export function createAudioVisualizer(
   return {
     resize,
     update,
+    setMode(nextMode, nextZoom = domeZoom) {
+      const m = nextMode === 'dome' ? 'dome' : 'ecliptic';
+      const z = Math.max(0.6, Math.min(3.0, Number(nextZoom) || 1.0));
+      const zoomChanged = Math.abs(z - domeZoom) > 0.001;
+      visualizerMode = m;
+      domeZoom = z;
+      if (zoomChanged) rebuildSharedGradient();
+    },
     setPaused(paused) {
       isVisualizerPaused = Boolean(paused);
     },

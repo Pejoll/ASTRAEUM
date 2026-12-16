@@ -319,6 +319,9 @@ function bootstrap() {
         skyView.centerAzDeg = locationManager.getActive().lat < 0 ? 0 : 180;
         skyView.zoom = 1.0;
       }
+      if (audioVisualizer) {
+        audioVisualizer.setMode(isPlanetarium ? 'dome' : 'ecliptic', skyView.zoom);
+      }
       const snap = observatoryEngine.getSnapshot({ force: true, use24h: settings.get().clockFormat24h });
       refreshSkyProjection(snap, true);
     },
@@ -341,6 +344,9 @@ function bootstrap() {
       }
       if (zoomDelta) {
         skyView.zoom = Math.max(0.65, Math.min(2.6, skyView.zoom + zoomDelta));
+      }
+      if (audioVisualizer && dashboard.getMode() === 'planetarium') {
+        audioVisualizer.setMode('dome', skyView.zoom);
       }
       const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
       refreshSkyProjection(snap, true);
