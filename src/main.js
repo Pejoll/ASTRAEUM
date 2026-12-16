@@ -433,7 +433,7 @@ function bootstrap() {
     const isSim = Math.abs(observatoryEngine.getTimeOffsetMs()) > 1000 || timeRate > 1;
     if (!force) {
       if (timeRate > 1) {
-        if (wallNow - lastSimWallMs < 95) return;
+        if (wallNow - lastSimWallMs < 66) return;
       } else if (secStamp === lastSyncSec) {
         return;
       }
@@ -441,7 +441,12 @@ function bootstrap() {
     lastSyncSec = secStamp;
     lastSimWallMs = wallNow;
 
-    const snapshot = observatoryEngine.getSnapshot({ force: force || timeRate > 1, use24h: st.clockFormat24h, nowDate });
+    const snapshot = observatoryEngine.getSnapshot({
+      force: force || timeRate > 1,
+      use24h: st.clockFormat24h,
+      nowDate,
+      fastForward: timeRate > 1,
+    });
 
     moon.update(snapshot.lunar);
     compass.setSidereal(snapshot.time.lmstDeg, snapshot.time.lmstString, 'LMST');

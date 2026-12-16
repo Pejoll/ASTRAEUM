@@ -46,7 +46,7 @@ export function createObservatoryEngine(locationManager) {
   /**
    * Computes (or returns cached 1 Hz) full astronomical snapshot for the active observer.
    */
-  function getSnapshot({ force = false, use24h = true, nowDate = null } = {}) {
+  function getSnapshot({ force = false, use24h = true, nowDate = null, fastForward = false } = {}) {
     const date = nowDate || getNowDate();
     const nowWall = date.getTime();
     if (!force && lastSnapshot && Math.abs(nowWall - lastComputeMs) < 950) {
@@ -56,8 +56,9 @@ export function createObservatoryEngine(locationManager) {
     const loc = locationManager.getActive();
     const observer = makeObserver(loc);
     const dailyKey = makeDailyKey(date, loc, use24h);
+    const hasDailyCache = Boolean(cachedSolarDaily && cachedLunarDaily && cachedPlanetRS);
 
-    if (dailyKey !== lastDailyKey) {
+    if (dailyKey !== lastDailyKey && (!fastForward || !hasDailyCache)) {
       lastDailyKey = dailyKey;
       const fullSolar = computeSolarState(date, observer, null);
       cachedSolarDaily = {
@@ -77,6 +78,15 @@ export function createObservatoryEngine(locationManager) {
       const eclSearch = Astronomy.MakeTime(new Date(date.getTime() - 6 * 3600000));
       cachedNextSolarEclipse = Astronomy.SearchGlobalSolarEclipse(eclSearch);
       cachedNextLunarEclipse = Astronomy.SearchLunarEclipse(eclSearch);
+    } else if (fastForward) {
+      // Advance eclipse peaks only after passing them so 3D eclipse visuals stay accurate without daily calendar stalls
+      const nowMs = date.getTime();
+      if (!cachedNextSolarEclipse || nowMs > cachedNextSolarEclipse.peak.date.getTime() + 3 * 3600000) {
+        cachedNextSolarEclipse = Astronomy.SearchGlobalSolarEclipse(Astronomy.MakeTime(new Date(nowMs - 6 * 3600000)));
+      }
+      if (!cachedNextLunarEclipse || nowMs > cachedNextLunarEclipse.peak.date.getTime() + 3 * 3600000) {
+        cachedNextLunarEclipse = Astronomy.SearchLunarEclipse(Astronomy.MakeTime(new Date(nowMs - 6 * 3600000)));
+      }
     }
 
     // Live eclipse state (active within ±2.5 hours of exact global/lunar eclipse peak)
@@ -155,7 +165,7 @@ export function createObservatoryEngine(locationManager) {
     getNowDate,
     setTimeOffsetMs(ms) {
       timeOffsetMs = Number.isFinite(ms) ? ms : 0;
-      invalidateCache();
+      lastComputeMs = -Infinity;
     },
     getTimeOffsetMs: () => timeOffsetMs,
   };
