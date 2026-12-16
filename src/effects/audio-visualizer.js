@@ -270,26 +270,43 @@ export function createAudioVisualizer(
         ctx.closePath();
       };
 
-      // Filled radial aurora wave (evenodd punches out the clean inner horizon circle)
+      // 1. Soft radial aurora wave fill behind the bars
       buildWavePath(1.0, 0);
       ctx.moveTo(DOME_CX + domeR, DOME_CY);
       ctx.arc(DOME_CX, DOME_CY, domeR, 0, Math.PI * 2, true);
       ctx.fillStyle = sharedDomeGrad;
-      ctx.globalAlpha = Math.min(0.72, 0.52 * glowFactor);
+      ctx.globalAlpha = Math.min(0.46, 0.34 * glowFactor);
       ctx.fill('evenodd');
 
-      // Crisp luminous primary wave crest outline
+      // 2. 72 crisp outward radial bars anchored to the horizon circle
+      ctx.strokeStyle = sharedDomeGrad;
+      ctx.lineWidth = 5.5;
+      ctx.lineCap = 'round';
+      for (let i = 0; i < BAR_COUNT; i++) {
+        const v = Math.min(1.35, smoothed[i]);
+        const barLen = 6 + v * maxWave;
+        if (barLen <= 6.5 && hasLiveAudioEngine) continue;
+        const d = domeDirs[i];
+        const sx = DOME_CX + d.nx * (domeR + 2);
+        const sy = DOME_CY + d.ny * (domeR + 2);
+        ctx.globalAlpha = Math.min(0.9, (0.32 + v * 0.56) * glowFactor);
+        ctx.beginPath();
+        ctx.moveTo(sx, sy);
+        ctx.lineTo(sx + d.nx * barLen, sy + d.ny * barLen);
+        ctx.stroke();
+      }
+
+      // 3. Crisp luminous primary wave crest connecting the bar peaks + subtle inner echo
       buildWavePath(1.0, 0);
       ctx.strokeStyle = palette.tip;
-      ctx.lineWidth = 2.4;
-      ctx.globalAlpha = Math.min(0.92, 0.78 * glowFactor);
+      ctx.lineWidth = 2.0;
+      ctx.globalAlpha = Math.min(0.9, 0.74 * glowFactor);
       ctx.stroke();
 
-      // Subtle inner harmonic echo wave
       buildWavePath(0.58, 2);
       ctx.strokeStyle = palette.mid;
-      ctx.lineWidth = 1.4;
-      ctx.globalAlpha = Math.min(0.65, 0.48 * glowFactor);
+      ctx.lineWidth = 1.2;
+      ctx.globalAlpha = Math.min(0.55, 0.4 * glowFactor);
       ctx.stroke();
 
       ctx.restore();
