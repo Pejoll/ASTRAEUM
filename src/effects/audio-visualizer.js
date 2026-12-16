@@ -235,37 +235,83 @@ export function createAudioVisualizer(
 
     const glowFactor = Math.min(1.3, Math.max(0.25, currentGlow));
     const isDome = visualizerMode === 'dome';
-    const maxBarLen = isDome ? 185 : 290;
-    const domeR = DOME_BASE_R * domeZoom;
+
+    if (isDome) {
+      // Smooth closed radial wave radiating outward around the 360° Planetarium horizon circle
+      const domeR = DOME_BASE_R * domeZoom;
+      const maxWave = 175;
+
+      const buildWavePath = (ampScale, phaseShift) => {
+        ctx.beginPath();
+        for (let i = 0; i < BAR_COUNT; i++) {
+          const prevIdx = (i - 1 + BAR_COUNT) % BAR_COUNT;
+          const nextIdx = (i + 1) % BAR_COUNT;
+          // 3-tap circular smoothing so the 360° wave wraps seamlessly with zero seam kink
+          const v = (smoothed[prevIdx] * 0.25 + smoothed[i] * 0.5 + smoothed[nextIdx] * 0.25);
+          const r = domeR + 6 + Math.min(1.35, v) * maxWave * ampScale;
+          const d = domeDirs[(i + phaseShift) % BAR_COUNT];
+          const x = DOME_CX + d.nx * r;
+          const y = DOME_CY + d.ny * r;
+
+          const vNext = (smoothed[i] * 0.25 + smoothed[nextIdx] * 0.5 + smoothed[(nextIdx + 1) % BAR_COUNT] * 0.25);
+          const rNext = domeR + 6 + Math.min(1.35, vNext) * maxWave * ampScale;
+          const dNext = domeDirs[(nextIdx + phaseShift) % BAR_COUNT];
+          const midX = (x + DOME_CX + dNext.nx * rNext) * 0.5;
+          const midY = (y + DOME_CY + dNext.ny * rNext) * 0.5;
+
+          if (i === 0) {
+            const dPrev = domeDirs[(prevIdx + phaseShift) % BAR_COUNT];
+            const vPrev = (smoothed[(prevIdx - 1 + BAR_COUNT) % BAR_COUNT] * 0.25 + smoothed[prevIdx] * 0.5 + smoothed[i] * 0.25);
+            const rPrev = domeR + 6 + Math.min(1.35, vPrev) * maxWave * ampScale;
+            ctx.moveTo((DOME_CX + dPrev.nx * rPrev + x) * 0.5, (DOME_CY + dPrev.ny * rPrev + y) * 0.5);
+          }
+          ctx.quadraticCurveTo(x, y, midX, midY);
+        }
+        ctx.closePath();
+      };
+
+      // Filled radial aurora wave (evenodd punches out the clean inner horizon circle)
+      buildWavePath(1.0, 0);
+      ctx.moveTo(DOME_CX + domeR, DOME_CY);
+      ctx.arc(DOME_CX, DOME_CY, domeR, 0, Math.PI * 2, true);
+      ctx.fillStyle = sharedDomeGrad;
+      ctx.globalAlpha = Math.min(0.72, 0.52 * glowFactor);
+      ctx.fill('evenodd');
+
+      // Crisp luminous primary wave crest outline
+      buildWavePath(1.0, 0);
+      ctx.strokeStyle = palette.tip;
+      ctx.lineWidth = 2.4;
+      ctx.globalAlpha = Math.min(0.92, 0.78 * glowFactor);
+      ctx.stroke();
+
+      // Subtle inner harmonic echo wave
+      buildWavePath(0.58, 2);
+      ctx.strokeStyle = palette.mid;
+      ctx.lineWidth = 1.4;
+      ctx.globalAlpha = Math.min(0.65, 0.48 * glowFactor);
+      ctx.stroke();
+
+      ctx.restore();
+      return;
+    }
+
+    const maxBarLen = 290;
 
     // Pass 1: Outer luminous bars (uses 1 shared gradient)
-    ctx.strokeStyle = isDome ? sharedDomeGrad : sharedBarGrad;
-    ctx.lineWidth = isDome ? 7.0 : 8.5;
+    ctx.strokeStyle = sharedBarGrad;
+    ctx.lineWidth = 8.5;
     ctx.lineCap = 'round';
     for (let i = 0; i < BAR_COUNT; i++) {
       const v = Math.min(1.35, smoothed[i]);
-      const barLen = (isDome ? 8 : 10) + v * maxBarLen;
+      const barLen = 10 + v * maxBarLen;
       if (barLen <= 10.5 && hasLiveAudioEngine) continue;
 
-      let sx, sy, nx, ny;
-      if (isDome) {
-        const d = domeDirs[i];
-        nx = d.nx;
-        ny = d.ny;
-        sx = DOME_CX + nx * (domeR + 2);
-        sy = DOME_CY + ny * (domeR + 2);
-      } else {
-        const a = anchors[i];
-        sx = a.x;
-        sy = a.y + 2;
-        nx = a.nx;
-        ny = a.ny;
-      }
-
+      const a = anchors[i];
       ctx.globalAlpha = Math.min(0.92, (0.34 + v * 0.58) * glowFactor);
       ctx.beginPath();
-      ctx.moveTo(sx, sy);
-      ctx.lineTo(sx + nx * barLen, sy + ny * barLen);
+      ctx.moveTo(a.x, a.y + 2);
+      ctx.lineTo(a.x + a.nx * barLen, a.y + 2 + a.ny * barLen);
       ctx.stroke();
     }
 
@@ -276,20 +322,11 @@ export function createAudioVisualizer(
     ctx.beginPath();
     for (let i = 0; i < BAR_COUNT; i++) {
       const v = Math.min(1.35, smoothed[i]);
-      const barLen = (isDome ? 8 : 10) + v * maxBarLen;
+      const barLen = 10 + v * maxBarLen;
       if (barLen <= 10.5 && hasLiveAudioEngine) continue;
-
-      if (isDome) {
-        const d = domeDirs[i];
-        const sx = DOME_CX + d.nx * (domeR + 2);
-        const sy = DOME_CY + d.ny * (domeR + 2);
-        ctx.moveTo(sx, sy);
-        ctx.lineTo(sx + d.nx * (barLen * 0.65), sy + d.ny * (barLen * 0.65));
-      } else {
-        const a = anchors[i];
-        ctx.moveTo(a.x, a.y + 2);
-        ctx.lineTo(a.x + a.nx * (barLen * 0.65), a.y + a.ny * (barLen * 0.65));
-      }
+      const a = anchors[i];
+      ctx.moveTo(a.x, a.y + 2);
+      ctx.lineTo(a.x + a.nx * (barLen * 0.65), a.y + 2 + a.ny * (barLen * 0.65));
     }
     ctx.stroke();
 
