@@ -406,6 +406,7 @@ function bootstrap() {
       solarEclipticLonDeg: snapshot.solar.eclipticLonDeg,
       lunarPhaseAngleDeg: snapshot.lunar.phaseAngleDeg,
       lunarIllumination: snapshot.lunar.illumination,
+      eclipseState: snapshot.eclipseState,
     });
 
     // Dynamic solar-altitude day / twilight / night environment

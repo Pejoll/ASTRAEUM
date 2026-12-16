@@ -660,53 +660,66 @@ export function createClock3D(
   ]);
   clockRoot.add(shardGlints);
 
-  // --- Concentric Astronomical Complication Indicators (Sidereal / Solar Ecliptic / Lunar Phase) ---
+  // --- 3D Sculpted Concentric Astronomical Complication Orbs (Sidereal / Solar / Lunar + Live Eclipse) ---
   const astroRingsGroup = new THREE.Group();
   astroRingsGroup.name = 'astraeum_astro_complication_rings';
   astroRingsGroup.visible = currentAstroRings;
 
-  // Fine concentric sidereal & ecliptic track hairlines seated cleanly in the upper bezel plane
-  const siderealTrackGeo = new THREE.RingGeometry(0.654, 0.660, 96);
+  // Fine 3D machined sidereal track torus seated cleanly in the upper bezel plane
+  const siderealTrackGeo = new THREE.TorusGeometry(0.657, 0.0035, 8, 96);
   const siderealTrackMat = new THREE.MeshBasicMaterial({
     color: palette.rimColor,
     transparent: true,
     opacity: 0.34,
     depthWrite: false,
-    side: THREE.DoubleSide,
   });
   const siderealTrack = new THREE.Mesh(siderealTrackGeo, siderealTrackMat);
   siderealTrack.position.z = 0.036;
   astroRingsGroup.add(siderealTrack);
 
-  // 1. Sidereal LMST pointer (slender celestial-silver diamond seated at r=0.657)
+  // 1. Sidereal LMST 3D faceted diamond jewel seated at r = 0.657
   const siderealPivot = new THREE.Group();
-  siderealPivot.position.z = 0.042;
-  const siderealMarkerGeo = new THREE.CircleGeometry(0.026, 4);
-  const siderealMarkerMat = new THREE.MeshBasicMaterial({ color: palette.edgeBright, transparent: true, opacity: 0.92, depthWrite: false });
-  const siderealMarker = new THREE.Mesh(siderealMarkerGeo, siderealMarkerMat);
+  siderealPivot.position.z = 0.044;
+  const siderealMarkerGeo = new THREE.OctahedronGeometry(0.025, 0);
+  siderealMarkerGeo.scale(0.85, 1.25, 0.55);
+  const siderealMarker = new THREE.Mesh(siderealMarkerGeo, materials.mechSilver);
   siderealMarker.position.y = 0.657;
   siderealPivot.add(siderealMarker);
   astroRingsGroup.add(siderealPivot);
 
-  // 2. Solar Ecliptic Longitude indicator (warm gilded sun-disc + halo on inner ecliptic bezel r=0.612)
+  // 2. Solar Ecliptic 3D sculpted gold orb + 3D torus corona bezel at r = 0.612
   const solarPivot = new THREE.Group();
-  solarPivot.position.z = 0.044;
-  const solarDiscGeo = new THREE.CircleGeometry(0.028, 24);
-  const solarDiscMat = new THREE.MeshBasicMaterial({ color: 0xffe4a3, transparent: true, opacity: 0.95, depthWrite: false });
-  const solarDisc = new THREE.Mesh(solarDiscGeo, solarDiscMat);
+  solarPivot.position.z = 0.048;
+  const solarDiscGeo = new THREE.SphereGeometry(0.026, 20, 16);
+  const solarDisc = new THREE.Mesh(solarDiscGeo, materials.mechHeroGold);
   solarDisc.position.y = 0.612;
-  const solarRingGeo = new THREE.RingGeometry(0.036, 0.043, 24);
-  const solarRingMat = new THREE.MeshBasicMaterial({ color: 0xffd17a, transparent: true, opacity: 0.55, depthWrite: false, side: THREE.DoubleSide });
+  const solarRingGeo = new THREE.TorusGeometry(0.036, 0.0042, 10, 28);
+  const solarRingMat = new THREE.MeshBasicMaterial({
+    color: 0xffd17a,
+    transparent: true,
+    opacity: 0.58,
+    depthWrite: false,
+  });
   const solarRing = new THREE.Mesh(solarRingGeo, solarRingMat);
   solarRing.position.y = 0.612;
   solarPivot.add(solarDisc, solarRing);
   astroRingsGroup.add(solarPivot);
 
-  // 3. Lunar Phase / Illumination indicator (luminous silver pearl orb offset by real lunar phase angle from Sun)
+  // 3. Lunar Phase 3D metallic sphere orbiting slightly in front (z = +0.058) so it physically
+  //    occults the 3D Sun during a real Solar Eclipse, and turns blood-copper during a Lunar Eclipse!
   const lunarPivot = new THREE.Group();
-  lunarPivot.position.z = 0.045;
-  const lunarOrbGeo = new THREE.CircleGeometry(0.022, 20);
-  const lunarOrbMat = new THREE.MeshBasicMaterial({ color: 0xeae4f8, transparent: true, opacity: 0.85, depthWrite: false });
+  lunarPivot.position.z = 0.058;
+  const lunarOrbGeo = new THREE.SphereGeometry(0.022, 20, 16);
+  const lunarOrbMat = createBrushedMetalShaderMaterial({
+    baseColor: palette.mechSilver,
+    highlightColor: 0xffffff,
+    rimColor: palette.edgeBright,
+    metalness: 0.85,
+    roughness: 0.24,
+    rimStrength: 0.9,
+    brushStrength: 0.08,
+  });
+  materials.lunarOrb = lunarOrbMat;
   const lunarOrb = new THREE.Mesh(lunarOrbGeo, lunarOrbMat);
   lunarOrb.position.y = 0.612;
   lunarPivot.add(lunarOrb);
@@ -928,18 +941,52 @@ export function createClock3D(
       if (parts.hand_minute) parts.hand_minute.rotation.z = -THREE.MathUtils.degToRad(minuteAngleDeg);
       if (parts.hand_second) parts.hand_second.rotation.z = -THREE.MathUtils.degToRad(secondAngleDeg);
     },
-    setAstronomicalState({ gmstDeg, lmstDeg, solarEclipticLonDeg, lunarPhaseAngleDeg, lunarIllumination }) {
+    setAstronomicalState({
+      gmstDeg,
+      lmstDeg,
+      solarEclipticLonDeg,
+      lunarPhaseAngleDeg,
+      lunarIllumination,
+      eclipseState = null,
+    }) {
       if (Number.isFinite(gmstDeg)) astroState.gmstDeg = gmstDeg;
       if (Number.isFinite(lmstDeg)) astroState.lmstDeg = lmstDeg;
       if (Number.isFinite(solarEclipticLonDeg)) astroState.solarEclipticLonDeg = solarEclipticLonDeg;
       if (Number.isFinite(lunarPhaseAngleDeg)) astroState.lunarPhaseAngleDeg = lunarPhaseAngleDeg;
       if (Number.isFinite(lunarIllumination)) astroState.lunarIllumination = lunarIllumination;
 
-      // Update concentric astronomical indicator markers
+      // Update 3D sculpted concentric astronomical indicator orbs
       siderealPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.lmstDeg);
       solarPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.solarEclipticLonDeg);
       lunarPivot.rotation.z = -THREE.MathUtils.degToRad(astroState.solarEclipticLonDeg + astroState.lunarPhaseAngleDeg);
-      lunarOrbMat.opacity = 0.32 + 0.64 * Math.max(0, Math.min(1, astroState.lunarIllumination));
+
+      const p = THEME_3D_PALETTES[currentTheme] || THEME_3D_PALETTES.violet;
+      const isSolarEclipse = Boolean(eclipseState?.solarEclipseActive);
+      const isLunarEclipse = Boolean(eclipseState?.lunarEclipseActive);
+
+      if (isSolarEclipse) {
+        // Real Solar Eclipse: dark obsidian Moon transiting directly over the Sun + bright golden corona flare!
+        lunarOrbMat.uniforms.uBaseColor.value.setHex(0x100c1c);
+        lunarOrbMat.uniforms.uRimColor.value.setHex(0xffe6a6);
+        solarRingMat.color.setHex(0xfff4cf);
+        solarRingMat.opacity = 0.96;
+        solarRing.scale.setScalar(1.22);
+      } else if (isLunarEclipse) {
+        // Real Lunar Eclipse: deep copper blood-moon tint
+        lunarOrbMat.uniforms.uBaseColor.value.setHex(0x9e3426);
+        lunarOrbMat.uniforms.uRimColor.value.setHex(0xe87b56);
+        solarRingMat.color.setHex(0xffd17a);
+        solarRingMat.opacity = 0.58;
+        solarRing.scale.setScalar(1.0);
+      } else {
+        // Normal lunar brightness modulated by true illumination fraction
+        const illum = Math.max(0, Math.min(1, astroState.lunarIllumination));
+        lunarOrbMat.uniforms.uBaseColor.value.setHex(p.mechSilver).multiplyScalar(0.45 + 0.65 * illum);
+        lunarOrbMat.uniforms.uRimColor.value.setHex(p.edgeBright);
+        solarRingMat.color.setHex(0xffd17a);
+        solarRingMat.opacity = 0.58;
+        solarRing.scale.setScalar(1.0);
+      }
     },
     setAstroClockSync(enabled) {
       currentAstroSync = Boolean(enabled);
@@ -1035,7 +1082,7 @@ export function createClock3D(
       reteTex = swapTex(reteMat, reteTex, createInnerReteFiligreeTexture({ ...p, maxAnisotropy }));
       haloTex = swapTex(haloMat, haloTex, createHaloGlowTexture(p));
       siderealTrackMat.color.setHex(p.rimColor);
-      siderealMarkerMat.color.setHex(p.edgeBright);
+      lunarOrbMat.uniforms.uRimColor.value.setHex(p.edgeBright);
       lastLightKey = '';
     },
     setGlow(value) {
@@ -1185,9 +1232,7 @@ export function createClock3D(
       siderealTrackGeo.dispose();
       siderealTrackMat.dispose();
       siderealMarkerGeo.dispose();
-      siderealMarkerMat.dispose();
       solarDiscGeo.dispose();
-      solarDiscMat.dispose();
       solarRingGeo.dispose();
       solarRingMat.dispose();
       lunarOrbGeo.dispose();

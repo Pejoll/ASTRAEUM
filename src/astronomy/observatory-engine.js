@@ -7,6 +7,7 @@
  */
 
 import {
+  Astronomy,
   buildSkyMatrices,
   computeSolarState,
   computeTimeScales,
@@ -23,6 +24,8 @@ export function createObservatoryEngine(locationManager) {
   let cachedLunarDaily = null;
   let cachedPlanetRS = null;
   let cachedEvents = [];
+  let cachedNextSolarEclipse = null;
+  let cachedNextLunarEclipse = null;
   let lastSnapshot = null;
   let lastComputeMs = -Infinity;
 
@@ -71,7 +74,24 @@ export function createObservatoryEngine(locationManager) {
         horizonDays: 180,
         use24h,
       });
+      const eclSearch = Astronomy.MakeTime(new Date(date.getTime() - 6 * 3600000));
+      cachedNextSolarEclipse = Astronomy.SearchGlobalSolarEclipse(eclSearch);
+      cachedNextLunarEclipse = Astronomy.SearchLunarEclipse(eclSearch);
     }
+
+    // Live eclipse state (active within ±2.5 hours of exact global/lunar eclipse peak)
+    const solarDiffHrs = cachedNextSolarEclipse
+      ? Math.abs(date.getTime() - cachedNextSolarEclipse.peak.date.getTime()) / 3600000
+      : Infinity;
+    const lunarDiffHrs = cachedNextLunarEclipse
+      ? Math.abs(date.getTime() - cachedNextLunarEclipse.peak.date.getTime()) / 3600000
+      : Infinity;
+    const eclipseState = {
+      solarEclipseActive: solarDiffHrs <= 2.5,
+      solarEclipseIntensity: solarDiffHrs <= 2.5 ? Math.max(0, 1 - solarDiffHrs / 2.5) : 0,
+      lunarEclipseActive: lunarDiffHrs <= 2.5,
+      lunarEclipseIntensity: lunarDiffHrs <= 2.5 ? Math.max(0, 1 - lunarDiffHrs / 2.5) : 0,
+    };
 
     const time = computeTimeScales(date, loc.lon);
     const solar = computeSolarState(date, observer, cachedSolarDaily);
@@ -92,6 +112,7 @@ export function createObservatoryEngine(locationManager) {
       matrices,
       events: cachedEvents,
       activeShowers,
+      eclipseState,
       // Backwards-compatible ephemeris summary fields for existing dashboard/compass consumers
       ephemeris: {
         julianDate: time.jdUT,
