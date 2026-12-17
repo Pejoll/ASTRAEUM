@@ -20,6 +20,7 @@
           { "label": "Blood Moon Crimson", "value": "crimson" },
           { "label": "Solar Bronze", "value": "amber" },
           { "label": "Polar Arctic Cyan", "value": "arctic" },
+          { "label": "Rosette Nebula (Pastel Pink)", "value": "rosette" },
           { "label": "Night Vision Red (650nm)", "value": "nightvision" }
         ]
       },
@@ -41,6 +42,7 @@
         "type": "combo",
         "value": "60",
         "options": [
+          { "label": "144 FPS (High Refresh)", "value": "144" },
           { "label": "60 FPS (Smooth)", "value": "60" },
           { "label": "30 FPS (Balanced / Low Power)", "value": "30" },
           { "label": "15 FPS (Minimal)", "value": "15" }

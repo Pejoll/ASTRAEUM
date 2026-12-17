@@ -59,6 +59,12 @@ const THEME_VISUALIZER_PALETTES = {
     bottom: 'rgba(70, 148, 180, 0.04)',
     tip: 'rgba(244, 252, 255, 0.85)',
   },
+  rosette: {
+    top: 'rgba(255, 240, 247, 0.95)',
+    mid: 'rgba(244, 168, 200, 0.72)',
+    bottom: 'rgba(196, 108, 148, 0.04)',
+    tip: 'rgba(255, 246, 250, 0.88)',
+  },
   nightvision: {
     top: 'rgba(224, 68, 68, 0.90)',
     mid: 'rgba(168, 28, 28, 0.62)',

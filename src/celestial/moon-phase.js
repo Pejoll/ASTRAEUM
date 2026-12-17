@@ -98,6 +98,13 @@ const THEME_MOON_PALETTES = {
     limbInner: '#b6e3f2',
     limbOuter: '#7bc4dc',
   },
+  rosette: {
+    base: ['#fff6fa', '#fae0ec', '#e3b3c9', '#a66f89'],
+    mariaRgb: '112, 62, 88',
+    craterRgb: '88, 46, 68',
+    limbInner: '#ffd0e2',
+    limbOuter: '#f2a7c3',
+  },
   nightvision: {
     base: ['#d94545', '#ad2828', '#781616', '#420909'],
     mariaRgb: '54, 8, 8',

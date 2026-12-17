@@ -113,6 +113,20 @@
   --color-ink-horizon-muted: #3f6275;
 }
 
+/* Rosette Nebula — Soft Pastel Sakura Pink */
+[data-theme='rosette'] {
+  --color-bg-deep: #241724;
+  --color-bg-mid: #352134;
+  --color-bg-indigo: #472c46;
+  --color-accent-primary: #f2a7c3;
+  --color-accent-pale: #ffd0e2;
+  --color-ink-sky: #fff2f7;
+  --color-ink-muted: #c296aa;
+  --color-mist-light: #fff5f9;
+  --color-ink-horizon: #331c2c;
+  --color-ink-horizon-muted: #7a4d66;
+}
+
 /* Astronomer's 650nm Night-Vision Red — preserves dark adaptation */
 [data-theme='nightvision'] {
   --color-bg-deep: #0b0202;

@@ -55,7 +55,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   skyCenterAzDeg: 180,         // Default South-facing panorama (180°); auto-adjusts or user-steered
 });
 
-const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic', 'nightvision']);
+const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic', 'rosette', 'nightvision']);
 const VALID_QUALITIES = new Set(['minimal', 'low', 'medium', 'balanced', 'high']);
 
 const BOOL_KEYS = [
@@ -134,7 +134,7 @@ export function createSettingsStore(initial = {}) {
       clean.colorTheme = patch.colorTheme;
     }
     if (typeof patch.fpsLimit === 'number' && Number.isFinite(patch.fpsLimit)) {
-      clean.fpsLimit = Math.max(10, Math.min(120, Math.round(patch.fpsLimit)));
+      clean.fpsLimit = Math.max(10, Math.min(240, Math.round(patch.fpsLimit)));
     }
     if (typeof patch.idleFpsLimit === 'number' && Number.isFinite(patch.idleFpsLimit)) {
       clean.idleFpsLimit = Math.max(10, Math.min(60, Math.round(patch.idleFpsLimit)));
