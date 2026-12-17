@@ -185,6 +185,8 @@ export function createDashboardController({
     moonDetailOpen = false;
     if (dom.inspectorPanel) dom.inspectorPanel.classList.remove('is-open');
     if (dom.moonDetailPanel) dom.moonDetailPanel.classList.remove('is-open');
+    const moonEl = document.getElementById('instrument-moon');
+    if (moonEl) moonEl.classList.remove('is-active');
     if (onCloseInspector) onCloseInspector();
   }
 
@@ -571,6 +573,11 @@ export function createDashboardController({
     btn.addEventListener('click', () => setMode(btn.dataset.mode));
   }
   if (dom.inspectorClose) dom.inspectorClose.addEventListener('click', closeInspector);
+  document.addEventListener('click', (e) => {
+    if (!activeInspector) return;
+    if (e.target.closest('#sky-inspector-panel, #instrument-moon, #sky-search-input')) return;
+    closeInspector();
+  });
   if (dom.eventsTrigger) dom.eventsTrigger.addEventListener('click', () => setEventsOpen(!eventsOpen));
   if (dom.eventsClose) dom.eventsClose.addEventListener('click', () => setEventsOpen(false));
   if (dom.observerTrigger) dom.observerTrigger.addEventListener('click', () => setObserverOpen(!observerOpen));
