@@ -320,7 +320,8 @@ export function createParticleSystem(
     update(dt, speedMultiplier = 1) {
       if (speedMultiplier <= 0) return;
       const step = dt * speedMultiplier;
-      simTime += step;
+      // Exact common period (2000π) for 0.35x, 0.7x, and 1.0x sine phases; keeps GLSL float32 crisp
+      simTime = (simTime + step) % (Math.PI * 2 * 1000);
       dustMat.uniforms.uTime.value = simTime;
 
       // Skip floating dust & ecliptic stream CPU loops + GPU buffer uploads when dust is turned off!

@@ -3,7 +3,7 @@ import './styles/main.css';
 import './styles/astrolabe.css';
 import './styles/interface.css';
 import { createSettingsStore } from './core/settings.js';
-import { getClockSnapshot } from './core/clock.js';
+import { getClockHandAngles, getClockSnapshot } from './core/clock.js';
 import { createAnimationLoop } from './core/animation.js';
 import { computeEffectiveDpr, createBatteryMonitor, getQualityProfile } from './core/performance.js';
 import { createObserverLocationManager } from './astronomy/observer-location.js';
@@ -435,12 +435,11 @@ function bootstrap() {
     const st = settings.get();
     const nowDate = observatoryEngine.getNowDate();
     const tz = st.useObserverTimezone ? locationManager.getActive().timeZone : null;
-    const clock = getClockSnapshot(nowDate, st.clockFormat24h, tz);
 
-    // 60 Hz: Smooth analog 3D horological clock hands
-    cosmos.clock3d.setClockAngles(clock);
+    // 60 Hz: Lightweight analog 3D horological clock hands (zero Intl/string allocations)
+    cosmos.clock3d.setClockAngles(getClockHandAngles(nowDate, tz));
 
-    // 1 Hz in real-time; ~10 Hz when fast-forwarding so sky/planets/clock animate smoothly
+    // 1 Hz in real-time; ~15 Hz when fast-forwarding so sky/planets/clock animate smoothly
     const secStamp = Math.floor(nowDate.getTime() / 1000);
     const wallNow = performance.now();
     const isSim = Math.abs(observatoryEngine.getTimeOffsetMs()) > 1000 || timeRate > 1;
@@ -453,6 +452,8 @@ function bootstrap() {
     }
     lastSyncSec = secStamp;
     lastSimWallMs = wallNow;
+
+    const clock = getClockSnapshot(nowDate, st.clockFormat24h, tz);
 
     const snapshot = observatoryEngine.getSnapshot({
       force: force || timeRate > 1,

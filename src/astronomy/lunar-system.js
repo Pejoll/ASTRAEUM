@@ -159,9 +159,12 @@ export function computeLunarState(date, observer, dailyCache = null) {
   const phaseIndex = Math.floor(((fraction + 1 / 16) % 1) * 8);
   const phaseName = PHASE_NAMES[phaseIndex];
 
-  // Exact lunar age since last New Moon (fallback to synodic fraction if unavailable)
-  const ageDays = cache.prevNewMoon
-    ? Math.max(0, (date.getTime() - cache.prevNewMoon.getTime()) / 86400000)
+  // Exact lunar age since last New Moon; fall back to synodic fraction if date leaves cached lunation (e.g. fast-forward)
+  const rawAgeDays = cache.prevNewMoon
+    ? (date.getTime() - cache.prevNewMoon.getTime()) / 86400000
+    : NaN;
+  const ageDays = Number.isFinite(rawAgeDays) && rawAgeDays >= 0 && rawAgeDays < 29.6
+    ? rawAgeDays
     : fraction * 29.530588853;
 
   const illumination = illum.phase_fraction;
@@ -183,12 +186,19 @@ export function computeLunarState(date, observer, dailyCache = null) {
   const svgBaseLimbCw = isWaxing ? 90 : 270;
   const svgRotationDeg = ((orient.brightLimbCwFromZenithDeg - svgBaseLimbCw + 540) % 360) - 180;
 
-  // Next primary syzygy milestone
+  // Next primary syzygy milestone (fall back to synodic fraction if cached milestone has already passed)
   const msNow = date.getTime();
-  const daysToFull = cache.nextFullMoon ? (cache.nextFullMoon.getTime() - msNow) / 86400000 : 0;
-  const daysToNew = cache.nextNewMoon ? (cache.nextNewMoon.getTime() - msNow) / 86400000 : 0;
-  const nextLunarEvent = daysToFull <= daysToNew ? 'FULL MOON' : 'NEW MOON';
-  const daysToNextEvent = Math.max(0, Math.min(daysToFull, daysToNew));
+  const daysToFull = cache.nextFullMoon ? (cache.nextFullMoon.getTime() - msNow) / 86400000 : -1;
+  const daysToNew = cache.nextNewMoon ? (cache.nextNewMoon.getTime() - msNow) / 86400000 : -1;
+  let nextLunarEvent;
+  let daysToNextEvent;
+  if (daysToFull >= 0 && daysToNew >= 0) {
+    nextLunarEvent = daysToFull <= daysToNew ? 'FULL MOON' : 'NEW MOON';
+    daysToNextEvent = Math.min(daysToFull, daysToNew);
+  } else {
+    nextLunarEvent = fraction < 0.5 ? 'FULL MOON' : 'NEW MOON';
+    daysToNextEvent = (fraction < 0.5 ? 0.5 - fraction : 1.0 - fraction) * 29.530588853;
+  }
 
   return {
     phaseAngleDeg,

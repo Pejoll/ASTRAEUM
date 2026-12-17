@@ -122,7 +122,8 @@ export function createStarfield(
   { maxStars = 4105, theme = 'violet', glow = 1.0, camera = null } = {},
 ) {
   const group = new THREE.Group();
-  const capacity = Math.max(256, maxStars);
+  // Always allocate full catalog capacity so upgrading visualQuality at runtime unlocks all stars
+  const capacity = Math.max(4200, maxStars);
 
   const positions = new Float32Array(capacity * 3);
   const colors = new Float32Array(capacity * 3);
@@ -246,7 +247,7 @@ export function createStarfield(
 
   let catalogStars = [];
   let currentTheme = theme;
-  let currentMaxStars = capacity;
+  let currentMaxStars = Math.max(256, Math.min(capacity, Math.round(maxStars)));
   let simTime = 0;
   let lastProjectKey = '';
   let lastMwKey = '';
@@ -281,7 +282,7 @@ export function createStarfield(
 
   function applyStarColors() {
     const themeTint = THEME_STAR_TINTS[currentTheme] || THEME_STAR_TINTS.violet;
-    const count = Math.min(catalogStars.length, currentMaxStars, capacity);
+    const count = Math.min(catalogStars.length, capacity);
     for (let i = 0; i < count; i++) {
       const s = catalogStars[i];
       // Blend 65% real B-V blackbody spectral color with 35% observatory theme tint
@@ -294,7 +295,7 @@ export function createStarfield(
 
   function setCatalog(stars) {
     catalogStars = Array.isArray(stars) ? stars : [];
-    const count = Math.min(catalogStars.length, currentMaxStars, capacity);
+    const count = Math.min(catalogStars.length, capacity);
     for (let i = 0; i < count; i++) {
       const mag = catalogStars[i].mag;
       // Physically scaled apparent magnitude -> subtle pinpoint star radius
@@ -486,7 +487,8 @@ export function createStarfield(
     },
     update(dt, speedMultiplier = 1) {
       if (speedMultiplier <= 0) return;
-      simTime += dt * speedMultiplier;
+      // Keep GLSL float32 uTime bounded to prevent multi-day twinkle precision stutter
+      simTime = (simTime + dt * speedMultiplier) % 10000;
       material.uniforms.uTime.value = simTime;
     },
     dispose() {

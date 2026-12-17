@@ -41,20 +41,43 @@ export function formatUtcOffset(date, timeZone = null) {
   return `UTC${sign}${hours}:${minutes}`;
 }
 
+const partsFormatterCache = new Map();
+const resolvedLocalTz = (() => {
+  try {
+    return Intl.DateTimeFormat().resolvedOptions().timeZone || 'LOCAL';
+  } catch {
+    return 'LOCAL';
+  }
+})();
+
+let cachedHandKey = '';
+let cachedHandH = 0;
+let cachedHandM = 0;
+let cachedHandS = 0;
+
+function getPartsFormatter(timeZone) {
+  let fmt = partsFormatterCache.get(timeZone);
+  if (!fmt) {
+    fmt = new Intl.DateTimeFormat('en-US', {
+      timeZone,
+      weekday: 'long',
+      year: 'numeric',
+      month: 'numeric',
+      day: 'numeric',
+      hour: '2-digit',
+      minute: '2-digit',
+      second: '2-digit',
+      hourCycle: 'h23',
+    });
+    partsFormatterCache.set(timeZone, fmt);
+  }
+  return fmt;
+}
+
 function extractLocalParts(now, timeZone) {
   if (timeZone) {
     try {
-      const parts = new Intl.DateTimeFormat('en-US', {
-        timeZone,
-        weekday: 'long',
-        year: 'numeric',
-        month: 'numeric',
-        day: 'numeric',
-        hour: '2-digit',
-        minute: '2-digit',
-        second: '2-digit',
-        hourCycle: 'h23',
-      }).formatToParts(now);
+      const parts = getPartsFormatter(timeZone).formatToParts(now);
 
       const get = (type) => parts.find((p) => p.type === type)?.value;
       const hours24 = Number(get('hour')) % 24;
@@ -90,6 +113,44 @@ function extractLocalParts(now, timeZone) {
   };
 }
 
+/**
+ * Lightweight 60 Hz hand-angle calculator (avoids per-frame Intl & string allocations).
+ */
+export function getClockHandAngles(now = new Date(), timeZone = null) {
+  let hours24;
+  let minutes;
+  let seconds;
+  const ms = now.getMilliseconds();
+
+  if (timeZone) {
+    const secKey = `${timeZone}|${Math.floor(now.getTime() / 1000)}`;
+    if (secKey !== cachedHandKey) {
+      const parts = extractLocalParts(now, timeZone);
+      cachedHandH = parts.hours24;
+      cachedHandM = parts.minutes;
+      cachedHandS = parts.seconds;
+      cachedHandKey = secKey;
+    }
+    hours24 = cachedHandH;
+    minutes = cachedHandM;
+    seconds = cachedHandS;
+  } else {
+    hours24 = now.getHours();
+    minutes = now.getMinutes();
+    seconds = now.getSeconds();
+  }
+
+  const smoothSeconds = seconds + ms / 1000;
+  const smoothMinutes = minutes + smoothSeconds / 60;
+  const smoothHours12 = (hours24 % 12) + smoothMinutes / 60;
+
+  return {
+    secondAngleDeg: (smoothSeconds / 60) * 360,
+    minuteAngleDeg: (smoothMinutes / 60) * 360,
+    hour12AngleDeg: (smoothHours12 / 12) * 360,
+  };
+}
+
 export function getClockSnapshot(now = new Date(), use24h = true, timeZone = null) {
   const { hours24, minutes, seconds, ms, dayName, dateString } = extractLocalParts(now, timeZone);
 
@@ -120,7 +181,7 @@ export function getClockSnapshot(now = new Date(), use24h = true, timeZone = nul
     dayName,
     dateString,
     utcOffset: formatUtcOffset(now, timeZone),
-    timeZone: timeZone || Intl.DateTimeFormat().resolvedOptions().timeZone || 'LOCAL',
+    timeZone: timeZone || resolvedLocalTz,
     // Continuous angles in degrees (0 = 12 o'clock / top)
     secondAngleDeg: (smoothSeconds / 60) * 360,
     minuteAngleDeg: (smoothMinutes / 60) * 360,

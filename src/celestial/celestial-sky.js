@@ -910,13 +910,13 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     const conMatch = constellationItems.find((c) => c.name.toLowerCase() === q || c.id.toLowerCase() === q)
       || constellationItems.find((c) => c.name.toLowerCase().includes(q));
     if (conMatch) {
-      const h = rotateUnitToHorizontal(eqjToHor, conMatch.centerUnit[0], conMatch.centerUnit[1], conMatch.centerUnit[2], true);
+      const h = rotateUnitToHorizontal(eqjToHor, conMatch.ux, conMatch.uy, conMatch.uz, true);
       return selectAndReturn({
         type: 'constellation',
         selectionKey: `constellation:${conMatch.id}`,
         title: conMatch.name,
         category: `IAU Constellation (${conMatch.id})`,
-        subtitle: `RA ${formatRightAscension(conMatch.raDeg / 15)} · Dec ${formatSignedDeg(conMatch.decDeg, 1)}`,
+        subtitle: `RA ${formatRightAscension(conMatch.ra / 15)} · Dec ${formatSignedDeg(conMatch.dec, 1)}`,
         data: conMatch,
       }, h.altDeg, h.azDeg);
     }
@@ -926,12 +926,15 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       || DEEP_SKY_OBJECTS.find((d) => d.id.toLowerCase().includes(q) || d.name.toLowerCase().includes(q));
     if (dsoMatch) {
       const h = rotateUnitToHorizontal(eqjToHor, dsoMatch.ux, dsoMatch.uy, dsoMatch.uz, true);
+      const distStr = dsoMatch.ly >= 1e6
+        ? `${(dsoMatch.ly / 1e6).toFixed(2)} M ly`
+        : `${dsoMatch.ly.toLocaleString()} ly`;
       return selectAndReturn({
         type: 'dso',
         selectionKey: `dso:${dsoMatch.id}`,
         title: `${dsoMatch.id} — ${dsoMatch.name}`,
-        category: `${dsoMatch.type} · ${dsoMatch.con}`,
-        subtitle: `Mag ${dsoMatch.mag.toFixed(1)} · ${dsoMatch.dist}`,
+        category: `${dsoMatch.typeName} · ${dsoMatch.con}`,
+        subtitle: `Mag ${dsoMatch.mag.toFixed(1)} · ${distStr}`,
         data: { ...dsoMatch, altDeg: h.altDeg, azDeg: h.azDeg },
       }, h.altDeg, h.azDeg);
     }

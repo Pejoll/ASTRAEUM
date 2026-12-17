@@ -5,6 +5,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
+  Astronomy,
   buildSkyMatrices,
   computeSolarState,
   computeTimeScales,
@@ -22,7 +23,8 @@ import { computeLunarState } from '../src/astronomy/lunar-system.js';
 import { computeSolarSystemSnapshot } from '../src/astronomy/planetary-system.js';
 import { computeUpcomingEvents } from '../src/astronomy/astronomical-events.js';
 import { projectHorizontalToStage } from '../src/astronomy/sky-projection.js';
-import { getClockSnapshot } from '../src/core/clock.js';
+import { getClockHandAngles, getClockSnapshot } from '../src/core/clock.js';
+import { createObservatoryEngine } from '../src/astronomy/observatory-engine.js';
 import { bortleToMagLimit, computeEnvironmentState } from '../src/effects/environment.js';
 import { DEEP_SKY_OBJECTS } from '../src/astronomy/dso-catalog.js';
 
@@ -233,4 +235,40 @@ test('12. Real Hipparcos catalog & all 88 IAU constellations load and project in
   const cityEnv = computeEnvironmentState(-25, { enabled: true, bortleClass: 9 });
   assert.ok(darkEnv.milkyWayOpacity > cityEnv.milkyWayOpacity);
   assert.ok(cityEnv.bortleGlowAlpha > darkEnv.bortleGlowAlpha);
+});
+
+// 13. Audit Regression Checks (AST-004, AST-005, AST-006)
+test('13. Earth ecliptic longitude, 60 Hz hand angles, and lunar syzygy rollover / fast-forward age', () => {
+  // AST-005: Earth heliocentric ecliptic longitude matches Astronomy.EclipticLongitude (not EQJ atan2)
+  const midQuad = new Date('2026-05-05T12:00:00Z');
+  const obs = makeObserver({ lat: 5.647, lon: 100.4877, elevationM: 25 });
+  const ss = computeSolarSystemSnapshot(midQuad, obs);
+  const refEclLon = Astronomy.EclipticLongitude(Astronomy.Body.Earth, Astronomy.MakeTime(midQuad));
+  assert.ok(
+    Math.abs(ss.earth.helioLonDeg - refEclLon) < 0.05,
+    `Expected Earth helioLonDeg ~${refEclLon.toFixed(2)}°, got ${ss.earth.helioLonDeg.toFixed(2)}°`,
+  );
+
+  // AST-004: getClockHandAngles matches getClockSnapshot angles identically
+  const sample = new Date('2026-12-17T08:15:30.500Z');
+  const fullSnap = getClockSnapshot(sample, true, 'Asia/Kuala_Lumpur');
+  const fastAngles = getClockHandAngles(sample, 'Asia/Kuala_Lumpur');
+  assert.ok(Math.abs(fastAngles.secondAngleDeg - fullSnap.secondAngleDeg) < 1e-6);
+  assert.ok(Math.abs(fastAngles.minuteAngleDeg - fullSnap.minuteAngleDeg) < 1e-6);
+  assert.ok(Math.abs(fastAngles.hour12AngleDeg - fullSnap.hour12AngleDeg) < 1e-6);
+
+  // AST-006: Lunar countdown rolls over cleanly after Full Moon on same UTC day, and fast-forward age stays bounded
+  const locMgr = createObserverLocationManager();
+  const engine = createObservatoryEngine(locMgr);
+  const beforeFull = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-24T00:30:00Z') });
+  assert.equal(beforeFull.lunar.nextLunarEvent, 'FULL MOON');
+  assert.ok(beforeFull.lunar.daysToNextEvent > 0 && beforeFull.lunar.daysToNextEvent < 0.2);
+
+  const afterFull = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-24T03:30:00Z') });
+  assert.equal(afterFull.lunar.nextLunarEvent, 'NEW MOON');
+  assert.ok(afterFull.lunar.daysToNextEvent > 13, `Expected >13d to next New Moon, got ${afterFull.lunar.daysToNextEvent}`);
+
+  const ffSnap = engine.getSnapshot({ force: true, fastForward: true, nowDate: new Date('2027-02-10T00:00:00Z') });
+  assert.ok(ffSnap.lunar.ageDays >= 0 && ffSnap.lunar.ageDays <= 29.6, `Fast-forward lunar age out of bounds: ${ffSnap.lunar.ageDays}`);
+  assert.ok(ffSnap.lunar.daysToNextEvent > 0 && ffSnap.lunar.daysToNextEvent < 16);
 });

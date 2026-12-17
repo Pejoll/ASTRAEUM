@@ -78,6 +78,14 @@ export function createObservatoryEngine(locationManager) {
       const eclSearch = Astronomy.MakeTime(new Date(date.getTime() - 6 * 3600000));
       cachedNextSolarEclipse = Astronomy.SearchGlobalSolarEclipse(eclSearch);
       cachedNextLunarEclipse = Astronomy.SearchLunarEclipse(eclSearch);
+    } else if (!fastForward && cachedLunarDaily) {
+      // Refresh lunar milestones immediately after passing a cached Full or New Moon within the same UTC day
+      const nowMs = date.getTime();
+      const passedFull = cachedLunarDaily.nextFullMoon && nowMs > cachedLunarDaily.nextFullMoon.getTime();
+      const passedNew = cachedLunarDaily.nextNewMoon && nowMs > cachedLunarDaily.nextNewMoon.getTime();
+      if (passedFull || passedNew) {
+        cachedLunarDaily = computeLunarDailyCache(date, observer);
+      }
     } else if (fastForward) {
       // Advance eclipse peaks only after passing them so 3D eclipse visuals stay accurate without daily calendar stalls
       const nowMs = date.getTime();

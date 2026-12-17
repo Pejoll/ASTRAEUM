@@ -198,7 +198,7 @@ export function computeSolarSystemSnapshot(date, observer, riseSetCache = null) 
   // Include Earth as heliocentric reference object (observer's planet)
   const earthHelio = Astronomy.HelioVector(Astronomy.Body.Earth, astroTime);
   const earthHelioDistAu = Math.hypot(earthHelio.x, earthHelio.y, earthHelio.z);
-  const earthEclLon = normalizeDeg(Math.atan2(earthHelio.y, earthHelio.x) * RAD2DEG);
+  const earthEclLon = normalizeDeg(Astronomy.EclipticLongitude(Astronomy.Body.Earth, astroTime));
   const earthEntry = {
     id: 'earth',
     body: Astronomy.Body.Earth,

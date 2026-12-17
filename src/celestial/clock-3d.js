@@ -1265,11 +1265,13 @@ export function createClock3D(
 
       if (animationSpeed > 0) {
         simTime += dt * animationSpeed;
+        // Keep GLSL float32 uTime bounded to prevent multi-day shard/glint precision stutter
+        const shaderTime = simTime % 10000;
 
-        materials.crystalMain.uniforms.uTime.value = simTime;
-        materials.shards.uniforms.uTime.value = simTime;
-        materials.mechRuby.uniforms.uTime.value = simTime;
-        glintMat.uniforms.uTime.value = simTime;
+        materials.crystalMain.uniforms.uTime.value = shaderTime;
+        materials.shards.uniforms.uTime.value = shaderTime;
+        materials.mechRuby.uniforms.uTime.value = shaderTime;
+        glintMat.uniforms.uTime.value = shaderTime;
 
         if (currentAstroSync) {
           // Astronomically synchronized concentric horological rings
