@@ -1,7 +1,7 @@
 # ASTRAEUM — Project Status
 
-**Last Updated**: 2026-12-15  
-**Current Phase**: Milestone 7 Complete — Release Candidate Ready for Wallpaper Engine ✅
+**Last Updated**: 2026-12-19  
+**Current Phase**: Milestone 9 Complete — Full Scientific Observatory, Audit Fixes & Polish Ready for Wallpaper Engine ✅
 
 ---
 
@@ -62,15 +62,27 @@
 - Verified all 4 target resolutions (`1920×1080`, `2560×1440`, `3440×1440` ultrawide, `3840×2160` 4K) plus Low-Power `30 FPS` mode (`?visualquality=low&fpslimit=30`) with `0` console, page, WebGL, or network errors.
 - Authored complete project documentation: `docs/ARCHITECTURE.md`, `docs/PERFORMANCE.md`, `docs/WALLPAPER_ENGINE.md`, and `README.md`.
 
+### Milestone 8 — Scientific Offline Observatory & Planetarium Mode ✅
+- Upgraded the sky engine to full offline scientific astronomy powered by `astronomy-engine` (`v2.1.19`), `4,105` HYG v3.8 Hipparcos stars (`public/assets/data/stars.json`), all `88` official IAU constellations (`public/assets/data/constellations.json`), `30` Messier/NGC deep-sky objects, and `10` annual IMO meteor showers.
+- Added **Planetarium** interactive all-sky dome mode (`OBSERVATORY` / `QUIET` / `CELESTIAL` / `PLANETARIUM`) with left-click drag panning, zoom, Full View (360° including below-horizon), Sky Search, Star Trails, WebGL Milky Way + Great Rift, Bortle light-pollution scaling, and Equation of Time telemetry.
+- Expanded Wallpaper Engine integration to **33 native properties**, **10 color themes** (`violet`, `sapphire`, `obsidian`, `gilded`, `emerald`, `crimson`, `amber`, `arctic`, `rosette`, `nightvision`), **23 built-in global observatories** + offline Saved Observatories, and **15–144 FPS** options.
+
+### Milestone 9 — Engineering Audit Completion & Observatory Polish ✅
+- Resolved all critical, reliability, performance, and CAD findings from `docs/audit/` (`AST-001` through `AST-021`):
+  - Fixed Sky Search constellation/DSO fields (`AST-001`), full starfield buffer allocation (`AST-002`), GLSL `uTime` float32 wrap (`AST-003`), 60 Hz hand-angle split & cached `Intl` (`AST-004`), Earth ecliptic longitude (`AST-005`), lunar syzygy rollover & fast-forward age (`AST-006`), eastern-longitude meteor shower date (`AST-007`), 1-day + golden-section planetary conjunction scan (`AST-008`), eclipse horizon/UTC/`sd_umbral` consistency (`AST-009`), WE `observerpreset: "custom"` routing (`AST-010`), WE FPS cap recovery (`AST-011`), silent-desktop Canvas2D clear skipping (`AST-012`), Planetarium reference-line hover leak & empty lat/lon guard (`AST-013`), 1 Hz live-refreshing Object Inspector (`AST-014`), 3D clock texture VRAM right-sizing (`AST-015`), async GLTF disposal guard & rAF-coalesced resize (`AST-016`), true `Astronomy.Illumination(Moon).mag` (`AST-017`), `gear_sub_silver` CAD clearance + watertight `.glb` rebuild (`AST-018`), pruning ~1,500 LOC of dead 2D SVG clock code & 5 legacy modules (`AST-019`), catalog-loader retry recovery (`AST-020`), and local-day rise/set cache keying.
+- Centralized all 10 color themes into a single pure-data module (`src/core/themes.js`).
+- Added true radiant-origin meteor showers + Planetarium radiant reticles, astronomical quick-jump presets (`SUNSET`, `DARK`, `MIDNIGHT`, `SUNRISE`), **"Tonight's Best" Deep-Sky filter** (`BEST DSO`), and full-screen clean `HIDE UI` mode in Planetarium.
+- Verified with **15/15 passing unit tests** (`tests/astronomy.test.js`) and standalone offline production build (`dist/`).
+
 ---
 
-## Remaining Milestones
+## Remaining Items
 
-- [x] **Milestone 6** — Wallpaper Engine Integration
-- [x] **Milestone 7** — Optimization, Multi-Resolution QA & Complete Documentation
+- [ ] Optional manual GPU profiling of the 13 shadow clones & additive nebula overdraw on Intel UHD iGPU (`AST-015`).
+- [ ] Optional additional unit tests for `settings.js`, `animation.js`, and `celestial-sky.js:searchObject`.
 
 ---
 
 ## Known Issues
 
-- None blocking release. At `3840×2160`, two extreme upper drifting crystal shards lightly touch the top viewport edge (`y = 0`) while the 3D clock itself stays fully uncropped. Live Windows audio capture (`wallpaperRegisterAudioListener`) and Wallpaper Engine's native `setPaused` signal are ready for final desktop verification inside Wallpaper Engine.
+- None blocking release. At `3840×2160`, two extreme upper drifting crystal shards lightly touch the top viewport edge (`y = 0`) while the 3D clock itself stays fully uncropped.

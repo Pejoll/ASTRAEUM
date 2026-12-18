@@ -145,7 +145,8 @@ export function createDashboardController({
     currentMode = nextMode;
     if (root) {
       root.dataset.mode = currentMode;
-      if (currentMode !== 'planetarium') root.classList.remove('planetarium-ui-hidden');
+      // Clicking PLANETARIUM (or any other mode) restores hidden Planetarium controls
+      root.classList.remove('planetarium-ui-hidden');
     }
     setIfChanged('modeLabel', dom.modeLabel, MODE_LABELS[currentMode]);
     for (const btn of modeButtons) {
@@ -609,6 +610,9 @@ export function createDashboardController({
   if (dom.planetariumHide) {
     dom.planetariumHide.addEventListener('click', () => {
       if (root) root.classList.add('planetarium-ui-hidden');
+      setEventsOpen(false);
+      setObserverOpen(false);
+      closeInspector();
       showTooltip(null);
     });
   }

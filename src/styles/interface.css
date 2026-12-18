@@ -486,7 +486,7 @@
   grid-template-columns: 1fr 1fr;
   gap: 5px;
   padding: 9px 8px;
-  width: 118px;
+  width: 156px;
   border: 1px solid color-mix(in srgb, var(--color-accent-pale) 34%, transparent);
   background: color-mix(in srgb, var(--color-bg-deep) 84%, transparent);
   backdrop-filter: blur(10px);
@@ -500,6 +500,12 @@
 .time-travel-bar #time-speed-btn,
 .time-travel-bar .time-travel-readout {
   grid-column: span 2;
+}
+
+.time-travel-bar [data-tjump] {
+  font-size: 8.5px;
+  letter-spacing: 0.08em;
+  padding: 5px 4px;
 }
 
 [data-mode='planetarium'] .time-travel-bar,
@@ -780,21 +786,17 @@
   opacity: 1;
 }
 
-[data-mode='planetarium'].planetarium-ui-hidden .planetarium-bar {
+[data-mode='planetarium'].planetarium-ui-hidden .layer-interface > :not(.observatory-modes) {
   opacity: 0 !important;
-  transform: translateX(-14px);
   pointer-events: none !important;
+}
+
+[data-mode='planetarium'].planetarium-ui-hidden .planetarium-bar {
+  transform: translateX(-14px);
 }
 
 [data-mode='planetarium'].planetarium-ui-hidden .time-travel-bar {
-  opacity: 0 !important;
   transform: translateX(14px);
-  pointer-events: none !important;
-}
-
-[data-mode='planetarium'].planetarium-ui-hidden .planetarium-show-btn {
-  opacity: 0.68;
-  pointer-events: auto;
 }
 
 [data-mode='planetarium'] .constellation-edge {

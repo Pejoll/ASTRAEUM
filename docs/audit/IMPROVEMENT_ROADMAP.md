@@ -1,6 +1,6 @@
 # ASTRAEUM — Prioritized Engineering Improvement Roadmap
 
-All items below are scoped as **small, isolated, reversible changes** preserving ASTRAEUM's existing Vanilla JS + Three.js + Inline SVG + Wallpaper Engine architecture and artistic identity. **No changes have been implemented yet.**
+**Status (2026-12-19):** **20 of 23 items implemented and verified** (commits `c08f731`, `4880df8`, and follow-up UI polish; `15/15` tests passing). All Priority 1, Priority 2, and Priority 5 items are complete; only manual Intel UHD iGPU shadow/overdraw profiling (`AST-015`) and optional extra unit tests for `settings.js`/`animation.js`/`searchObject` remain open.
 
 ---
 
