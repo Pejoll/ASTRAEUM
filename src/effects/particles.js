@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { THEME_PARTICLE_COLORS } from '../core/themes.js';
 
 function createSeededRandom(seed) {
   let state = seed >>> 0;
@@ -7,19 +8,6 @@ function createSeededRandom(seed) {
     return state / 0xffffffff;
   };
 }
-
-const THEME_PARTICLE_COLORS = {
-  violet: { dust: 0xd9ccf5, streakHead: 0xf4f0ff, streakTail: 0xa995d8 },
-  sapphire: { dust: 0xcbe0fa, streakHead: 0xf0f6ff, streakTail: 0x8baae3 },
-  obsidian: { dust: 0xdfe2ec, streakHead: 0xf7f8fb, streakTail: 0xaeb3c7 },
-  gilded: { dust: 0xede0c5, streakHead: 0xfaf6ec, streakTail: 0xcbb384 },
-  emerald: { dust: 0xc2efe0, streakHead: 0xebfaf5, streakTail: 0x74bfa8 },
-  crimson: { dust: 0xf5cbd4, streakHead: 0xfcf0f2, streakTail: 0xd47b8c },
-  amber: { dust: 0xf5d9ba, streakHead: 0xfcf5ed, streakTail: 0xd9a066 },
-  arctic: { dust: 0xc4eaf7, streakHead: 0xedf9fd, streakTail: 0x7bc4dc },
-  rosette: { dust: 0xffd6e6, streakHead: 0xfff2f7, streakTail: 0xf2a7c3 },
-  nightvision: { dust: 0xb82828, streakHead: 0xe64c4c, streakTail: 0x7d1414 },
-};
 
 const DUST_VERTEX_SHADER = `
   attribute float aSize;
@@ -244,11 +232,35 @@ export function createParticleSystem(
   let currentMeteorIntensity = Math.max(0, Math.min(5, meteorIntensity));
   let currentGlow = glow;
   let showerBoost = 1.0;
+  let showerRadiant = null;
 
   dustPoints.visible = currentDustIntensity > 0.001;
   streamPoints.visible = currentDustIntensity > 0.001;
 
   function spawnMeteor(m) {
+    if (showerRadiant && Math.random() < 0.72) {
+      // True radiant-origin shower meteor radiating outward from projected sky radiant
+      const rad = Math.random() * Math.PI * 2;
+      const offset = 0.65 + Math.random() * 2.2;
+      const speed = 6.2 + Math.random() * 4.4;
+      const length = 1.6 + Math.random() * 1.4;
+
+      m.startX = showerRadiant.x + Math.cos(rad) * offset;
+      m.startY = showerRadiant.y + Math.sin(rad) * offset;
+      m.z = -3.8;
+      m.vx = Math.cos(rad) * speed;
+      m.vy = Math.sin(rad) * speed;
+      m.duration = 0.75 + Math.random() * 0.45;
+      m.age = 0;
+      m.active = true;
+
+      m.mesh.scale.set(length, 0.08, 1);
+      m.mesh.rotation.z = rad;
+      m.mesh.position.set(m.startX, m.startY, m.z);
+      m.mesh.visible = true;
+      return;
+    }
+
     // Unified celestial flow: glide smoothly from upper-right toward lower-left parallel to the ecliptic sweep
     const angleDeg = -(158 + Math.random() * 10);
     const rad = (angleDeg * Math.PI) / 180;
@@ -278,6 +290,11 @@ export function createParticleSystem(
     },
     setActiveShowerBoost(factor = 1.0) {
       showerBoost = Math.max(1.0, Math.min(2.5, Number(factor) || 1.0));
+    },
+    setShowerRadiant(radiant = null) {
+      showerRadiant = radiant && Number.isFinite(radiant.x) && Number.isFinite(radiant.y)
+        ? { x: radiant.x, y: radiant.y }
+        : null;
     },
     setPixelRatio(dpr) {
       dustMat.uniforms.uPixelRatio.value = dpr;

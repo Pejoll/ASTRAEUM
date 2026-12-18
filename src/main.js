@@ -9,7 +9,8 @@ import { computeEffectiveDpr, createBatteryMonitor, getQualityProfile } from './
 import { createObserverLocationManager } from './astronomy/observer-location.js';
 import { createObservatoryEngine } from './astronomy/observatory-engine.js';
 import { loadAstronomicalCatalogs } from './astronomy/catalog-loader.js';
-import { normalizeDeg } from './astronomy/astronomy-core.js';
+import { computeAstronomicalJumpTime, makeObserver, normalizeDeg } from './astronomy/astronomy-core.js';
+import { STAGE_H, STAGE_W, projectHorizontalToStage } from './astronomy/sky-projection.js';
 import { buildAstrolabe } from './celestial/astrolabe.js';
 import { createClock3D } from './celestial/clock-3d.js';
 import { createMoonInstrument } from './celestial/moon-phase.js';
@@ -246,10 +247,7 @@ function bootstrap() {
     },
   });
 
-  const astrolabe = buildAstrolabe(svg, null, {
-    crystallineFracture: initialState.crystallineFracture,
-    use3DClock: true,
-  });
+  const astrolabe = buildAstrolabe(svg);
   moon = createMoonInstrument(svg, { cx: 415, cy: 345, radius: 78, theme: initialState.colorTheme });
   compass = createCompassInstrument(svg, { cx: 2225, cy: 675, radius: 64 });
 
@@ -321,7 +319,27 @@ function bootstrap() {
     if (projectedBright !== null) {
       cachedBrightStars = projectedBright;
     }
-    celestialSky.update(snapshot, skyView, st, cachedBrightStars, { force });
+    // Project active meteor shower radiant to WebGL world space so shooting stars emanate from its real sky position
+    const bestShower = (snapshot.activeShowers || []).find((s) => s.radiantAltDeg > 5);
+    let radiantWorld = null;
+    if (bestShower) {
+      const rpt = projectHorizontalToStage(bestShower.radiantAltDeg, bestShower.radiantAzDeg, skyView);
+      if (rpt.inFront && rpt.x > -240 && rpt.x < STAGE_W + 240 && rpt.y > -240 && rpt.y < STAGE_H + 240) {
+        const dist = cosmos.camera.position.z - (-3.8);
+        const visH = 2 * Math.tan((cosmos.camera.fov * Math.PI) / 360) * dist;
+        const visW = visH * cosmos.camera.aspect;
+        const stageAspect = STAGE_W / STAGE_H;
+        const stageW = cosmos.camera.aspect >= stageAspect ? visH * stageAspect : visW;
+        const stageH = cosmos.camera.aspect >= stageAspect ? visH : visW / stageAspect;
+        radiantWorld = {
+          x: (rpt.x / STAGE_W - 0.5) * stageW,
+          y: (0.5 - rpt.y / STAGE_H) * stageH,
+        };
+      }
+    }
+    cosmos.getParticles().setShowerRadiant(radiantWorld);
+
+    celestialSky.update(snapshot, skyView, st, cachedBrightStars, { force, magLimit: env.magLimit });
   }
 
   dashboard = createDashboardController({
@@ -376,10 +394,17 @@ function bootstrap() {
     onCloseInspector() {
       celestialSky.clearSelection();
     },
-    onTimeAction({ stepMs, jumpToMs, resetLive, cycleSpeed }) {
+    onTimeAction({ stepMs, jumpToMs, jumpPreset, resetLive, cycleSpeed }) {
       if (resetLive) {
         timeRate = 1;
         observatoryEngine.setTimeOffsetMs(0);
+      } else if (jumpPreset) {
+        const observer = makeObserver(locationManager.getActive());
+        const targetDate = computeAstronomicalJumpTime(jumpPreset, observatoryEngine.getNowDate(), observer);
+        if (targetDate) {
+          timeRate = 1;
+          observatoryEngine.setTimeOffsetMs(targetDate.getTime() - Date.now());
+        }
       } else if (Number.isFinite(jumpToMs)) {
         timeRate = 1;
         observatoryEngine.setTimeOffsetMs(jumpToMs - Date.now());
@@ -580,7 +605,11 @@ function bootstrap() {
     }
     if (changed.includes('observerPreset') && state.observerPreset !== 'custom') {
       locationManager.selectPreset(state.observerPreset);
-    } else if (changed.includes('observerLat') || changed.includes('observerLon') || changed.includes('observerElevation')) {
+    } else if (
+      (changed.includes('observerPreset') && state.observerPreset === 'custom')
+      || (state.observerPreset === 'custom'
+        && (changed.includes('observerLat') || changed.includes('observerLon') || changed.includes('observerElevation')))
+    ) {
       locationManager.setManual({
         lat: state.observerLat,
         lon: state.observerLon,
@@ -593,7 +622,7 @@ function bootstrap() {
       'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
       'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
       'showMeridian', 'showHorizon', 'showZenithNadir', 'showAltAzGrid',
-      'showDeepSky', 'showMilkyWay', 'showStarTrails', 'planetariumFullView', 'bortleClass',
+      'showDeepSky', 'tonightsBestDsoOnly', 'showMilkyWay', 'showStarTrails', 'planetariumFullView', 'bortleClass',
     ];
     if (changed.some((k) => skyKeys.includes(k))) {
       syncAstronomicalState(true);
@@ -606,11 +635,16 @@ function bootstrap() {
     recomputeEffectivePowerState();
   });
 
+  let resizeRafId = 0;
   window.addEventListener('resize', () => {
-    cosmos.resize(activeQuality);
-    if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(activeQuality));
-    const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
-    refreshSkyProjection(snap, true);
+    if (resizeRafId) return;
+    resizeRafId = requestAnimationFrame(() => {
+      resizeRafId = 0;
+      cosmos.resize(activeQuality);
+      if (audioVisualizer) audioVisualizer.resize(computeEffectiveDpr(activeQuality));
+      const snap = observatoryEngine.getSnapshot({ use24h: settings.get().clockFormat24h });
+      refreshSkyProjection(snap, true);
+    });
   });
 
   document.addEventListener('visibilitychange', () => {

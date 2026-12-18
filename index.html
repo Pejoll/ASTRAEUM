@@ -179,6 +179,10 @@
           <button type="button" class="pbar-btn" data-tstep="86400000">+1D</button>
           <button type="button" class="pbar-btn" data-tstep="-3600000">−1H</button>
           <button type="button" class="pbar-btn" data-tstep="3600000">+1H</button>
+          <button type="button" class="pbar-btn" data-tjump="sunset" title="Jump to next local sunset">SUNSET</button>
+          <button type="button" class="pbar-btn" data-tjump="dark" title="Jump to astronomical dusk (Sun −18°)">DARK</button>
+          <button type="button" class="pbar-btn" data-tjump="midnight" title="Jump to local solar midnight">MIDNIGHT</button>
+          <button type="button" class="pbar-btn" data-tjump="sunrise" title="Jump to next local sunrise">SUNRISE</button>
           <button type="button" class="pbar-btn is-active" id="time-live-btn">LIVE</button>
           <button type="button" class="pbar-btn" id="time-speed-btn" title="Cycle simulation speed">1×</button>
           <span class="time-travel-readout" id="time-travel-readout">REAL TIME</span>
@@ -211,6 +215,7 @@
             <button type="button" class="pbar-toggle" data-ptoggle="showStarLabels" data-tip="Show or hide bright catalog star names">STARS</button>
             <button type="button" class="pbar-toggle" data-ptoggle="showPlanetLabels" data-tip="Show or hide Sun, Moon, and planet labels">PLANETS</button>
             <button type="button" class="pbar-toggle" data-ptoggle="showDeepSky" data-tip="Toggle 30 Messier & NGC nebulae, galaxies, and star clusters">DEEP SKY</button>
+            <button type="button" class="pbar-toggle" data-ptoggle="tonightsBestDsoOnly" data-tip="Filter Deep Sky to prime targets above 30° altitude for your current Bortle sky">BEST DSO</button>
             <button type="button" class="pbar-toggle" data-ptoggle="showMilkyWay" data-tip="Toggle the WebGL Milky Way galactic star-dust band">MILKY WAY</button>
             <button type="button" class="pbar-toggle" data-ptoggle="showStarTrails" data-tip="Leave long-exposure motion trails behind bright stars and planets">TRAILS</button>
             <button type="button" class="pbar-toggle" data-ptoggle="showCelestialEquator" data-tip="Projection of Earth's equator onto the celestial sphere (0° Dec)">EQUATOR</button>

@@ -2,18 +2,11 @@ import * as THREE from 'three';
 import { rotateUnitToHorizontal } from '../astronomy/astronomy-core.js';
 import { STAGE_H, STAGE_W, projectHorizontalToStage } from '../astronomy/sky-projection.js';
 
-const THEME_STAR_TINTS = {
-  violet: new THREE.Color('#E7E0F7'),
-  sapphire: new THREE.Color('#DDE9FB'),
-  obsidian: new THREE.Color('#ECEEF4'),
-  gilded: new THREE.Color('#F5EEDF'),
-  emerald: new THREE.Color('#DFF5EE'),
-  crimson: new THREE.Color('#F7E2E7'),
-  amber: new THREE.Color('#F7EBD9'),
-  arctic: new THREE.Color('#E2F5FA'),
-  rosette: new THREE.Color('#FCE4EE'),
-  nightvision: new THREE.Color('#D93838'),
-};
+import { THEME_STAR_TINT_HEX } from '../core/themes.js';
+
+const THEME_STAR_TINTS = Object.fromEntries(
+  Object.entries(THEME_STAR_TINT_HEX).map(([k, hex]) => [k, new THREE.Color(hex)]),
+);
 
 const VERTEX_SHADER = `
   attribute float aSize;

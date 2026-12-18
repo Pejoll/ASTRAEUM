@@ -567,6 +567,16 @@
   transition: fill 0.25s ease;
 }
 
+.dso-node.is-tonights-best .dso-symbol {
+  stroke: var(--color-accent-pale);
+  stroke-width: 1.5;
+  opacity: 0.96;
+}
+
+.dso-node.is-tonights-best .dso-label {
+  fill: var(--color-accent-pale);
+}
+
 .dso-node:hover .dso-symbol,
 .dso-node.is-selected .dso-symbol {
   stroke: var(--color-mist-light);

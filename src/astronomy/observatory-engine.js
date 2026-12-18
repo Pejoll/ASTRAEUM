@@ -29,8 +29,28 @@ export function createObservatoryEngine(locationManager) {
   let lastSnapshot = null;
   let lastComputeMs = -Infinity;
 
+  const localDayFormatters = new Map();
+  function formatLocalDay(date, timeZone) {
+    if (!timeZone) return date.toISOString().slice(0, 10);
+    let fmt = localDayFormatters.get(timeZone);
+    if (!fmt) {
+      try {
+        fmt = new Intl.DateTimeFormat('en-CA', {
+          timeZone,
+          year: 'numeric',
+          month: '2-digit',
+          day: '2-digit',
+        });
+        localDayFormatters.set(timeZone, fmt);
+      } catch {
+        return date.toISOString().slice(0, 10);
+      }
+    }
+    return fmt.format(date);
+  }
+
   function makeDailyKey(date, loc, use24h) {
-    const dayStr = date.toISOString().slice(0, 10);
+    const dayStr = formatLocalDay(date, loc.timeZone);
     return `${dayStr}|${loc.lat.toFixed(3)}|${loc.lon.toFixed(3)}|${loc.elevationM}|${loc.timeZone}|${use24h ? 1 : 0}`;
   }
 

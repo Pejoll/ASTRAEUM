@@ -7,259 +7,7 @@ import {
   createSapphireDomeMaterial,
   createStarGlintShaderMaterial,
 } from './clock-shaders.js';
-
-const THEME_3D_PALETTES = {
-  violet: {
-    caseBase: 0x2d244a,
-    metalDark: 0x44396e,
-    metalMid: 0x6a5ba1,
-    metalBright: 0xeee9f8,
-    rimColor: 0xc5b2f0,
-    crystalDeep: 0x28204a,
-    crystalMid: 0x524287,
-    shardDeep: 0x584694,
-    shardMid: 0xb19ce8,
-    edgeBright: 0xf4f1fa,
-    dispersion: 0xaad0ff,
-    textHex: '#F0ECF9',
-    accentHex: '#D0C1F2',
-    bgDarkHex: '#1D1733',
-    haloInner: 'rgba(198, 180, 242, 0.38)',
-    haloMid: 'rgba(155, 136, 212, 0.16)',
-    mechPlate: 0x1e1833,
-    mechBridge: 0x5c5285,
-    mechSilver: 0xa69ecd,
-    mechAccent: 0x7762b8,
-    mechJewelDeep: 0x4a1d7a,
-    mechJewelMid: 0xb46ef5,
-    mechJewelEdge: 0xf0e4ff,
-  },
-  sapphire: {
-    caseBase: 0x1a2b4f,
-    metalDark: 0x2a457d,
-    metalMid: 0x476eb5,
-    metalBright: 0xebf2fd,
-    rimColor: 0xa8c6f7,
-    crystalDeep: 0x18284d,
-    crystalMid: 0x355596,
-    shardDeep: 0x385ba1,
-    shardMid: 0x8fb5f5,
-    edgeBright: 0xf2f6fd,
-    dispersion: 0xbfeaff,
-    textHex: '#ECF2FC',
-    accentHex: '#C5D7F7',
-    bgDarkHex: '#121D33',
-    haloInner: 'rgba(176, 204, 248, 0.36)',
-    haloMid: 'rgba(126, 162, 224, 0.15)',
-    mechPlate: 0x111d36,
-    mechBridge: 0x3b578a,
-    mechSilver: 0x9ab3de,
-    mechAccent: 0x527cc7,
-    mechJewelDeep: 0x173c7a,
-    mechJewelMid: 0x5aa6f5,
-    mechJewelEdge: 0xe3f2ff,
-  },
-  obsidian: {
-    caseBase: 0x232634,
-    metalDark: 0x383d52,
-    metalMid: 0x5b627d,
-    metalBright: 0xf3f5fa,
-    rimColor: 0xcdd2e3,
-    crystalDeep: 0x202330,
-    crystalMid: 0x42475e,
-    shardDeep: 0x4e5570,
-    shardMid: 0xb1b7cc,
-    edgeBright: 0xf7f8fc,
-    dispersion: 0xd0dffa,
-    textHex: '#F2F4F8',
-    accentHex: '#DBDFeB',
-    bgDarkHex: '#171922',
-    haloInner: 'rgba(215, 220, 234, 0.32)',
-    haloMid: 'rgba(165, 170, 192, 0.13)',
-    mechPlate: 0x181b26,
-    mechBridge: 0x4b5166,
-    mechSilver: 0xb0b5c7,
-    mechAccent: 0x767d96,
-    mechJewelDeep: 0x3a4059,
-    mechJewelMid: 0x9aa4c4,
-    mechJewelEdge: 0xf2f5ff,
-  },
-  gilded: {
-    caseBase: 0x282440,
-    metalDark: 0x423b5e,
-    metalMid: 0x7d6b80,
-    metalBright: 0xf8f3e8,
-    rimColor: 0xe6cfa2,
-    crystalDeep: 0x252040,
-    crystalMid: 0x514673,
-    shardDeep: 0x6e5c4d,
-    shardMid: 0xd9c091,
-    edgeBright: 0xfcf7eb,
-    dispersion: 0xf0dfff,
-    textHex: '#F6F2EA',
-    accentHex: '#E9DAB8',
-    bgDarkHex: '#1B192E',
-    haloInner: 'rgba(232, 214, 178, 0.36)',
-    haloMid: 'rgba(194, 170, 128, 0.15)',
-    mechPlate: 0x1c182e,
-    mechBridge: 0x574c66,
-    mechSilver: 0xc2b8cf,
-    mechAccent: 0xb89658,
-    mechJewelDeep: 0x6b1d45,
-    mechJewelMid: 0xd9628a,
-    mechJewelEdge: 0xffe6d6,
-  },
-  emerald: {
-    caseBase: 0x132b26,
-    metalDark: 0x1f453d,
-    metalMid: 0x356e61,
-    metalBright: 0xe8f7f2,
-    rimColor: 0x99e0c8,
-    crystalDeep: 0x112924,
-    crystalMid: 0x285c50,
-    shardDeep: 0x2a695a,
-    shardMid: 0x7dd4b9,
-    edgeBright: 0xf0fbf7,
-    dispersion: 0xb8f5ff,
-    textHex: '#EBF7F3',
-    accentHex: '#B6E6D6',
-    bgDarkHex: '#0C1D1A',
-    haloInner: 'rgba(145, 224, 198, 0.34)',
-    haloMid: 'rgba(92, 176, 150, 0.14)',
-    mechPlate: 0x0d211d,
-    mechBridge: 0x305950,
-    mechSilver: 0x9dc9bc,
-    mechAccent: 0x4ca68a,
-    mechJewelDeep: 0x0f543c,
-    mechJewelMid: 0x3bd49d,
-    mechJewelEdge: 0xdffff4,
-  },
-  crimson: {
-    caseBase: 0x301723,
-    metalDark: 0x4d2437,
-    metalMid: 0x7a3b56,
-    metalBright: 0xfaedf0,
-    rimColor: 0xf0aab8,
-    crystalDeep: 0x2c1420,
-    crystalMid: 0x632a42,
-    shardDeep: 0x75324c,
-    shardMid: 0xd98096,
-    edgeBright: 0xfdf2f4,
-    dispersion: 0xffd0c2,
-    textHex: '#F8ECEF',
-    accentHex: '#F0BAC5',
-    bgDarkHex: '#1F0F17',
-    haloInner: 'rgba(235, 152, 168, 0.34)',
-    haloMid: 'rgba(184, 96, 118, 0.14)',
-    mechPlate: 0x211019,
-    mechBridge: 0x633348,
-    mechSilver: 0xcfb0ba,
-    mechAccent: 0xb85874,
-    mechJewelDeep: 0x6e0f24,
-    mechJewelMid: 0xf0486c,
-    mechJewelEdge: 0xffe0e8,
-  },
-  amber: {
-    caseBase: 0x2e2117,
-    metalDark: 0x4a3525,
-    metalMid: 0x7a593d,
-    metalBright: 0xfaf2e8,
-    rimColor: 0xf0c290,
-    crystalDeep: 0x2b1e14,
-    crystalMid: 0x61442c,
-    shardDeep: 0x735032,
-    shardMid: 0xd9a16c,
-    edgeBright: 0xfdf6ed,
-    dispersion: 0xffe8b8,
-    textHex: '#F8F0E8',
-    accentHex: '#F0CCA4',
-    bgDarkHex: '#1E160F',
-    haloInner: 'rgba(236, 188, 134, 0.35)',
-    haloMid: 'rgba(186, 132, 78, 0.14)',
-    mechPlate: 0x211710,
-    mechBridge: 0x614834,
-    mechSilver: 0xcfc0b0,
-    mechAccent: 0xc4864b,
-    mechJewelDeep: 0x6e2e0f,
-    mechJewelMid: 0xeb8438,
-    mechJewelEdge: 0xfff0d9,
-  },
-  arctic: {
-    caseBase: 0x132736,
-    metalDark: 0x1f4057,
-    metalMid: 0x35698c,
-    metalBright: 0xedf8fc,
-    rimColor: 0xa6dff2,
-    crystalDeep: 0x102433,
-    crystalMid: 0x265473,
-    shardDeep: 0x2a6185,
-    shardMid: 0x82cbe3,
-    edgeBright: 0xf2fbfe,
-    dispersion: 0xd4f7ff,
-    textHex: '#EDF7FA',
-    accentHex: '#BBE6F5',
-    bgDarkHex: '#0C1A24',
-    haloInner: 'rgba(155, 218, 240, 0.35)',
-    haloMid: 'rgba(98, 168, 196, 0.15)',
-    mechPlate: 0x0d1d29,
-    mechBridge: 0x2f546e,
-    mechSilver: 0xa6cad9,
-    mechAccent: 0x4da2c4,
-    mechJewelDeep: 0x0f4969,
-    mechJewelMid: 0x47c2eb,
-    mechJewelEdge: 0xe3faff,
-  },
-  rosette: {
-    caseBase: 0x3b2436,
-    metalDark: 0x5c3854,
-    metalMid: 0x945b82,
-    metalBright: 0xfff2f7,
-    rimColor: 0xffc4dc,
-    crystalDeep: 0x361f33,
-    crystalMid: 0x7d456b,
-    shardDeep: 0x96547f,
-    shardMid: 0xf5a9c9,
-    edgeBright: 0xfff5f9,
-    dispersion: 0xffd9f2,
-    textHex: '#FFF2F7',
-    accentHex: '#FFD0E3',
-    bgDarkHex: '#241724',
-    haloInner: 'rgba(255, 194, 222, 0.38)',
-    haloMid: 'rgba(226, 146, 186, 0.16)',
-    mechPlate: 0x2b1929,
-    mechBridge: 0x7a4c6e,
-    mechSilver: 0xebd0de,
-    mechAccent: 0xd984ab,
-    mechJewelDeep: 0x8a2458,
-    mechJewelMid: 0xff7ab8,
-    mechJewelEdge: 0xffe8f4,
-  },
-  nightvision: {
-    caseBase: 0x1a0404,
-    metalDark: 0x2e0808,
-    metalMid: 0x521010,
-    metalBright: 0xd94545,
-    rimColor: 0xb82828,
-    crystalDeep: 0x140303,
-    crystalMid: 0x330808,
-    shardDeep: 0x3d0a0a,
-    shardMid: 0x9c1e1e,
-    edgeBright: 0xe65555,
-    dispersion: 0xc93434,
-    textHex: '#E05252',
-    accentHex: '#C93838',
-    bgDarkHex: '#0A0202',
-    haloInner: 'rgba(196, 36, 36, 0.30)',
-    haloMid: 'rgba(130, 18, 18, 0.14)',
-    mechPlate: 0x120303,
-    mechBridge: 0x3d0b0b,
-    mechSilver: 0xa83232,
-    mechAccent: 0x8f1c1c,
-    mechJewelDeep: 0x380505,
-    mechJewelMid: 0xba1c1c,
-    mechJewelEdge: 0xf05656,
-  },
-};
+import { THEME_3D_PALETTES } from '../core/themes.js';
 
 function drawCurvedText(ctx, text, cx, cy, radius, startDeg, endDeg, reverse = false) {
   const chars = Array.from(text);
@@ -289,10 +37,12 @@ function drawCurvedText(ctx, text, cx, cy, radius, startDeg, endDeg, reverse = f
 
 function createOuterInscriptionTexture({ textHex, accentHex, maxAnisotropy }) {
   const size = 2048;
+  const texSize = 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = texSize;
+  canvas.height = texSize;
   const ctx = canvas.getContext('2d');
+  ctx.scale(texSize / size, texSize / size);
   const cx = size / 2;
   const cy = size / 2;
 
@@ -326,10 +76,12 @@ function createOuterInscriptionTexture({ textHex, accentHex, maxAnisotropy }) {
 
 function createInnerReteFiligreeTexture({ textHex, accentHex, maxAnisotropy }) {
   const size = 1536;
+  const texSize = 1024;
   const canvas = document.createElement('canvas');
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = texSize;
+  canvas.height = texSize;
   const ctx = canvas.getContext('2d');
+  ctx.scale(texSize / size, texSize / size);
   const cx = size / 2;
   const cy = size / 2;
 
@@ -880,6 +632,7 @@ export function createClock3D(
   const parts = {};
   const shadowCasters = [];
   let loaded = false;
+  let disposed = false;
 
   const shadowMat = new THREE.MeshBasicMaterial({
     color: 0x060410,
@@ -909,6 +662,12 @@ export function createClock3D(
   loader.load(
     './assets/models/astraeum_clock.glb',
     (gltf) => {
+      if (disposed) {
+        gltf.scene.traverse((obj) => {
+          if (obj.isMesh && obj.geometry) obj.geometry.dispose();
+        });
+        return;
+      }
       const model = gltf.scene;
 
       const partConfig = {
@@ -1371,6 +1130,7 @@ export function createClock3D(
       }
     },
     dispose() {
+      disposed = true;
       window.removeEventListener('pointermove', onPointerMove);
       window.removeEventListener('pointerleave', onPointerLeave);
       window.removeEventListener('blur', onPointerLeave);
@@ -1388,7 +1148,6 @@ export function createClock3D(
       solarRingGeo.dispose();
       solarRingMat.dispose();
       lunarOrbGeo.dispose();
-      lunarOrbMat.dispose();
       bezelGlints.geometry.dispose();
       shardGlints.geometry.dispose();
       glintMat.dispose();

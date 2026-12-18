@@ -4,7 +4,7 @@
 
 ASTRAEUM implements the documented Wallpaper Engine Web Wallpaper specification:
 
-- **`dist/project.json`**: `"type": "web"`, `"file": "index.html"`, `"general": { "supportsaudioprocessing": true, "properties": { ... } }` exposing **30 native properties** while preserving 100% key compatibility with all 15 original properties.
+- **`dist/project.json`**: `"type": "web"`, `"file": "index.html"`, `"general": { "supportsaudioprocessing": true, "properties": { ... } }` exposing **33 native properties** while preserving 100% key compatibility with all 15 original properties.
 - **`window.wallpaperPropertyListener`** (`src/wallpaper/wallpaper-engine.js`): Registered synchronously at top-level module evaluation (`applyUserProperties`, `applyGeneralProperties`, `setPaused`) with early-arrival queueing and multi-source pause arbitration (`'wallpaper'` vs. `'hidden'`).
 - **`window.wallpaperRegisterAudioListener`** (`src/effects/audio-visualizer.js`): Registered synchronously at top-level evaluation for 128-bin stereo audio capture with AGC, treble compensation, and pause gating.
 - **100% Offline Relative Assets**: Built with Vite `base: './'`; fonts, `astraeum_clock.glb`, `stars.json`, `constellations.json`, and `astronomy-engine` all load locally without network access.
@@ -15,9 +15,9 @@ ASTRAEUM implements the documented Wallpaper Engine Web Wallpaper specification:
 
 | Property Key | Type | Default | Description |
 | :--- | :--- | :--- | :--- |
-| `colortheme` | `combo` | `violet` | Colour theme: `violet`, `sapphire`, `obsidian`, `gilded`, `emerald`, `crimson`, `amber`, or `arctic`. |
+| `colortheme` | `combo` | `violet` | Colour theme: `violet`, `sapphire`, `obsidian`, `gilded`, `emerald`, `crimson`, `amber`, `arctic`, `rosette`, or `nightvision`. |
 | `visualquality` | `combo` | `high` | Quality profile: `high`, `balanced`, `low`, or `minimal`. |
-| `fpslimit` | `combo` | `60` | Active desktop FPS limit: `60`, `30`, or `15`. |
+| `fpslimit` | `combo` | `60` | Active desktop FPS limit: `144`, `60`, `30`, or `15`. |
 | `adaptivefps` | `bool` | `true` | Drop to 30 FPS when pointer is idle for 30 seconds. |
 | `batterysaver` | `bool` | `true` | Automatically step down quality/FPS on laptop battery. |
 | `animationspeed` | `slider` | `1.0` | Global animation speed multiplier (`0.0` – `2.5`). |
@@ -57,7 +57,7 @@ All controls use left-click, drag, and hover only (zero keyboard or right-click 
 
 - **Hover over wallpaper**: Gently tilts the 3D cylindrical clock with dynamic moonlight reflections; hovering any star, constellation, planet, Sun, Moon, or reference line displays a precision tooltip.
 - **Click any star, constellation, planet, Sun, or Moon medallion**: Opens the unified Celestial Object / Lunar Inspector drawer with real-time scientific telemetry.
-- **Click observer chip (top-left)**: Opens the Observer Location drawer (22 presets, saved observatories, manual lat/lon/elev/tz, and opt-in auto-detect).
+- **Click observer chip (top-left)**: Opens the Observer Location drawer (23 presets, saved observatories, manual lat/lon/elev/tz, and opt-in auto-detect).
 - **Click `CELESTIAL EVENTS` (top-right)**: Opens the 180-day Astronomical Event Calendar with `LOCAL` vs. `GLOBAL` visibility badges.
 - **Click central clock core**: Cycles `OBSERVATORY` → `QUIET` → `CELESTIAL`.
 - **Click `PLANETARIUM` (bottom-right)**: Fades the 3D clock and opens the interactive full-sky dome with cardinal presets, zoom, layer toggles, and left-click drag panning.

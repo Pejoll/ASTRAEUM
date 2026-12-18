@@ -11,6 +11,7 @@ let pendingUserProps = {};
 let pendingGeneralProps = {};
 let pendingPaused = null;
 let globalFpsCap = null;
+let requestedUserFps = null;
 
 function parseNumber(val, fallback) {
   const n = Number(val);
@@ -24,6 +25,7 @@ function mapUserPropertiesToPatch(props) {
   if (props.visualquality) patch.visualQuality = String(props.visualquality.value);
   if (props.fpslimit) {
     const req = parseNumber(props.fpslimit.value, 60);
+    requestedUserFps = req;
     patch.fpsLimit = globalFpsCap ? Math.min(req, globalFpsCap) : req;
   }
   if (props.adaptivefps) patch.adaptiveFps = Boolean(props.adaptivefps.value);
@@ -85,10 +87,11 @@ function applyGeneral(props) {
   if (!boundContext || !props) return;
   if (typeof props.fps === 'number' && Number.isFinite(props.fps) && props.fps > 0) {
     globalFpsCap = props.fps;
-    const current = boundContext.settings.get().fpsLimit;
-    // Respect Wallpaper Engine global FPS cap without overriding a lower user power-saving limit
-    if (props.fps < current) {
-      boundContext.settings.update({ fpsLimit: props.fps });
+    const baseFps = requestedUserFps ?? boundContext.settings.get().fpsLimit;
+    const effectiveFps = Math.min(baseFps, globalFpsCap);
+    // Respect Wallpaper Engine global FPS cap while restoring requestedUserFps if the cap is raised back
+    if (effectiveFps !== boundContext.settings.get().fpsLimit) {
+      boundContext.settings.update({ fpsLimit: effectiveFps });
     }
   }
 }
@@ -141,6 +144,8 @@ if (typeof window !== 'undefined') {
  */
 export function bindWallpaperEngine({ settings, loop }) {
   boundContext = { settings, loop };
+  globalFpsCap = null;
+  requestedUserFps = settings.get().fpsLimit;
 
   if (Object.keys(pendingUserProps).length > 0) {
     const patch = mapUserPropertiesToPatch(pendingUserProps);
@@ -163,7 +168,7 @@ export function bindWallpaperEngine({ settings, loop }) {
   }
 
   // Dev-only URL query harness (stripped from production builds)
-  if (import.meta.env.DEV && typeof window !== 'undefined' && window.location.search) {
+  if (import.meta.env?.DEV && typeof window !== 'undefined' && window.location.search) {
     const params = new URLSearchParams(window.location.search);
     const simulated = {};
     for (const [k, raw] of params.entries()) {

@@ -3,8 +3,11 @@ import {
   formatRightAscension,
   formatSignedDeg,
   formatTimeInZone,
+  rotateUnitToHorizontal,
 } from '../astronomy/astronomy-core.js';
 import { formatLatLon } from '../astronomy/observer-location.js';
+import { isDsoTonightBest } from '../astronomy/dso-catalog.js';
+import { bortleToMagLimit } from '../effects/environment.js';
 
 export const DISPLAY_MODES = Object.freeze(['observatory', 'minimal', 'telemetry', 'planetarium']);
 
@@ -268,11 +271,14 @@ export function createDashboardController({
       }
     } else if (payload.type === 'constellation' && payload.data) {
       const c = payload.data;
+      const liveHor = snap?.matrices?.eqjToHor && Number.isFinite(c.ux)
+        ? rotateUnitToHorizontal(snap.matrices.eqjToHor, c.ux, c.uy, c.uz, true)
+        : { altDeg: c.altDeg, azDeg: c.azDeg };
       html += `<div class="inspector-grid">`;
       html += kvRow('OFFICIAL NAME', `${c.displayName} (${c.iau})`);
       if (c.genitive) html += kvRow('GENITIVE', c.genitive);
       html += kvRow('CENTER (J2000)', `RA ${formatRightAscension(c.ra / 15)} · DEC ${formatSignedDeg(c.dec, 1)}`);
-      html += kvRow('LOCAL ALT / AZ', `${c.altDeg.toFixed(1)}° / ${c.azDeg.toFixed(1)}° (${formatCompassCardinal(c.azDeg)})`);
+      html += kvRow('LOCAL ALT / AZ', `${liveHor.altDeg.toFixed(1)}° / ${liveHor.azDeg.toFixed(1)}° (${formatCompassCardinal(liveHor.azDeg)})`);
       html += `</div>`;
       if (c.brightest && c.brightest.length > 0) {
         html += `<div class="drawer-section-label">BRIGHTEST STARS</div>`;
@@ -285,6 +291,9 @@ export function createDashboardController({
       }
     } else if (payload.type === 'star' && payload.data) {
       const { star, altDeg, azDeg } = payload.data;
+      const liveHor = snap?.matrices?.eqjToHor && Number.isFinite(star.ux)
+        ? rotateUnitToHorizontal(snap.matrices.eqjToHor, star.ux, star.uy, star.uz, true)
+        : { altDeg, azDeg };
       html += `<div class="inspector-grid">`;
       html += kvRow('CATALOG ID', star.hip ? `HIP ${star.hip}` : 'Hipparcos');
       if (star.bf) html += kvRow('DESIGNATION', star.bf);
@@ -294,20 +303,31 @@ export function createDashboardController({
       html += kvRow('DISTANCE', star.ly ? `${star.ly.toLocaleString()} light-years` : 'Unknown');
       html += kvRow('J2000 RA / DEC', `${formatRightAscension(star.ra / 15)} / ${formatSignedDeg(star.dec, 2)}`);
       html += kvRow('PROPER MOTION', `${star.pmra.toFixed(1)}, ${star.pmdec.toFixed(1)} mas/yr`);
-      html += kvRow('LOCAL ALT / AZ', `${altDeg.toFixed(1)}° / ${azDeg.toFixed(1)}° (${formatCompassCardinal(azDeg)})`);
+      html += kvRow('LOCAL ALT / AZ', `${liveHor.altDeg.toFixed(1)}° / ${liveHor.azDeg.toFixed(1)}° (${formatCompassCardinal(liveHor.azDeg)})`);
       html += `</div>`;
     } else if (payload.type === 'dso' && payload.data) {
       const d = payload.data;
+      const liveHor = snap?.matrices?.eqjToHor && Number.isFinite(d.ux)
+        ? rotateUnitToHorizontal(snap.matrices.eqjToHor, d.ux, d.uy, d.uz, true)
+        : { altDeg: d.altDeg, azDeg: d.azDeg };
       const distStr = d.ly >= 1e6 ? `${(d.ly / 1e6).toFixed(2)} M light-years` : `${d.ly.toLocaleString()} light-years`;
+      const magLimit = bortleToMagLimit(settingsStore ? settingsStore.get().bortleClass : 4);
+      const isBest = isDsoTonightBest(d, liveHor.altDeg, magLimit);
+      const obsStatus = isBest
+        ? `Tonight's Best (Alt ${liveHor.altDeg.toFixed(0)}° ≥ 30°)`
+        : liveHor.altDeg > 0
+          ? `Above Horizon (Alt ${liveHor.altDeg.toFixed(1)}°)`
+          : `Below Horizon (Alt ${liveHor.altDeg.toFixed(1)}°)`;
       html += `<div class="inspector-grid">`;
       html += kvRow('CATALOG ID', d.id);
       html += kvRow('OBJECT TYPE', d.typeName);
+      html += kvRow('OBSERVABILITY', obsStatus);
       html += kvRow('CONSTELLATION', d.con);
       html += kvRow('MAGNITUDE', `${d.mag.toFixed(1)} mag`);
       html += kvRow('ANGULAR SIZE', `${d.sizeArcmin}′`);
       html += kvRow('DISTANCE', distStr);
       html += kvRow('J2000 RA / DEC', `${formatRightAscension(d.ra / 15)} / ${formatSignedDeg(d.dec, 2)}`);
-      html += kvRow('LOCAL ALT / AZ', `${d.altDeg.toFixed(1)}° / ${d.azDeg.toFixed(1)}° (${formatCompassCardinal(d.azDeg)})`);
+      html += kvRow('LOCAL ALT / AZ', `${liveHor.altDeg.toFixed(1)}° / ${liveHor.azDeg.toFixed(1)}° (${formatCompassCardinal(liveHor.azDeg)})`);
       html += `</div>`;
     }
 
@@ -338,7 +358,8 @@ export function createDashboardController({
     if (!dom.eventsBody || !latestSnapshot) return;
     const events = latestSnapshot.events || [];
     const activePlanetary = latestSnapshot.solarSystem?.activeEvents || [];
-    const key = `${latestSnapshot.location.lat.toFixed(2)}|${latestSnapshot.location.lon.toFixed(2)}|${events.length}|${activePlanetary.length}`;
+    const hourBucket = Math.floor((latestSnapshot.time?.julianDate || 0) * 24);
+    const key = `${latestSnapshot.location.lat.toFixed(2)}|${latestSnapshot.location.lon.toFixed(2)}|${hourBucket}|${events.length}|${activePlanetary.length}`;
     if (key === lastEventsKey && dom.eventsBody.childElementCount > 0) return;
     lastEventsKey = key;
 
@@ -566,6 +587,9 @@ export function createDashboardController({
 
     if (observerOpen) renderObserverTelemetry();
     if (eventsOpen) renderEventsList();
+    if (activeInspector && dom.inspectorPanel?.classList.contains('is-open')) {
+      renderInspector(activeInspector);
+    }
   }
 
   // --- Wire UI Controls ---
@@ -633,6 +657,12 @@ export function createDashboardController({
       if (Number.isFinite(deltaMs) && onTimeAction) onTimeAction({ stepMs: deltaMs });
     });
   });
+  document.querySelectorAll('[data-tjump]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const preset = btn.dataset.tjump;
+      if (preset && onTimeAction) onTimeAction({ jumpPreset: preset });
+    });
+  });
   if (dom.timeLiveBtn) {
     dom.timeLiveBtn.addEventListener('click', () => {
       if (onTimeAction) onTimeAction({ resetLive: true });
@@ -675,15 +705,20 @@ export function createDashboardController({
       }
     });
   }
+  const parseOptionalNumber = (input) => {
+    const raw = input?.value ?? '';
+    return raw.trim() === '' ? NaN : Number(raw);
+  };
   if (dom.obsApplyBtn && locationManager) {
     dom.obsApplyBtn.addEventListener('click', () => {
       locationManager.setManual({
         name: dom.obsNameInput?.value,
-        lat: Number(dom.obsLatInput?.value),
-        lon: Number(dom.obsLonInput?.value),
-        elevationM: Number(dom.obsElevInput?.value),
+        lat: parseOptionalNumber(dom.obsLatInput),
+        lon: parseOptionalNumber(dom.obsLonInput),
+        elevationM: parseOptionalNumber(dom.obsElevInput),
         timeZone: dom.obsTzInput?.value,
       });
+      syncObserverForm();
       if (dom.obsStatusMsg) dom.obsStatusMsg.textContent = 'Observer coordinates applied.';
     });
   }
@@ -691,9 +726,9 @@ export function createDashboardController({
     dom.obsSaveBtn.addEventListener('click', () => {
       locationManager.setManual({
         name: dom.obsNameInput?.value,
-        lat: Number(dom.obsLatInput?.value),
-        lon: Number(dom.obsLonInput?.value),
-        elevationM: Number(dom.obsElevInput?.value),
+        lat: parseOptionalNumber(dom.obsLatInput),
+        lon: parseOptionalNumber(dom.obsLonInput),
+        elevationM: parseOptionalNumber(dom.obsElevInput),
         timeZone: dom.obsTzInput?.value,
       });
       locationManager.saveCurrent(dom.obsNameInput?.value);

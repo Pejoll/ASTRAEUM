@@ -10,68 +10,7 @@
  * - Paused gating so incoming Wallpaper Engine audio packets do zero work when paused
  */
 
-const THEME_VISUALIZER_PALETTES = {
-  violet: {
-    top: 'rgba(240, 237, 247, 0.94)',
-    mid: 'rgba(185, 166, 235, 0.68)',
-    bottom: 'rgba(130, 108, 200, 0.04)',
-    tip: 'rgba(244, 240, 255, 0.85)',
-  },
-  sapphire: {
-    top: 'rgba(236, 243, 252, 0.94)',
-    mid: 'rgba(150, 184, 240, 0.68)',
-    bottom: 'rgba(90, 130, 210, 0.04)',
-    tip: 'rgba(240, 246, 255, 0.85)',
-  },
-  obsidian: {
-    top: 'rgba(242, 244, 248, 0.92)',
-    mid: 'rgba(182, 188, 208, 0.64)',
-    bottom: 'rgba(120, 126, 148, 0.04)',
-    tip: 'rgba(246, 248, 252, 0.82)',
-  },
-  gilded: {
-    top: 'rgba(248, 243, 232, 0.94)',
-    mid: 'rgba(216, 192, 144, 0.68)',
-    bottom: 'rgba(168, 138, 92, 0.04)',
-    tip: 'rgba(252, 246, 234, 0.85)',
-  },
-  emerald: {
-    top: 'rgba(235, 250, 245, 0.94)',
-    mid: 'rgba(124, 206, 180, 0.68)',
-    bottom: 'rgba(64, 152, 126, 0.04)',
-    tip: 'rgba(240, 252, 248, 0.85)',
-  },
-  crimson: {
-    top: 'rgba(252, 238, 241, 0.94)',
-    mid: 'rgba(222, 132, 150, 0.68)',
-    bottom: 'rgba(166, 72, 92, 0.04)',
-    tip: 'rgba(255, 244, 246, 0.85)',
-  },
-  amber: {
-    top: 'rgba(252, 244, 234, 0.94)',
-    mid: 'rgba(226, 170, 112, 0.68)',
-    bottom: 'rgba(172, 112, 58, 0.04)',
-    tip: 'rgba(255, 248, 240, 0.85)',
-  },
-  arctic: {
-    top: 'rgba(238, 250, 254, 0.94)',
-    mid: 'rgba(132, 206, 230, 0.68)',
-    bottom: 'rgba(70, 148, 180, 0.04)',
-    tip: 'rgba(244, 252, 255, 0.85)',
-  },
-  rosette: {
-    top: 'rgba(255, 240, 247, 0.95)',
-    mid: 'rgba(244, 168, 200, 0.72)',
-    bottom: 'rgba(196, 108, 148, 0.04)',
-    tip: 'rgba(255, 246, 250, 0.88)',
-  },
-  nightvision: {
-    top: 'rgba(224, 68, 68, 0.90)',
-    mid: 'rgba(168, 28, 28, 0.62)',
-    bottom: 'rgba(92, 10, 10, 0.04)',
-    tip: 'rgba(238, 84, 84, 0.82)',
-  },
-};
+import { THEME_VISUALIZER_PALETTES } from '../core/themes.js';
 
 const CURVE_P0 = { x: 420, y: 1465 };
 const CURVE_P1 = { x: 1580, y: 1235 };
@@ -124,6 +63,7 @@ export function createAudioVisualizer(
   let simTime = 0;
   let smoothedBass = 0;
   let clearedWhileOff = false;
+  let isSilentCleared = false;
   let suppressed = false;
   let visualizerMode = 'ecliptic'; // 'ecliptic' | 'dome'
   let domeZoom = 1.0;
@@ -168,7 +108,8 @@ export function createAudioVisualizer(
 
   let rollingPeak = 0.18;
 
-  liveAudioCallback = (audioArray) => {
+  const handleLiveAudio = (audioArray) => {
+    if (suppressed || currentIntensity <= 0.001) return;
     if (!audioArray || audioArray.length < 32) return;
     const half = Math.min(64, Math.floor(audioArray.length / 2));
 
@@ -196,6 +137,7 @@ export function createAudioVisualizer(
       targets[i] = Math.min(1.0, Math.pow(Math.max(0, norm), 0.82) * 1.05);
     }
   };
+  liveAudioCallback = handleLiveAudio;
 
   let viewW = window.innerWidth;
   let viewH = window.innerHeight;
@@ -208,6 +150,7 @@ export function createAudioVisualizer(
     canvas.width = Math.max(1, Math.round(viewW * dpr));
     canvas.height = Math.max(1, Math.round(viewH * dpr));
     clearedWhileOff = false;
+    isSilentCleared = false;
   }
 
   resize(initialDpr);
@@ -250,14 +193,27 @@ export function createAudioVisualizer(
     const decay = 1 - Math.exp(-7.5 * dt);
 
     let bassSum = 0;
+    let maxSmoothed = 0;
     for (let i = 0; i < BAR_COUNT; i++) {
       const target = targets[i] * currentIntensity;
       const rate = target > smoothed[i] ? attack : decay;
       smoothed[i] += (target - smoothed[i]) * rate;
       if (smoothed[i] < 0.002) smoothed[i] = 0;
+      if (smoothed[i] > maxSmoothed) maxSmoothed = smoothed[i];
       if (i < 14) bassSum += smoothed[i];
     }
     smoothedBass = Math.min(1, (bassSum / 14) * currentBassResponse * currentHaloResponse);
+
+    // Skip 60 Hz full-viewport Canvas2D clears when live desktop audio is silent
+    if (hasLiveAudioEngine && visualizerMode !== 'dome' && maxSmoothed <= 0) {
+      if (!isSilentCleared) {
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, viewW, viewH);
+        isSilentCleared = true;
+      }
+      return;
+    }
+    isSilentCleared = false;
 
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, viewW, viewH);
@@ -453,6 +409,7 @@ export function createAudioVisualizer(
       }
     },
     dispose() {
+      if (liveAudioCallback === handleLiveAudio) liveAudioCallback = null;
       ctx.clearRect(0, 0, canvas.width, canvas.height);
     },
   };

@@ -130,23 +130,23 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
     mq = Astronomy.NextMoonQuarter(mq);
   }
 
-  // 2. Next Lunar Eclipse (check within 365 days)
+  // 2. Next Lunar Eclipse (within active horizonDays window)
   const lunarEcl = Astronomy.SearchLunarEclipse(startTime);
-  if (lunarEcl && lunarEcl.peak.date.getTime() <= startMs + 365 * 86400000) {
+  if (lunarEcl && lunarEcl.peak.date.getTime() <= endMs) {
     const peakDate = lunarEcl.peak.date;
     const moonAlt = bodyAltAt(Astronomy.Body.Moon, peakDate, observer);
     const kind = String(lunarEcl.kind).toUpperCase();
     const visible = moonAlt > -0.5;
-    events.push({
+    const phaseDetail = lunarEcl.sd_umbral > 0
+      ? `umbral ±${Math.round(lunarEcl.sd_umbral)} min`
+      : `penumbral ±${Math.round(lunarEcl.sd_penum)} min`;
+    pushEvent({
       id: `lunar-eclipse-${peakDate.getTime()}`,
       category: 'eclipse',
       name: `${kind.charAt(0) + kind.slice(1).toLowerCase()} Lunar Eclipse`,
       date: peakDate,
-      localTime: formatDateTimeInZone(peakDate, timeZone, use24h),
-      utcTime: `${peakDate.toISOString().slice(0, 10)} ${formatUtcTime(peakDate)}`,
-      daysAway: (peakDate.getTime() - startMs) / 86400000,
       significance: 'high',
-      description: `Earth's shadow crosses the Moon (obscuration ${(lunarEcl.obscuration * 100).toFixed(0)}%, umbral mag ${lunarEcl.sd_umbral > 0 ? 'umbral' : 'penumbral'}).`,
+      description: `Earth's shadow crosses the Moon (obscuration ${(lunarEcl.obscuration * 100).toFixed(0)}%, ${phaseDetail}).`,
       localVisibility: visible
         ? `Visible locally at peak (Moon Alt ${Math.round(moonAlt)}°)`
         : `Global event — not visible locally (Moon below horizon, Alt ${Math.round(moonAlt)}°)`,
@@ -154,24 +154,22 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
     });
   }
 
-  // 3. Next Solar Eclipse (global + local visibility check within 365 days)
+  // 3. Next Solar Eclipse (global + local visibility check within active horizonDays window)
   const globalSolar = Astronomy.SearchGlobalSolarEclipse(startTime);
   const localSolar = Astronomy.SearchLocalSolarEclipse(startTime, observer);
-  if (globalSolar && globalSolar.peak.date.getTime() <= startMs + 365 * 86400000) {
+  if (globalSolar && globalSolar.peak.date.getTime() <= endMs) {
     const peakDate = globalSolar.peak.date;
     const matchesLocal =
       localSolar &&
       Math.abs(localSolar.peak.time.date.getTime() - peakDate.getTime()) < 2 * 86400000 &&
       localSolar.peak.altitude > 0;
+    const displayDate = matchesLocal ? localSolar.peak.time.date : peakDate;
     const kind = String(globalSolar.kind);
-    events.push({
-      id: `solar-eclipse-${peakDate.getTime()}`,
+    pushEvent({
+      id: `solar-eclipse-${displayDate.getTime()}`,
       category: 'eclipse',
       name: `${kind.charAt(0).toUpperCase() + kind.slice(1)} Solar Eclipse`,
-      date: matchesLocal ? localSolar.peak.time.date : peakDate,
-      localTime: formatDateTimeInZone(matchesLocal ? localSolar.peak.time.date : peakDate, timeZone, use24h),
-      utcTime: `${peakDate.toISOString().slice(0, 10)} ${formatUtcTime(peakDate)}`,
-      daysAway: (peakDate.getTime() - startMs) / 86400000,
+      date: displayDate,
       significance: 'high',
       description: matchesLocal
         ? `Locally visible solar eclipse (${(localSolar.obscuration * 100).toFixed(1)}% solar disc obscured at local peak).`
@@ -209,9 +207,10 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
   // 5. Major Meteor Showers (with local midnight radiant altitude assessment)
   for (const yr of [startDate.getUTCFullYear(), startDate.getUTCFullYear() + 1]) {
     for (const sh of MAJOR_METEOR_SHOWERS) {
-      // Evaluate radiant near local 02:00 AM (offset by longitude / 15h)
-      const local2amUtcHours = ((2 - observer.longitude / 15) % 24 + 24) % 24;
-      const peakDate = new Date(Date.UTC(yr, sh.month - 1, sh.day, Math.floor(local2amUtcHours), 0, 0));
+      // Evaluate radiant near local 02:00 AM on sh.month/sh.day without wrapping across the UTC date boundary
+      const peakDate = new Date(
+        Date.UTC(yr, sh.month - 1, sh.day, 2, 0, 0) - Math.round((observer.longitude / 15) * 3600000),
+      );
       if (peakDate.getTime() < startMs - 86400000 || peakDate.getTime() > endMs) continue;
       const radHor = j2000ToHorizontal(sh.raDeg, sh.decDeg, Astronomy.MakeTime(peakDate), observer);
       const wellPlaced = radHor.altDeg >= 20;
@@ -274,7 +273,7 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
     }
   }
 
-  // 8. Bright Planetary Conjunctions over next 120 days (daily scan -> local minimum refinement)
+  // 8. Bright Planetary Conjunctions over next 120 days (1-day scan -> golden-section refinement)
   const brightPlanets = [
     Astronomy.Body.Mercury,
     Astronomy.Body.Venus,
@@ -284,16 +283,48 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
   ];
   const scanDays = Math.min(120, horizonDays);
   const dailyEq = [];
-  for (let d = 0; d <= scanDays; d += 2) {
+  for (let d = 0; d <= scanDays; d += 1) {
     const dt = new Date(startMs + d * 86400000);
     const t = Astronomy.MakeTime(dt);
     const map = {};
     for (const b of brightPlanets) {
-      const eq = Astronomy.Equator(b, t, observer, true, true);
-      map[b] = eq;
+      map[b] = Astronomy.Equator(b, t, observer, true, true);
     }
     dailyEq.push({ date: dt, map });
   }
+
+  const PHI = 0.6180339887498949;
+  const refineConjunction = (bodyA, bodyB, loMs, hiMs) => {
+    const evalSep = (ms) => {
+      const t = Astronomy.MakeTime(new Date(ms));
+      const eqA = Astronomy.Equator(bodyA, t, observer, true, true);
+      const eqB = Astronomy.Equator(bodyB, t, observer, true, true);
+      return sepDeg(eqA.ra, eqA.dec, eqB.ra, eqB.dec);
+    };
+    let aMs = loMs;
+    let bMs = hiMs;
+    let cMs = bMs - PHI * (bMs - aMs);
+    let dMs = aMs + PHI * (bMs - aMs);
+    let fc = evalSep(cMs);
+    let fd = evalSep(dMs);
+    for (let iter = 0; iter < 10; iter++) {
+      if (fc < fd) {
+        bMs = dMs;
+        dMs = cMs;
+        fd = fc;
+        cMs = bMs - PHI * (bMs - aMs);
+        fc = evalSep(cMs);
+      } else {
+        aMs = cMs;
+        cMs = dMs;
+        fc = fd;
+        dMs = aMs + PHI * (bMs - aMs);
+        fd = evalSep(dMs);
+      }
+    }
+    const bestMs = (aMs + bMs) * 0.5;
+    return { date: new Date(bestMs), sep: evalSep(bestMs) };
+  };
 
   for (let i = 0; i < brightPlanets.length; i++) {
     for (let j = i + 1; j < brightPlanets.length; j++) {
@@ -303,8 +334,11 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
         const sPrev = sepDeg(dailyEq[k - 1].map[a].ra, dailyEq[k - 1].map[a].dec, dailyEq[k - 1].map[b].ra, dailyEq[k - 1].map[b].dec);
         const sCur = sepDeg(dailyEq[k].map[a].ra, dailyEq[k].map[a].dec, dailyEq[k].map[b].ra, dailyEq[k].map[b].dec);
         const sNext = sepDeg(dailyEq[k + 1].map[a].ra, dailyEq[k + 1].map[a].dec, dailyEq[k + 1].map[b].ra, dailyEq[k + 1].map[b].dec);
-        if (sCur <= 3.5 && sCur <= sPrev && sCur <= sNext) {
-          const dt = dailyEq[k].date;
+        if (sCur <= 4.5 && sCur <= sPrev && sCur <= sNext) {
+          const refined = refineConjunction(a, b, dailyEq[k - 1].date.getTime(), dailyEq[k + 1].date.getTime());
+          if (refined.sep > 3.5) continue;
+          const dt = refined.date;
+          const sep = refined.sep;
           const sunAlt = bodyAltAt(Astronomy.Body.Sun, dt, observer);
           const bodyAlt = bodyAltAt(a, dt, observer);
           const t = Astronomy.MakeTime(dt);
@@ -313,10 +347,10 @@ export function computeUpcomingEvents(startDate, observer, timeZone, { horizonDa
           pushEvent({
             id: `conj-${a}-${b}-${dt.getTime()}`,
             category: 'planetary',
-            name: `${a}–${b} Conjunction (${sCur.toFixed(1)}°)`,
+            name: `${a}–${b} Conjunction (${sep.toFixed(1)}°)`,
             date: dt,
-            significance: sCur <= 1.5 ? 'high' : 'medium',
-            description: `Close apparent line-of-sight pairing of ${a} and ${b} (${sCur.toFixed(2)}° apart on the sky; not physically near each other in space).`,
+            significance: sep <= 1.5 ? 'high' : 'medium',
+            description: `Close apparent line-of-sight pairing of ${a} and ${b} (${sep.toFixed(2)}° apart on the sky; not physically near each other in space).`,
             localVisibility: !darkSky
               ? `Too close to solar glare (elongation ${Math.round(sunElong)}°)`
               : bodyAlt > 0 && sunAlt < -6

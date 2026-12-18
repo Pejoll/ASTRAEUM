@@ -1,6 +1,7 @@
 import { svgEl, polar, fmt, eightPointStarPath, fourPointStarPath } from './svg-utils.js';
 import { computeLunarState } from '../astronomy/lunar-system.js';
 import { makeObserver } from '../astronomy/astronomy-core.js';
+import { THEME_MOON_PALETTES } from '../core/themes.js';
 
 /**
  * Computes accurate offline lunar phase (ELP/MPP02 via astronomy-engine) from Julian Date.
@@ -40,79 +41,6 @@ function buildIlluminatedDiscPath(r, fraction, illumination = null) {
     'Z',
   ].join(' ');
 }
-
-const THEME_MOON_PALETTES = {
-  violet: {
-    base: ['#f7f4fd', '#dfd6f2', '#b5a6d9', '#7b6ba4'],
-    mariaRgb: '60, 48, 98',
-    craterRgb: '48, 38, 84',
-    limbInner: '#c9b8ef',
-    limbOuter: '#a995d8',
-  },
-  sapphire: {
-    base: ['#f4f8fe', '#d2e2f8', '#9bb9e6', '#5b7eb8'],
-    mariaRgb: '32, 56, 106',
-    craterRgb: '24, 44, 88',
-    limbInner: '#bcd0f5',
-    limbOuter: '#8baae3',
-  },
-  obsidian: {
-    base: ['#f8f9fb', '#dfe2eb', '#b6bbc9', '#7b8194'],
-    mariaRgb: '50, 54, 72',
-    craterRgb: '38, 42, 58',
-    limbInner: '#d3d7e4',
-    limbOuter: '#aeb3c7',
-  },
-  gilded: {
-    base: ['#fdfaf2', '#efe4cf', '#ccb892', '#8f7b58'],
-    mariaRgb: '86, 68, 48',
-    craterRgb: '68, 52, 36',
-    limbInner: '#e3d3b1',
-    limbOuter: '#cbb384',
-  },
-  emerald: {
-    base: ['#f2fbf8', '#d2ede4', '#9bc9b9', '#5a8a7a'],
-    mariaRgb: '34, 78, 66',
-    craterRgb: '24, 62, 52',
-    limbInner: '#aee3d1',
-    limbOuter: '#74bfa8',
-  },
-  crimson: {
-    base: ['#fcf3f5', '#f0d4da', '#cc99a5', '#8c5664'],
-    mariaRgb: '92, 42, 56',
-    craterRgb: '72, 30, 42',
-    limbInner: '#efb4bf',
-    limbOuter: '#d47b8c',
-  },
-  amber: {
-    base: ['#fcf7f0', '#f0dfc9', '#cca982', '#8c6946'],
-    mariaRgb: '92, 64, 38',
-    craterRgb: '72, 48, 28',
-    limbInner: '#f0caa0',
-    limbOuter: '#d9a066',
-  },
-  arctic: {
-    base: ['#f2fafd', '#d2ebf5', '#9bc8db', '#58879c'],
-    mariaRgb: '34, 72, 92',
-    craterRgb: '24, 56, 74',
-    limbInner: '#b6e3f2',
-    limbOuter: '#7bc4dc',
-  },
-  rosette: {
-    base: ['#fff6fa', '#fae0ec', '#e3b3c9', '#a66f89'],
-    mariaRgb: '112, 62, 88',
-    craterRgb: '88, 46, 68',
-    limbInner: '#ffd0e2',
-    limbOuter: '#f2a7c3',
-  },
-  nightvision: {
-    base: ['#d94545', '#ad2828', '#781616', '#420909'],
-    mariaRgb: '54, 8, 8',
-    craterRgb: '38, 5, 5',
-    limbInner: '#d94a4a',
-    limbOuter: '#9e1c1c',
-  },
-};
 
 /**
  * Generates an enhanced offline procedural lunar selenography texture:

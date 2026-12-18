@@ -1,3 +1,5 @@
+import { VALID_THEMES } from './themes.js';
+
 export const DEFAULT_SETTINGS = Object.freeze({
   animationSpeed: 1.0,
   visualQuality: 'high',       // 'minimal' | 'low' | 'balanced' | 'medium' | 'high'
@@ -43,6 +45,7 @@ export const DEFAULT_SETTINGS = Object.freeze({
   showZenithNadir: false,
   showAltAzGrid: false,
   showDeepSky: true,
+  tonightsBestDsoOnly: false,
   showMilkyWay: true,
   showStarTrails: false,
   planetariumFullView: false,
@@ -55,7 +58,6 @@ export const DEFAULT_SETTINGS = Object.freeze({
   skyCenterAzDeg: 180,         // Default South-facing panorama (180°); auto-adjusts or user-steered
 });
 
-const VALID_THEMES = new Set(['violet', 'sapphire', 'obsidian', 'gilded', 'emerald', 'crimson', 'amber', 'arctic', 'rosette', 'nightvision']);
 const VALID_QUALITIES = new Set(['minimal', 'low', 'medium', 'balanced', 'high']);
 
 const BOOL_KEYS = [
@@ -82,6 +84,7 @@ const BOOL_KEYS = [
   'showZenithNadir',
   'showAltAzGrid',
   'showDeepSky',
+  'tonightsBestDsoOnly',
   'showMilkyWay',
   'showStarTrails',
   'planetariumFullView',

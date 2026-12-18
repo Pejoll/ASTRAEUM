@@ -29,7 +29,7 @@ import {
   sampleLocalMeridian,
   segmentsToSvgPath,
 } from '../astronomy/sky-projection.js';
-import { DEEP_SKY_OBJECTS } from '../astronomy/dso-catalog.js';
+import { DEEP_SKY_OBJECTS, isDsoTonightBest } from '../astronomy/dso-catalog.js';
 
 export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = null } = {}) {
   const root = svgEl('g', {
@@ -86,6 +86,21 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     zenith: makeMarker('is-zenith', 'ZENITH'),
     nadir: makeMarker('is-nadir', 'NADIR'),
   };
+
+  // Active meteor shower radiant markers (shown in Planetarium mode)
+  const radiantMarkers = Array.from({ length: 3 }, () => {
+    const g = svgEl('g', { class: 'sky-point-marker is-radiant' });
+    g.appendChild(svgEl('circle', { cx: 0, cy: 0, r: 9, class: 'sky-marker-ring', 'stroke-dasharray': '2.5 3' }));
+    g.appendChild(svgEl('line', { x1: -12, y1: 0, x2: -4, y2: 0, class: 'sky-marker-cross' }));
+    g.appendChild(svgEl('line', { x1: 4, y1: 0, x2: 12, y2: 0, class: 'sky-marker-cross' }));
+    g.appendChild(svgEl('line', { x1: 0, y1: -12, x2: 0, y2: -4, class: 'sky-marker-cross' }));
+    g.appendChild(svgEl('line', { x1: 0, y1: 4, x2: 0, y2: 12, class: 'sky-marker-cross' }));
+    const lbl = svgEl('text', { x: 14, y: 3, class: 'sky-marker-label' }, '');
+    g.appendChild(lbl);
+    g.style.display = 'none';
+    refGroup.appendChild(g);
+    return { g, lbl };
+  });
 
   root.appendChild(refGroup);
 
@@ -195,6 +210,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     const pathEl = refPaths[key];
     pathEl.classList.add('is-interactive');
     pathEl.addEventListener('pointerenter', () => {
+      if (isDomeMode) return;
       if (onHover) onHover({ type: 'reference', selectionKey: `ref:${key}`, ...info });
     });
     pathEl.addEventListener('pointerleave', () => {
@@ -393,7 +409,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     view,
     settings,
     pickableBrightStars = null,
-    { force = false, milkyWayOpacity = 1.0 } = {},
+    { force = false, milkyWayOpacity = 1.0, magLimit = 5.8 } = {},
   ) {
     if (!snapshot || !snapshot.matrices) return;
     const isDome = view.mode === 'dome';
@@ -423,9 +439,11 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       settings.showZenithNadir,
       settings.showAltAzGrid,
       settings.showDeepSky,
+      settings.tonightsBestDsoOnly,
       settings.showMilkyWay,
       settings.showStarTrails,
       milkyWayOpacity.toFixed(2),
+      magLimit.toFixed(2),
     ].join('|');
 
     if (!force && sig === lastRenderSignature) return;
@@ -658,14 +676,41 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       }
     }
 
-    // 3b. Update Deep-Sky Objects (visible in Planetarium & Celestial modes when above horizon)
+    // 3b. Update Active Meteor Shower Radiant Markers (Planetarium mode)
+    const activeShowers = isDome ? (snapshot.activeShowers || []) : [];
+    let radIdx = 0;
+    for (const sh of activeShowers) {
+      if (radIdx >= radiantMarkers.length) break;
+      if (!fullView && sh.radiantAltDeg <= 0) continue;
+      const pt = projectHorizontalToStage(sh.radiantAltDeg, sh.radiantAzDeg, view);
+      if (!pt.inFront || pt.x < 40 || pt.x > STAGE_W - 40 || pt.y < 40 || pt.y > STAGE_H - 40) continue;
+      const slot = radiantMarkers[radIdx++];
+      slot.g.style.display = '';
+      slot.g.setAttribute('transform', `translate(${fmt(pt.x)}, ${fmt(pt.y)})`);
+      slot.g.style.opacity = sh.radiantAltDeg < 0 ? '0.42' : '0.86';
+      slot.lbl.textContent = `${sh.name.toUpperCase()} RADIANT · ZHR ${sh.zhr}`;
+    }
+    for (let i = radIdx; i < radiantMarkers.length; i++) {
+      radiantMarkers[i].g.style.display = 'none';
+    }
+
+    // 3c. Update Deep-Sky Objects (visible in Planetarium & Celestial modes when above horizon)
     const showDso = Boolean(settings.showDeepSky);
+    const bestOnly = Boolean(settings.tonightsBestDsoOnly);
     dsoGroup.style.display = showDso ? '' : 'none';
     if (showDso) {
       for (const rec of dsoNodes) {
         const h = rotateUnitToHorizontal(eqjToHor, rec.obj.ux, rec.obj.uy, rec.obj.uz, true);
         rec.altDeg = h.altDeg;
         rec.azDeg = h.azDeg;
+        const isBest = isDsoTonightBest(rec.obj, h.altDeg, magLimit);
+        rec.isTonightBest = isBest;
+        rec.root.classList.toggle('is-tonights-best', isBest);
+
+        if (bestOnly && !isBest) {
+          rec.root.style.display = 'none';
+          continue;
+        }
         const pt = projectHorizontalToStage(h.altDeg, h.azDeg, view);
         const clearOfClock = isDome || Math.hypot(pt.x - 1340, pt.y - 645) > 420;
         if ((fullView || h.altDeg > 2) && pt.inFront && clearOfClock && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 40) {
@@ -697,7 +742,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
           raFormatted: snapshot.lunar.raFormatted,
           decFormatted: snapshot.lunar.decFormatted,
           distanceKm: snapshot.lunar.distanceKm,
-          mag: -12.7 + (1 - snapshot.lunar.illumination) * 4.5,
+          mag: snapshot.lunar.mag,
           constellation: snapshot.lunar.constellation,
           visible: snapshot.lunar.visible,
           lunarState: snapshot.lunar,
@@ -890,7 +935,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     // 1. Solar System bodies (Sun, Moon, 7 planets)
     const bodies = [
       { id: 'sun', name: 'Sun', category: 'G2V Main-Sequence Star', ...snapshot.solar, mag: -26.74, distanceLabel: `${snapshot.solar.distanceAu.toFixed(4)} AU`, angularDiameterArcsec: 1920 },
-      { id: 'moon', name: 'Moon', category: `Earth Satellite · ${snapshot.lunar.phaseName}`, ...snapshot.lunar, mag: -12.6 * snapshot.lunar.illumination, distanceLabel: `${Math.round(snapshot.lunar.distanceKm).toLocaleString()} km`, angularDiameterArcsec: snapshot.lunar.angularDiameterArcmin * 60 },
+      { id: 'moon', name: 'Moon', category: `Earth Satellite · ${snapshot.lunar.phaseName}`, ...snapshot.lunar, mag: snapshot.lunar.mag, distanceLabel: `${Math.round(snapshot.lunar.distanceKm).toLocaleString()} km`, angularDiameterArcsec: snapshot.lunar.angularDiameterArcmin * 60 },
       ...(snapshot.solarSystem?.planets || []),
     ];
     const bodyMatch = bodies.find((b) => b.name.toLowerCase() === q)

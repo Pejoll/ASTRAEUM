@@ -206,6 +206,7 @@ export function computeLunarState(date, observer, dailyCache = null) {
     ageDays,
     illumination,
     illuminationPercent,
+    mag: illum.mag,
     phaseName,
     isWaxing,
     distanceKm: lib.dist_km,

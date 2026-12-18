@@ -356,4 +356,32 @@ export function computeSolarState(date, observer, cachedDaily = null) {
   };
 }
 
+/**
+ * Computes the next astronomical quick-jump timestamp (`sunset`, `dark`, `midnight`, `sunrise`)
+ * strictly after `nowDate + 60s` so repeated clicks advance cleanly to the following day.
+ */
+export function computeAstronomicalJumpTime(preset, nowDate, observer) {
+  const start = Astronomy.MakeTime(new Date(nowDate.getTime() + 60000));
+  if (preset === 'sunset') {
+    const res = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, -1, start, 2);
+    return res ? res.date : null;
+  }
+  if (preset === 'sunrise') {
+    const res = Astronomy.SearchRiseSet(Astronomy.Body.Sun, observer, +1, start, 2);
+    return res ? res.date : null;
+  }
+  if (preset === 'dark') {
+    const astro = Astronomy.SearchAltitude(Astronomy.Body.Sun, observer, -1, start, 2, -18);
+    if (astro) return astro.date;
+    // High-latitude summer fallback: nautical twilight (-12°)
+    const naut = Astronomy.SearchAltitude(Astronomy.Body.Sun, observer, -1, start, 2, -12);
+    return naut ? naut.date : null;
+  }
+  if (preset === 'midnight') {
+    const res = Astronomy.SearchHourAngle(Astronomy.Body.Sun, observer, 12, start, +1);
+    return res?.time ? res.time.date : null;
+  }
+  return null;
+}
+
 export { Astronomy };

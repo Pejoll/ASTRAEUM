@@ -112,6 +112,9 @@ export function loadAstronomicalCatalogs(dtYearsSinceJ2000 = 26.9) {
       stars,
       constellations,
     };
+  }).catch((err) => {
+    cachedCatalogPromise = null;
+    throw err;
   });
 
   return cachedCatalogPromise;

@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { THEME_NEBULA_COLORS } from '../core/themes.js';
 
 function createSeededRandom(seed) {
   let state = seed >>> 0;
@@ -7,19 +8,6 @@ function createSeededRandom(seed) {
     return state / 0xffffffff;
   };
 }
-
-const THEME_NEBULA_COLORS = {
-  violet: [0x6e58a8, 0x9b82d6, 0x453573, 0xbba7ea],
-  sapphire: [0x3d629c, 0x6f94d6, 0x243b69, 0x9dbcf0],
-  obsidian: [0x585d70, 0x858b9e, 0x353845, 0xb0b6c9],
-  gilded: [0x826d54, 0xb3986d, 0x453a5e, 0xd4be95],
-  emerald: [0x2f7a66, 0x5ab89d, 0x1c4a3e, 0x8ce0c6],
-  crimson: [0x8c394d, 0xc7657b, 0x541f2d, 0xe899aa],
-  amber: [0x8c5e35, 0xc78d56, 0x52351c, 0xe8ba89],
-  arctic: [0x2e6f8c, 0x5ca8c9, 0x1b4559, 0x94d8f0],
-  rosette: [0xb8688c, 0xeb9ec0, 0x733a58, 0xffc4dd],
-  nightvision: [0x4a0808, 0x7a1212, 0x260404, 0xa81c1c],
-};
 
 /**
  * Generates an organic, non-repeating procedural cloud puff texture on an offscreen canvas.

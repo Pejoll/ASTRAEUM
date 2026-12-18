@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import {
   Astronomy,
   buildSkyMatrices,
+  computeAstronomicalJumpTime,
   computeSolarState,
   computeTimeScales,
   j2000StarUnitVector,
@@ -26,7 +27,16 @@ import { projectHorizontalToStage } from '../src/astronomy/sky-projection.js';
 import { getClockHandAngles, getClockSnapshot } from '../src/core/clock.js';
 import { createObservatoryEngine } from '../src/astronomy/observatory-engine.js';
 import { bortleToMagLimit, computeEnvironmentState } from '../src/effects/environment.js';
-import { DEEP_SKY_OBJECTS } from '../src/astronomy/dso-catalog.js';
+import { DEEP_SKY_OBJECTS, isDsoTonightBest } from '../src/astronomy/dso-catalog.js';
+import {
+  THEME_KEYS,
+  THEME_3D_PALETTES,
+  THEME_MOON_PALETTES,
+  THEME_STAR_TINT_HEX,
+  THEME_VISUALIZER_PALETTES,
+  THEME_NEBULA_COLORS,
+  THEME_PARTICLE_COLORS,
+} from '../src/core/themes.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const DATA_DIR = path.resolve(__dirname, '../public/assets/data');
@@ -271,4 +281,153 @@ test('13. Earth ecliptic longitude, 60 Hz hand angles, and lunar syzygy rollover
   const ffSnap = engine.getSnapshot({ force: true, fastForward: true, nowDate: new Date('2027-02-10T00:00:00Z') });
   assert.ok(ffSnap.lunar.ageDays >= 0 && ffSnap.lunar.ageDays <= 29.6, `Fast-forward lunar age out of bounds: ${ffSnap.lunar.ageDays}`);
   assert.ok(ffSnap.lunar.daysToNextEvent > 0 && ffSnap.lunar.daysToNextEvent < 16);
+});
+
+// 14. Ephemeris Edge Cases (AST-007, AST-008, AST-017)
+test('14. Meteor shower eastern-longitude date, refined conjunctions, and true lunar magnitude', () => {
+  // AST-007: Perseids peak in Sungai Petani (+100.49°E, UTC+8) must land on Aug 12 local (Aug 11 ~19:18 UTC), NOT Aug 13
+  const myObs = makeObserver({ lat: 5.647, lon: 100.4877, elevationM: 25 });
+  const myEvents = computeUpcomingEvents(new Date('2026-08-01T00:00:00Z'), myObs, 'Asia/Kuala_Lumpur', 30);
+  const myPerseids = myEvents.find((e) => e.id === 'meteor-2026-perseids');
+  assert.ok(myPerseids, 'Perseids event should be found in August window');
+  assert.equal(myPerseids.date.getUTCDate(), 11, `Expected Aug 11 UTC (~03:18 MYT Aug 12), got ${myPerseids.date.toISOString()}`);
+
+  const nyObs = makeObserver({ lat: 40.7128, lon: -74.006, elevationM: 10 });
+  const nyEvents = computeUpcomingEvents(new Date('2026-08-01T00:00:00Z'), nyObs, 'America/New_York', 30);
+  const nyPerseids = nyEvents.find((e) => e.id === 'meteor-2026-perseids');
+  assert.ok(nyPerseids);
+  assert.equal(nyPerseids.date.getUTCDate(), 12, `Expected Aug 12 UTC (~02:56 EDT Aug 12), got ${nyPerseids.date.toISOString()}`);
+
+  // AST-008: Conjunction refinement finds true sub-hour minimum (Venus-Jupiter June 2026 conjunction)
+  const conjEvents = computeUpcomingEvents(new Date('2026-05-20T00:00:00Z'), myObs, 'Asia/Kuala_Lumpur', 45);
+  const vj = conjEvents.find((e) => e.id.startsWith('conj-Venus-Jupiter-'));
+  assert.ok(vj, 'Expected Venus-Jupiter conjunction in June 2026');
+  const obs = myObs;
+  const sepAt = (ms) => {
+    const t = Astronomy.MakeTime(new Date(ms));
+    const a = Astronomy.Equator(Astronomy.Body.Venus, t, obs, true, true);
+    const b = Astronomy.Equator(Astronomy.Body.Jupiter, t, obs, true, true);
+    const d2r = Math.PI / 180;
+    const ra1 = a.ra * 15 * d2r;
+    const dec1 = a.dec * d2r;
+    const ra2 = b.ra * 15 * d2r;
+    const dec2 = b.dec * d2r;
+    return Math.acos(Math.max(-1, Math.min(1, Math.sin(dec1) * Math.sin(dec2) + Math.cos(dec1) * Math.cos(dec2) * Math.cos(ra1 - ra2)))) / d2r;
+  };
+  const peakMs = vj.date.getTime();
+  const sepPeak = sepAt(peakMs);
+  assert.ok(sepPeak <= sepAt(peakMs - 3600000) + 0.01 && sepPeak <= sepAt(peakMs + 3600000) + 0.01, 'Refined conjunction should sit at true local minimum');
+
+  // AST-017: Lunar visual magnitude matches Astronomy.Illumination(Moon).mag directly
+  const crescentDate = new Date('2026-12-14T12:00:00Z');
+  const lunar = computeLunarState(crescentDate, obs);
+  const refMag = Astronomy.Illumination(Astronomy.Body.Moon, Astronomy.MakeTime(crescentDate)).mag;
+  assert.ok(Math.abs(lunar.mag - refMag) < 1e-6, `Expected Moon mag ${refMag}, got ${lunar.mag}`);
+});
+
+// 15. Theme Palette Parity & Wallpaper Engine FPS Cap Recovery (AST-011)
+test('15. Centralized theme palettes match project.json and WE FPS cap recovers cleanly', async () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const projectJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/project.json'), 'utf8'));
+  const weThemes = projectJson.general.properties.colortheme.options.map((o) => o.value);
+  assert.deepEqual([...THEME_KEYS].sort(), [...weThemes].sort());
+
+  for (const key of THEME_KEYS) {
+    assert.ok(THEME_3D_PALETTES[key], `Missing THEME_3D_PALETTES.${key}`);
+    assert.ok(THEME_MOON_PALETTES[key], `Missing THEME_MOON_PALETTES.${key}`);
+    assert.ok(THEME_STAR_TINT_HEX[key], `Missing THEME_STAR_TINT_HEX.${key}`);
+    assert.ok(THEME_VISUALIZER_PALETTES[key], `Missing THEME_VISUALIZER_PALETTES.${key}`);
+    assert.ok(THEME_NEBULA_COLORS[key], `Missing THEME_NEBULA_COLORS.${key}`);
+    assert.ok(THEME_PARTICLE_COLORS[key], `Missing THEME_PARTICLE_COLORS.${key}`);
+  }
+
+  // AST-011: Verify Wallpaper Engine applyGeneralProperties lowers and then restores user fpsLimit
+  const prevWindow = globalThis.window;
+  globalThis.window = { location: { search: '' } };
+  try {
+    const { bindWallpaperEngine } = await import(`../src/wallpaper/wallpaper-engine.js?test=${Date.now()}`);
+    let state = { fpsLimit: 60 };
+    const mockSettings = {
+      get: () => state,
+      update: (patch) => { state = { ...state, ...patch }; },
+    };
+    const mockLoop = { pause() {}, resume() {} };
+    bindWallpaperEngine({ settings: mockSettings, loop: mockLoop });
+
+    globalThis.window.wallpaperPropertyListener.applyUserProperties({ fpslimit: { value: '60' } });
+    assert.equal(state.fpsLimit, 60);
+
+    globalThis.window.wallpaperPropertyListener.applyGeneralProperties({ fps: 30 });
+    assert.equal(state.fpsLimit, 30);
+
+    globalThis.window.wallpaperPropertyListener.applyGeneralProperties({ fps: 60 });
+    assert.equal(state.fpsLimit, 60, 'User requested 60 FPS should be restored when WE global cap is raised back to 60');
+  } finally {
+    if (prevWindow === undefined) delete globalThis.window;
+    else globalThis.window = prevWindow;
+  }
+});
+
+// 16. Astronomical Quick-Jump Presets (B3) & Tonight's Best DSO Filter (B4)
+test('16. Astronomical quick-jump presets and Tonight\'s Best DSO observability filter', () => {
+  const obs = makeObserver({ lat: 5.647, lon: 100.4877, elevationM: 25 });
+  const noonUtc = new Date('2026-12-19T05:00:00Z'); // ~13:00 MYT
+
+  const sunset = computeAstronomicalJumpTime('sunset', noonUtc, obs);
+  const dark = computeAstronomicalJumpTime('dark', noonUtc, obs);
+  const midnight = computeAstronomicalJumpTime('midnight', noonUtc, obs);
+  const sunrise = computeAstronomicalJumpTime('sunrise', noonUtc, obs);
+
+  assert.ok(sunset && dark && midnight && sunrise, 'All 4 solar jump presets should resolve');
+  assert.ok(sunset.getTime() > noonUtc.getTime(), 'Sunset should be in the future');
+  assert.ok(dark.getTime() > sunset.getTime(), 'Astronomical dark (-18°) should occur after sunset');
+  assert.ok(midnight.getTime() > dark.getTime(), 'Solar midnight should occur after astronomical dusk');
+  assert.ok(sunrise.getTime() > midnight.getTime(), 'Next sunrise should occur after solar midnight');
+
+  // Verify Sun altitude at Astronomical Dark is ~-18° (allowing ~0.6° normal atmospheric refraction offset)
+  const darkSolar = computeSolarState(dark, obs);
+  assert.ok(Math.abs(darkSolar.altDeg - (-18)) < 0.7, `Expected Sun alt ~-18° at dark, got ${darkSolar.altDeg.toFixed(2)}°`);
+
+  // B4: Tonight's Best DSO requires alt >= 30° and Bortle-reachable magnitude
+  const m42 = DEEP_SKY_OBJECTS.find((d) => d.id === 'M42'); // Orion Nebula, mag 4.0
+  const m51 = DEEP_SKY_OBJECTS.find((d) => d.id === 'M51'); // Whirlpool Galaxy, mag 8.4
+  assert.equal(isDsoTonightBest(m42, 45, 5.1), true);
+  assert.equal(isDsoTonightBest(m42, 18, 5.1), false, 'Low-altitude DSO (< 30°) should not be Tonight\'s Best');
+  assert.equal(isDsoTonightBest(m51, 50, 2.85), false, 'Faint galaxy in Bortle 9 city sky should not be Tonight\'s Best');
+  assert.equal(isDsoTonightBest(m51, 50, 6.0), true, 'Faint galaxy high in dark Bortle 1 sky should be Tonight\'s Best');
+});
+
+// 17. Eclipse Calendar Consistency (AST-009)
+test('17. Eclipses respect horizonDays, unify local/UTC solar peak, and format sd_umbral duration cleanly', () => {
+  // Aug 12, 2026 Total Solar Eclipse (visible in Reykjavik) + Aug 28, 2026 Partial Lunar Eclipse
+  const reyObs = makeObserver({ lat: 64.1466, lon: -21.9426, elevationM: 15 });
+  const events = computeUpcomingEvents(new Date('2026-08-01T00:00:00Z'), reyObs, 'Atlantic/Reykjavik', { horizonDays: 40 });
+  const solarEcl = events.find((e) => e.id.startsWith('solar-eclipse-'));
+  const lunarEcl = events.find((e) => e.id.startsWith('lunar-eclipse-'));
+
+  assert.ok(solarEcl && solarEcl.locallyVisible, 'Aug 12, 2026 solar eclipse should be locally visible in Reykjavik');
+  assert.ok(
+    solarEcl.utcTime.startsWith(solarEcl.date.toISOString().slice(0, 10))
+      && solarEcl.utcTime.includes(solarEcl.date.toISOString().slice(11, 16)),
+    `Solar eclipse utcTime (${solarEcl.utcTime}) must match display date (${solarEcl.date.toISOString()})`,
+  );
+  assert.ok(lunarEcl, 'Aug 28, 2026 lunar eclipse should appear within 40-day window');
+  assert.ok(!lunarEcl.description.includes('umbral mag'), `Lunar eclipse description should not contain garbled 'umbral mag': ${lunarEcl.description}`);
+  assert.match(lunarEcl.description, /(umbral|penumbral) ±\d+ min/);
+
+  // Short horizon (10 days) must NOT include eclipses beyond the horizon
+  const shortEvents = computeUpcomingEvents(new Date('2026-08-01T00:00:00Z'), reyObs, 'Atlantic/Reykjavik', { horizonDays: 10 });
+  assert.equal(shortEvents.filter((e) => e.category === 'eclipse').length, 0, 'Eclipses beyond horizonDays should be excluded');
+
+  // Local-day rise/set cache rollover at local midnight in Asia/Kuala_Lumpur (UTC+8, same UTC day)
+  const locMgr = createObserverLocationManager();
+  locMgr.selectPreset('sungai-petani');
+  const engine = createObservatoryEngine(locMgr);
+  const beforeLocalMid = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-18T02:00:00Z') }); // 10:00 MYT Dec 18
+  const afterLocalMid = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-18T16:30:00Z') });  // 00:30 MYT Dec 19 (still Dec 18 UTC)
+  assert.notEqual(
+    beforeLocalMid.solar.riseTime?.getTime(),
+    afterLocalMid.solar.riseTime?.getTime(),
+    'Daily sunrise cache should refresh at observer local midnight (UTC+8), not UTC midnight',
+  );
 });

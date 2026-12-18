@@ -67,3 +67,13 @@ export const DEEP_SKY_OBJECTS = Object.freeze(
     });
   }),
 );
+
+/**
+ * Returns true when a Deep-Sky Object is a prime "Tonight's Best" target:
+ * well-placed above horizon extinction (>= 30° altitude) and within binocular/small-scope
+ * brightness reach for the active Bortle limiting magnitude.
+ */
+export function isDsoTonightBest(obj, altDeg, magLimit = 5.5) {
+  if (!obj || !Number.isFinite(altDeg)) return false;
+  return altDeg >= 30 && obj.mag <= magLimit + 2.5;
+}
