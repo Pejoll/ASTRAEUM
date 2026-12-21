@@ -122,7 +122,6 @@ export function createDashboardController({
     obsTzInput: document.getElementById('obs-tz-input'),
     obsApplyBtn: document.getElementById('obs-apply-btn'),
     obsSaveBtn: document.getElementById('obs-save-btn'),
-    obsAutoBtn: document.getElementById('obs-auto-btn'),
     obsStatusMsg: document.getElementById('obs-status-msg'),
     // Planetarium bar & Time-travel strip
     planetariumHide: document.getElementById('planetarium-hide-btn'),
@@ -214,7 +213,6 @@ export function createDashboardController({
     if (obsTitle) obsTitle.textContent = loc.observerTitle;
     if (dom.obsApplyBtn) dom.obsApplyBtn.textContent = loc.applyBtn;
     if (dom.obsSaveBtn) dom.obsSaveBtn.textContent = loc.saveSiteBtn;
-    if (dom.obsAutoBtn) dom.obsAutoBtn.textContent = loc.autoDetectBtn;
 
     lastEventsKey = '';
     if (eventsOpen) renderEventsList();
@@ -866,18 +864,6 @@ export function createDashboardController({
       locationManager.saveCurrent(dom.obsNameInput?.value);
       syncObserverForm();
       if (dom.obsStatusMsg) dom.obsStatusMsg.textContent = 'Observatory saved offline.';
-    });
-  }
-  if (dom.obsAutoBtn && locationManager) {
-    dom.obsAutoBtn.addEventListener('click', async () => {
-      if (dom.obsStatusMsg) dom.obsStatusMsg.textContent = 'Requesting location permission…';
-      const res = await locationManager.requestAutomaticLocation();
-      if (res.ok) {
-        syncObserverForm();
-        if (dom.obsStatusMsg) dom.obsStatusMsg.textContent = `Updated to ${res.location.name}.`;
-      } else if (dom.obsStatusMsg) {
-        dom.obsStatusMsg.textContent = res.reason;
-      }
     });
   }
 

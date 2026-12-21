@@ -201,46 +201,6 @@ export function createObserverLocationManager(initial = {}) {
     return true;
   }
 
-  /**
-   * Explicit user-triggered geolocation (never invoked automatically without permission).
-   */
-  function requestAutomaticLocation() {
-    return new Promise((resolve) => {
-      if (typeof navigator === 'undefined' || !navigator.geolocation) {
-        resolve({ ok: false, reason: 'Geolocation unavailable in this host environment.' });
-        return;
-      }
-      navigator.geolocation.getCurrentPosition(
-        (pos) => {
-          const lat = pos.coords.latitude;
-          const lon = pos.coords.longitude;
-          const elev = Number.isFinite(pos.coords.altitude) ? Math.round(pos.coords.altitude) : 0;
-          let tz = inferTimezoneForLon(lon);
-          try {
-            tz = Intl.DateTimeFormat().resolvedOptions().timeZone || tz;
-          } catch {
-            // fallback already set
-          }
-          active = sanitizeLocation({
-            id: 'auto-geo',
-            name: `Local Observatory (${formatLatLon(lat, lon)})`,
-            lat,
-            lon,
-            elevationM: elev,
-            timeZone: tz,
-            source: 'auto',
-          });
-          notify();
-          resolve({ ok: true, location: active });
-        },
-        (err) => {
-          resolve({ ok: false, reason: err?.message || 'Permission denied or location unavailable.' });
-        },
-        { enableHighAccuracy: false, timeout: 7000, maximumAge: 600000 },
-      );
-    });
-  }
-
   return {
     getActive: () => ({ ...active }),
     getSaved: () => saved.map((s) => ({ ...s })),
@@ -250,7 +210,6 @@ export function createObserverLocationManager(initial = {}) {
     saveCurrent,
     renameSaved,
     deleteSaved,
-    requestAutomaticLocation,
     subscribe(fn) {
       listeners.add(fn);
       return () => listeners.delete(fn);
