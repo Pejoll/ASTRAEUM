@@ -10,6 +10,7 @@ const RAD2DEG = 180 / Math.PI;
 const TLE_CACHE_KEY = 'astraeum.iss.tle.v1';
 const TLE_TTL_MS = 12 * 3600 * 1000;
 const ISS_TLE_URL = 'https://celestrak.org/NORAD/elements/gp.php?CATNR=25544&FORMAT=TLE';
+const ISS_TLE_FALLBACK_URL = 'https://api.wheretheiss.at/v1/satellites/25544/tles';
 
 export function parseTle(name, line1, line2) {
   if (!line1 || !line2 || line1.length < 68 || line2.length < 68) return null;
@@ -83,7 +84,7 @@ export function predictNextPass(tle, startDate, observer, { hoursAhead = 24, min
 /**
  * Opt-in ISS TLE manager: performs zero network activity until `setEnabled(true)` is called.
  */
-export function createIssTracker() {
+export function createIssTracker({ onLoaded = null } = {}) {
   let enabled = false;
   let tle = null;
   let fetching = false;
@@ -100,29 +101,38 @@ export function createIssTracker() {
     }
   }
 
+  function storeTle(name, l1, l2) {
+    const parsed = parseTle(name, l1, l2);
+    if (!parsed) return false;
+    tle = parsed;
+    try {
+      localStorage.setItem(TLE_CACHE_KEY, JSON.stringify({ name, l1, l2, fetchedAt: Date.now() }));
+    } catch { /* ignore storage quota */ }
+    if (onLoaded) onLoaded(tle);
+    return true;
+  }
+
   async function refreshTle() {
     if (!enabled || fetching || typeof fetch !== 'function') return;
     const cached = loadCached();
     if (cached) {
       tle = cached;
+      if (onLoaded) onLoaded(tle);
       return;
     }
     fetching = true;
     try {
       const res = await fetch(ISS_TLE_URL);
-      if (!res.ok) return;
-      const text = await res.text();
-      const lines = text.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
-      if (lines.length >= 3) {
-        const parsed = parseTle(lines[0], lines[1], lines[2]);
-        if (parsed) {
-          tle = parsed;
-          try {
-            localStorage.setItem(TLE_CACHE_KEY, JSON.stringify({
-              name: lines[0], l1: lines[1], l2: lines[2], fetchedAt: Date.now(),
-            }));
-          } catch { /* ignore storage quota */ }
-        }
+      if (res.ok) {
+        const text = await res.text();
+        const lines = text.trim().split(/\r?\n/).map((l) => l.trim()).filter(Boolean);
+        if (lines.length >= 3 && storeTle(lines[0], lines[1], lines[2])) return;
+      }
+      // Fallback CORS-enabled JSON TLE endpoint
+      const fb = await fetch(ISS_TLE_FALLBACK_URL);
+      if (fb.ok) {
+        const data = await fb.json();
+        if (data?.line1 && data?.line2) storeTle(data.name || 'ISS (ZARYA)', data.line1, data.line2);
       }
     } catch {
       // Offline / blocked: stay silently inactive
@@ -140,6 +150,10 @@ export function createIssTracker() {
     getState(date, observer) {
       if (!enabled || !tle) return null;
       return propagateTleToHorizontal(tle, date, observer);
+    },
+    getNextPass(date, observer) {
+      if (!enabled || !tle) return null;
+      return predictNextPass(tle, date, observer, { hoursAhead: 24, minAltDeg: 10 });
     },
   };
 }

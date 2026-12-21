@@ -455,6 +455,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       settings.showMilkyWay,
       settings.showStarTrails,
       settings.language || 'en',
+      snapshot.iss ? `${Math.round(snapshot.iss.altDeg)}:${Math.round(snapshot.iss.azDeg)}` : 'no-iss',
       milkyWayOpacity.toFixed(2),
       magLimit.toFixed(2),
     ].join('|');
@@ -991,11 +992,26 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       return { found: true, name: payload.title, altDeg, azDeg, category: payload.category };
     };
 
-    // 1. Solar System bodies (Sun, Moon, 7 planets)
+    // 1. Solar System bodies (Sun, Moon, 7 planets, and live ISS when enabled)
     const bodies = [
       { id: 'sun', name: 'Sun', category: 'G2V Main-Sequence Star', ...snapshot.solar, mag: -26.74, distanceLabel: `${snapshot.solar.distanceAu.toFixed(4)} AU`, angularDiameterArcsec: 1920 },
       { id: 'moon', name: 'Moon', category: `Earth Satellite · ${snapshot.lunar.phaseName}`, ...snapshot.lunar, mag: snapshot.lunar.mag, distanceLabel: `${Math.round(snapshot.lunar.distanceKm).toLocaleString()} km`, angularDiameterArcsec: snapshot.lunar.angularDiameterArcmin * 60 },
       ...(snapshot.solarSystem?.planets || []),
+      ...(snapshot.iss ? [{
+        id: 'iss',
+        name: 'ISS',
+        category: 'Low Earth Orbit Station (SGP4)',
+        altDeg: snapshot.iss.altDeg,
+        azDeg: snapshot.iss.azDeg,
+        distanceAu: snapshot.iss.rangeKm / 149597870.7,
+        distanceKm: snapshot.iss.rangeKm,
+        mag: -2.0,
+        visible: snapshot.iss.visible,
+        raFormatted: '—',
+        decFormatted: '—',
+        constellation: 'LEO',
+        elongationDeg: 0,
+      }] : []),
     ];
     const bodyMatch = bodies.find((b) => b.name.toLowerCase() === q)
       || bodies.find((b) => b.name.toLowerCase().includes(q));

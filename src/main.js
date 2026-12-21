@@ -10,7 +10,7 @@ import { createObserverLocationManager } from './astronomy/observer-location.js'
 import { createObservatoryEngine } from './astronomy/observatory-engine.js';
 import { createIssTracker } from './astronomy/satellite-passes.js';
 import { loadAstronomicalCatalogs } from './astronomy/catalog-loader.js';
-import { computeAstronomicalJumpTime, makeObserver, normalizeDeg } from './astronomy/astronomy-core.js';
+import { computeAstronomicalJumpTime, formatDateTimeInZone, formatUtcTime, makeObserver, normalizeDeg } from './astronomy/astronomy-core.js';
 import { STAGE_H, STAGE_W, projectHorizontalToStage } from './astronomy/sky-projection.js';
 import { buildAstrolabe } from './celestial/astrolabe.js';
 import { createClock3D } from './celestial/clock-3d.js';
@@ -214,7 +214,11 @@ function bootstrap() {
     timeZone: initialState.observerTimezone,
   });
   const observatoryEngine = createObservatoryEngine(locationManager);
-  const issTracker = createIssTracker();
+  const issTracker = createIssTracker({
+    onLoaded() {
+      syncAstronomicalState(true);
+    },
+  });
   issTracker.setEnabled(initialState.enableIss);
   const environment = createEnvironmentController();
 
@@ -498,7 +502,28 @@ function bootstrap() {
       nowDate,
       fastForward: timeRate > 1,
     });
-    snapshot.iss = st.enableIss ? issTracker.getState(nowDate, makeObserver(snapshot.location)) : null;
+    const issObs = st.enableIss ? makeObserver(snapshot.location) : null;
+    snapshot.iss = issObs ? issTracker.getState(nowDate, issObs) : null;
+    if (issObs && snapshot.iss && Array.isArray(snapshot.events) && !snapshot.events.some((e) => e.id.startsWith('iss-pass-'))) {
+      const nextPass = issTracker.getNextPass(nowDate, issObs);
+      if (nextPass) {
+        const passDate = nextPass.peakDate;
+        const issEvent = {
+          id: `iss-pass-${passDate.getTime()}`,
+          category: 'satellite',
+          name: `ISS Pass (Max Alt ${Math.round(nextPass.maxAltDeg)}°)`,
+          date: passDate,
+          localTime: formatDateTimeInZone(passDate, snapshot.location.timeZone, st.clockFormat24h),
+          utcTime: `${passDate.toISOString().slice(0, 10)} ${formatUtcTime(passDate)}`,
+          daysAway: Math.max(0, (passDate.getTime() - nowDate.getTime()) / 86400000),
+          significance: 'high',
+          description: `International Space Station pass reaching ${Math.round(nextPass.maxAltDeg)}° altitude (slant range ${Math.round(nextPass.rangeKm)} km).`,
+          localVisibility: `Visible locally above horizon (Max Alt ${Math.round(nextPass.maxAltDeg)}°)`,
+          locallyVisible: true,
+        };
+        snapshot.events = [issEvent, ...snapshot.events].sort((a, b) => a.date - b.date);
+      }
+    }
 
     moon.update(snapshot.lunar);
     compass.setSidereal(snapshot.time.lmstDeg, snapshot.time.lmstString, 'LMST');
