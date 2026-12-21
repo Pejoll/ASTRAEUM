@@ -7,6 +7,11 @@
     "supportsaudioprocessing": true,
     "supportsmediaintegration": true,
     "properties": {
+      "section_general": {
+        "order": 90,
+        "text": "<h4>General & Presets</h4>",
+        "type": "text"
+      },
       "language": {
         "order": 95,
         "text": "Language / Bahasa",
@@ -47,6 +52,11 @@
           { "label": "Night Vision Red (650nm)", "value": "nightvision" }
         ]
       },
+      "section_performance": {
+        "order": 105,
+        "text": "<h4><br>Performance & Power</h4>",
+        "type": "text"
+      },
       "visualquality": {
         "order": 110,
         "text": "Rendering Quality Profile",
@@ -82,6 +92,11 @@
         "text": "Laptop Battery-Aware Power Saving",
         "type": "bool",
         "value": true
+      },
+      "section_atmosphere": {
+        "order": 128,
+        "text": "<h4><br>Atmosphere & Motion</h4>",
+        "type": "text"
       },
       "animationspeed": {
         "order": 130,
@@ -144,6 +159,11 @@
         "precision": 1,
         "editable": true
       },
+      "section_audio": {
+        "order": 175,
+        "text": "<h4><br>Audio & Synced Lyrics</h4>",
+        "type": "text"
+      },
       "audiointensity": {
         "order": 180,
         "text": "Audio Visualizer Intensity (0 = Off)",
@@ -184,7 +204,7 @@
         "value": true
       },
       "parallaxstrength": {
-        "order": 190,
+        "order": 172,
         "text": "3D Clock Mouse Tilt Strength (0 = Off)",
         "type": "slider",
         "value": 1,
@@ -193,6 +213,11 @@
         "step": 0.05,
         "precision": 2,
         "editable": true
+      },
+      "section_hud": {
+        "order": 198,
+        "text": "<h4><br>HUD & 3D Clock</h4>",
+        "type": "text"
       },
       "dashboardvisible": {
         "order": 200,
@@ -234,6 +259,11 @@
         "text": "Show Sidereal / Solar / Lunar Clock Ring Indicators",
         "type": "bool",
         "value": true
+      },
+      "section_sky": {
+        "order": 225,
+        "text": "<h4><br>Celestial Sky & Tracking</h4>",
+        "type": "text"
       },
       "showconstellations": {
         "order": 226,
@@ -300,8 +330,13 @@
         "precision": 0,
         "editable": true
       },
+      "section_observer": {
+        "order": 240,
+        "text": "<h4><br>Observer Location</h4>",
+        "type": "text"
+      },
       "observerpreset": {
-        "order": 235,
+        "order": 245,
         "text": "Observatory Preset",
         "type": "combo",
         "value": "sungai-petani",
@@ -320,19 +355,19 @@
         ]
       },
       "observerlat": {
-        "order": 240,
+        "order": 250,
         "text": "Custom Observer Latitude (°)",
         "type": "textinput",
         "value": "5.647"
       },
       "observerlon": {
-        "order": 245,
+        "order": 255,
         "text": "Custom Observer Longitude (°)",
         "type": "textinput",
         "value": "100.4877"
       },
       "observerelevation": {
-        "order": 250,
+        "order": 260,
         "text": "Custom Observer Elevation (m)",
         "type": "textinput",
         "value": "25"
