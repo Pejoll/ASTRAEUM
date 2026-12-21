@@ -1,6 +1,12 @@
 import { VALID_THEMES } from './themes.js';
+import { VALID_LANGUAGES } from './i18n.js';
 
 export const DEFAULT_SETTINGS = Object.freeze({
+  language: 'en',              // 'en' | 'ms'
+  lookPreset: 'custom',        // 'custom' | 'calm' | 'full' | 'laptop'
+  textScale: 1.0,              // 0.8 .. 1.4
+  enableIss: false,            // Opt-in online ISS TLE pass tracking (strictly offline by default)
+  showLyrics: true,            // Synced one-line music lyrics via WE Media API + LRCLIB
   animationSpeed: 1.0,
   visualQuality: 'high',       // 'minimal' | 'low' | 'balanced' | 'medium' | 'high'
   fpsLimit: 60,                // 15 | 30 | 60
@@ -92,6 +98,8 @@ const BOOL_KEYS = [
   'showAstroClockRings',
   'dynamicDayNight',
   'showEventsPanel',
+  'enableIss',
+  'showLyrics',
 ];
 
 const CLAMPED_NUMBERS = {
@@ -109,6 +117,7 @@ const CLAMPED_NUMBERS = {
   observerElevation: [-500, 12000],
   skyCenterAzDeg: [0, 360],
   bortleClass: [1, 9],
+  textScale: [0.8, 1.4],
 };
 
 export function createSettingsStore(initial = {}) {
@@ -119,7 +128,9 @@ export function createSettingsStore(initial = {}) {
     if (typeof document === 'undefined') return;
     const root = document.documentElement;
     root.dataset.theme = next.colorTheme;
+    root.lang = next.language;
     root.style.setProperty('--glow-intensity', String(next.ambientGlow));
+    root.style.setProperty('--hud-scale', String(next.textScale));
 
     const container = document.getElementById('astraeum-root');
     if (container) {
@@ -135,6 +146,12 @@ export function createSettingsStore(initial = {}) {
     }
     if (VALID_THEMES.has(patch.colorTheme)) {
       clean.colorTheme = patch.colorTheme;
+    }
+    if (VALID_LANGUAGES.has(patch.language)) {
+      clean.language = patch.language;
+    }
+    if (typeof patch.lookPreset === 'string' && ['custom', 'calm', 'full', 'laptop'].includes(patch.lookPreset)) {
+      clean.lookPreset = patch.lookPreset;
     }
     if (typeof patch.fpsLimit === 'number' && Number.isFinite(patch.fpsLimit)) {
       clean.fpsLimit = Math.max(10, Math.min(240, Math.round(patch.fpsLimit)));

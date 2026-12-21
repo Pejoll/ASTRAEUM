@@ -30,6 +30,7 @@ import {
   segmentsToSvgPath,
 } from '../astronomy/sky-projection.js';
 import { DEEP_SKY_OBJECTS, isDsoTonightBest } from '../astronomy/dso-catalog.js';
+import { getLocale, localizeBodyName, localizeConstellationName } from '../core/i18n.js';
 
 export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = null } = {}) {
   const root = svgEl('g', {
@@ -345,11 +346,15 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
     const hit = svgEl('circle', { cx: 0, cy: 0, r: 18, fill: 'transparent' });
     const halo = svgEl('circle', { cx: 0, cy: 0, r: id === 'sun' ? 16 : id === 'moon' ? 14 : 9, class: 'sky-body-halo' });
+    const isInnerPhase = id === 'venus' || id === 'mercury';
+    const discR = id === 'sun' ? 7.5 : id === 'moon' ? 6.8 : id === 'jupiter' || id === 'venus' ? 4.4 : 3.4;
     const disc = svgEl('circle', {
       cx: 0,
       cy: 0,
-      r: id === 'sun' ? 7.5 : id === 'moon' ? 6.8 : id === 'jupiter' || id === 'venus' ? 4.4 : 3.4,
-      fill: meta.color || '#f4f0ff',
+      r: discR,
+      fill: isInnerPhase ? 'rgba(14, 10, 26, 0.88)' : (meta.color || '#f4f0ff'),
+      stroke: isInnerPhase ? (meta.accent || '#f4f0ff') : 'none',
+      'stroke-width': isInnerPhase ? '0.6' : '0',
       class: 'sky-body-disc',
     });
 
@@ -373,6 +378,13 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
     g.appendChild(disc);
 
+    // Telescopic lit phase overlay for inner planets (Venus & Mercury)
+    let phaseEl = null;
+    if (isInnerPhase) {
+      phaseEl = svgEl('path', { fill: meta.color || '#f4f0ff' });
+      g.appendChild(phaseEl);
+    }
+
     // Optional tiny Galilean moon dots for Jupiter
     let moonDots = null;
     if (id === 'jupiter') {
@@ -387,7 +399,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     g.appendChild(label);
     planetsGroup.appendChild(g);
 
-    const record = { root: g, disc, halo, ringEl, moonDots, label, currentBody: null };
+    const record = { root: g, disc, discR, phaseEl, halo, ringEl, moonDots, label, currentBody: null };
     attachInteractiveHandlers(g, () => {
       const b = record.currentBody;
       return {
@@ -442,6 +454,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
       settings.tonightsBestDsoOnly,
       settings.showMilkyWay,
       settings.showStarTrails,
+      settings.language || 'en',
       milkyWayOpacity.toFixed(2),
       magLimit.toFixed(2),
     ].join('|');
@@ -475,11 +488,13 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     refPaths.horizon.style.display = settings.showHorizon ? '' : 'none';
     horizonLabelsGroup.style.display = settings.showHorizon ? '' : 'none';
     if (settings.showHorizon) {
+      const cardDict = getLocale(settings.language || 'en').cardinals;
       refPaths.horizon.setAttribute('d', segmentsToSvgPath(sampleAltitudeCircle(0, view, 144)));
       for (const c of cardinalEls) {
         const pt = projectHorizontalToStage(0, c.az, view);
         if (pt.inFront && pt.x > 40 && pt.x < STAGE_W - 40 && pt.y > 40 && pt.y < STAGE_H - 30) {
           c.el.style.display = '';
+          c.el.textContent = cardDict[c.label] || c.label;
           c.el.setAttribute('x', fmt(pt.x));
           c.el.setAttribute('y', fmt(pt.y + 18));
         } else {
@@ -641,6 +656,7 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
             if (lx > 270 && lx < 560 && ly > 220 && ly < 480) ly = ly < 350 ? 205 : 495;
           }
 
+          item.label.textContent = localizeConstellationName(item.name, settings.language || 'en').toUpperCase();
           item.label.setAttribute('x', fmt(lx));
           item.label.setAttribute('y', fmt(ly));
           item.label.setAttribute('text-anchor', anchor);
@@ -768,7 +784,19 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
 
         node.label.style.display = settings.showPlanetLabels ? '' : 'none';
         const retroTag = b.isRetrograde ? ' ℞' : '';
-        node.label.textContent = `${b.name.toUpperCase()}${retroTag}`;
+        node.label.textContent = `${localizeBodyName(b.name, settings.language || 'en').toUpperCase()}${retroTag}`;
+
+        // Venus & Mercury real telescopic illuminated phase
+        if (node.phaseEl && Number.isFinite(b.phaseFraction)) {
+          const r = node.discR;
+          const k = Math.max(0.02, Math.min(0.99, b.phaseFraction));
+          const termRx = Math.max(0.15, Math.abs(2 * k - 1) * r);
+          const innerSweep = k > 0.5 ? 1 : 0;
+          node.phaseEl.setAttribute(
+            'd',
+            `M 0 ${fmt(-r)} A ${fmt(r)} ${fmt(r)} 0 0 1 0 ${fmt(r)} A ${fmt(termRx)} ${fmt(r)} 0 0 ${innerSweep} 0 ${fmt(-r)} Z`,
+          );
+        }
 
         // Saturn ring tilt orientation
         if (node.ringEl && Number.isFinite(b.ringTiltDeg)) {
@@ -793,6 +821,37 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
           }
         }
       }
+    }
+
+    // 4b. Opt-in live ISS marker (only shown when enableIss is active and ISS is above horizon)
+    if (snapshot.iss && (fullView || snapshot.iss.visible)) {
+      const issNode = ensurePlanetNode('iss', { name: 'ISS', color: '#8ef5ff', accent: '#c9faff' });
+      issNode.currentBody = {
+        id: 'iss',
+        name: 'ISS',
+        category: 'Low Earth Orbit Station (Opt-In TLE)',
+        altDeg: snapshot.iss.altDeg,
+        azDeg: snapshot.iss.azDeg,
+        distanceAu: snapshot.iss.rangeKm / 149597870.7,
+        distanceKm: snapshot.iss.rangeKm,
+        mag: -2.0,
+        visible: snapshot.iss.visible,
+        raFormatted: '—',
+        decFormatted: '—',
+        constellation: 'LEO',
+        elongationDeg: 0,
+      };
+      const pt = projectHorizontalToStage(snapshot.iss.altDeg, snapshot.iss.azDeg, view);
+      if (pt.inFront && pt.x > 30 && pt.x < STAGE_W - 30 && pt.y > 30 && pt.y < STAGE_H - 30) {
+        issNode.root.style.display = '';
+        issNode.root.setAttribute('transform', `translate(${fmt(pt.x)}, ${fmt(pt.y)})`);
+        issNode.label.style.display = '';
+        issNode.label.textContent = `ISS · ${Math.round(snapshot.iss.altDeg)}°`;
+      } else {
+        issNode.root.style.display = 'none';
+      }
+    } else if (planetNodes.has('iss')) {
+      planetNodes.get('iss').root.style.display = 'none';
     }
 
     // 5. Long-Exposure Star & Planet Trails (Planetarium mode only)
@@ -952,8 +1011,12 @@ export function createCelestialSkyLayer(parentSvg, { onHover = null, onSelect = 
     }
 
     // 2. All 88 IAU Constellations
-    const conMatch = constellationItems.find((c) => c.name.toLowerCase() === q || c.id.toLowerCase() === q)
-      || constellationItems.find((c) => c.name.toLowerCase().includes(q));
+    const matchCon = (c, exact) => {
+      const fields = [c.name, c.displayName, c.genitive, c.id, c.iau].filter(Boolean).map((s) => s.toLowerCase());
+      return exact ? fields.some((f) => f === q) : fields.some((f) => f.includes(q));
+    };
+    const conMatch = constellationItems.find((c) => matchCon(c, true))
+      || constellationItems.find((c) => matchCon(c, false));
     if (conMatch) {
       const h = rotateUnitToHorizontal(eqjToHor, conMatch.ux, conMatch.uy, conMatch.uz, true);
       return selectAndReturn({

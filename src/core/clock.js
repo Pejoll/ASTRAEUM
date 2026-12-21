@@ -1,4 +1,5 @@
 import { formatUtcOffsetForZone } from '../astronomy/observer-location.js';
+import { getLocale } from './i18n.js';
 
 const DAYS = [
   'SUNDAY',
@@ -74,7 +75,11 @@ function getPartsFormatter(timeZone) {
   return fmt;
 }
 
-function extractLocalParts(now, timeZone) {
+function extractLocalParts(now, timeZone, lang = 'en') {
+  const loc = getLocale(lang);
+  const locDays = loc.days || DAYS;
+  const locMonths = loc.months || MONTHS;
+
   if (timeZone) {
     try {
       const parts = getPartsFormatter(timeZone).formatToParts(now);
@@ -86,7 +91,9 @@ function extractLocalParts(now, timeZone) {
       const dayNum = Number(get('day'));
       const monthIdx = Number(get('month')) - 1;
       const year = Number(get('year'));
-      const dayName = (get('weekday') || DAYS[now.getDay()]).toUpperCase();
+      const enDay = (get('weekday') || DAYS[now.getDay()]).toUpperCase();
+      const dayIdx = DAYS.indexOf(enDay);
+      const dayName = dayIdx >= 0 ? locDays[dayIdx] : locDays[now.getDay()];
 
       if (Number.isFinite(hours24) && Number.isFinite(minutes) && Number.isFinite(seconds)) {
         return {
@@ -95,7 +102,7 @@ function extractLocalParts(now, timeZone) {
           seconds,
           ms: now.getMilliseconds(),
           dayName,
-          dateString: `${pad2(dayNum)} ${MONTHS[monthIdx] || MONTHS[now.getMonth()]} ${year}`,
+          dateString: `${pad2(dayNum)} ${locMonths[monthIdx] || locMonths[now.getMonth()]} ${year}`,
         };
       }
     } catch {
@@ -108,8 +115,8 @@ function extractLocalParts(now, timeZone) {
     minutes: now.getMinutes(),
     seconds: now.getSeconds(),
     ms: now.getMilliseconds(),
-    dayName: DAYS[now.getDay()],
-    dateString: `${pad2(now.getDate())} ${MONTHS[now.getMonth()]} ${now.getFullYear()}`,
+    dayName: locDays[now.getDay()],
+    dateString: `${pad2(now.getDate())} ${locMonths[now.getMonth()]} ${now.getFullYear()}`,
   };
 }
 
@@ -151,8 +158,8 @@ export function getClockHandAngles(now = new Date(), timeZone = null) {
   };
 }
 
-export function getClockSnapshot(now = new Date(), use24h = true, timeZone = null) {
-  const { hours24, minutes, seconds, ms, dayName, dateString } = extractLocalParts(now, timeZone);
+export function getClockSnapshot(now = new Date(), use24h = true, timeZone = null, lang = 'en') {
+  const { hours24, minutes, seconds, ms, dayName, dateString } = extractLocalParts(now, timeZone, lang);
 
   const smoothSeconds = seconds + ms / 1000;
   const smoothMinutes = minutes + smoothSeconds / 60;

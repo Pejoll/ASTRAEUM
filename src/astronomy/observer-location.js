@@ -128,14 +128,16 @@ export function createObserverLocationManager(initial = {}) {
   }
 
   function setManual({ name, lat, lon, elevationM, timeZone }) {
+    const safeLat = Number.isFinite(Number(lat)) ? Number(lat) : active.lat;
+    const safeLon = Number.isFinite(Number(lon)) ? Number(lon) : active.lon;
     const next = sanitizeLocation(
       {
         id: 'manual',
-        name: name || `Custom (${formatLatLon(Number(lat), Number(lon))})`,
-        lat,
-        lon,
+        name: (name && name.trim()) || `Custom (${formatLatLon(safeLat, safeLon)})`,
+        lat: safeLat,
+        lon: safeLon,
         elevationM: elevationM ?? active.elevationM ?? 0,
-        timeZone: timeZone || inferTimezoneForLon(Number(lon)),
+        timeZone: timeZone || inferTimezoneForLon(safeLon),
         source: 'manual',
       },
       active,

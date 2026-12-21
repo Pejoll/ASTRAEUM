@@ -50,7 +50,7 @@ function buildIlluminatedDiscPath(r, fraction, illumination = null) {
  */
 function createLunarSurfaceDataUrl(theme = 'violet') {
   const pal = THEME_MOON_PALETTES[theme] || THEME_MOON_PALETTES.violet;
-  const size = 320;
+  const size = 512;
   const canvas = document.createElement('canvas');
   canvas.width = size;
   canvas.height = size;

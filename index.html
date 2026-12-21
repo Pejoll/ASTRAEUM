@@ -60,6 +60,7 @@
             <button type="button" id="events-trigger" class="hud-pill-btn">CELESTIAL EVENTS</button>
             <span class="twilight-badge" id="twilight-badge">NIGHT</span>
           </div>
+          <button type="button" id="passive-event-banner" class="passive-event-banner" aria-live="polite"></button>
         </aside>
 
         <aside class="ephemeris-panel" aria-label="Celestial ephemeris telemetry">
@@ -98,6 +99,21 @@
           <div class="ephem-row">
             <span class="ephem-key">VISIBLE PLANETS</span>
             <span class="ephem-val" id="ephem-planets">SCANNING...</span>
+          </div>
+          <div class="tonight-summary" id="tonight-summary-card">
+            <div class="tonight-heading" id="tonight-heading">TONIGHT</div>
+            <div class="ephem-row">
+              <span class="ephem-key" id="tonight-dark-lbl">SUNSET / DARK</span>
+              <span class="ephem-val" id="tonight-dark-val">—</span>
+            </div>
+            <div class="ephem-row">
+              <span class="ephem-key" id="tonight-moon-lbl">DARK WINDOW</span>
+              <span class="ephem-val" id="tonight-moon-val">—</span>
+            </div>
+            <div class="ephem-row">
+              <span class="ephem-key" id="tonight-dso-lbl">BEST DSO</span>
+              <span class="ephem-val" id="tonight-dso-val">—</span>
+            </div>
           </div>
           <span class="ephem-note" id="ephem-note">VSOP87 · ELP/MPP02 · HIPPARCOS J2000</span>
         </aside>
@@ -233,6 +249,7 @@
         <button type="button" id="planetarium-show-btn" class="planetarium-show-btn" aria-label="Show Planetarium controls">SHOW UI</button>
 
         <section class="primary-readout" aria-label="Local astronomical time">
+          <p id="lyric-line" class="lyric-line" aria-live="polite"></p>
           <div class="readout-eyebrow">
             <span id="readout-day">SUNDAY</span>
             <span class="eyebrow-dot">·</span>

@@ -8,6 +8,17 @@ import {
 import { formatLatLon } from '../astronomy/observer-location.js';
 import { isDsoTonightBest } from '../astronomy/dso-catalog.js';
 import { bortleToMagLimit } from '../effects/environment.js';
+import {
+  getLocale,
+  localizeBodyName,
+  localizeLunarPhase,
+  localizeSectorName,
+} from '../core/i18n.js';
+import {
+  buildAmbientCaptions,
+  computeTonightSummary,
+  getImminentEventBanner,
+} from '../astronomy/passive-summary.js';
 
 export const DISPLAY_MODES = Object.freeze(['observatory', 'minimal', 'telemetry', 'planetarium']);
 
@@ -122,6 +133,12 @@ export function createDashboardController({
     timeLiveBtn: document.getElementById('time-live-btn'),
     timeSpeedBtn: document.getElementById('time-speed-btn'),
     timeReadout: document.getElementById('time-travel-readout'),
+    // Passive desktop summary elements (#4, #5)
+    passiveBanner: document.getElementById('passive-event-banner'),
+    tonightHeading: document.getElementById('tonight-heading'),
+    tonightDarkVal: document.getElementById('tonight-dark-val'),
+    tonightMoonVal: document.getElementById('tonight-moon-val'),
+    tonightDsoVal: document.getElementById('tonight-dso-val'),
   };
 
   const prev = {};
@@ -132,12 +149,75 @@ export function createDashboardController({
   let activeInspector = null;
   let latestSnapshot = null;
   let lastEventsKey = '';
+  let lastCaptionRotateMs = 0;
+  let ambientCaptionIdx = 0;
+  let activeBannerJumpMs = null;
 
   function setIfChanged(key, el, value) {
     if (el && prev[key] !== value) {
       el.textContent = value;
       prev[key] = value;
     }
+  }
+
+  function currentLang() {
+    return settingsStore ? settingsStore.get().language || 'en' : 'en';
+  }
+
+  function applyLanguage(lang = currentLang()) {
+    const loc = getLocale(lang);
+    const sub = document.querySelector('.observatory-subtitle');
+    if (sub) sub.textContent = loc.subtitle;
+    if (dom.eventsTrigger) dom.eventsTrigger.textContent = loc.eventsBtn;
+
+    // Mode switcher buttons (bottom-right)
+    for (const btn of modeButtons) {
+      const m = loc.modes[btn.dataset.mode];
+      if (!m) continue;
+      const tEl = btn.querySelector('.mode-title');
+      const sEl = btn.querySelector('.mode-sub');
+      if (tEl) tEl.textContent = m.title;
+      if (sEl) sEl.textContent = m.sub;
+    }
+    setIfChanged('modeLabel', dom.modeLabel, loc.modes[currentMode]?.label || MODE_LABELS[currentMode]);
+
+    // Time-travel strip
+    document.querySelectorAll('[data-tjump]').forEach((btn) => {
+      const lbl = loc.timeButtons[btn.dataset.tjump];
+      if (lbl) btn.textContent = lbl;
+    });
+    if (dom.timeLiveBtn) dom.timeLiveBtn.textContent = loc.timeButtons.live;
+
+    // Planetarium bar
+    if (dom.skySearchInput) dom.skySearchInput.placeholder = loc.searchPlaceholder;
+    document.querySelectorAll('.pbar-btn[data-pview]').forEach((btn) => {
+      const v = btn.dataset.pview;
+      if (v === 'zenith') btn.textContent = loc.planetarium.zenith;
+      else if (loc.cardinals[v]) btn.textContent = loc.cardinals[v];
+    });
+    document.querySelectorAll('.pbar-toggle[data-ptoggle]').forEach((btn) => {
+      const lbl = loc.planetarium[btn.dataset.ptoggle];
+      if (lbl) btn.textContent = lbl;
+    });
+    if (dom.planetariumHide) dom.planetariumHide.textContent = loc.planetarium.hideUi;
+    if (dom.planetariumShow) dom.planetariumShow.textContent = loc.planetarium.showUi;
+    if (dom.planetariumExit) dom.planetariumExit.textContent = loc.planetarium.exit;
+
+    // Drawers
+    const evEyebrow = dom.eventsPanel?.querySelector('.drawer-eyebrow');
+    const evTitle = dom.eventsPanel?.querySelector('.drawer-title');
+    if (evEyebrow) evEyebrow.textContent = loc.eventsEyebrow;
+    if (evTitle) evTitle.textContent = loc.eventsTitle;
+    const obsEyebrow = dom.observerPanel?.querySelector('.drawer-eyebrow');
+    const obsTitle = dom.observerPanel?.querySelector('.drawer-title');
+    if (obsEyebrow) obsEyebrow.textContent = loc.observerEyebrow;
+    if (obsTitle) obsTitle.textContent = loc.observerTitle;
+    if (dom.obsApplyBtn) dom.obsApplyBtn.textContent = loc.applyBtn;
+    if (dom.obsSaveBtn) dom.obsSaveBtn.textContent = loc.saveSiteBtn;
+    if (dom.obsAutoBtn) dom.obsAutoBtn.textContent = loc.autoDetectBtn;
+
+    lastEventsKey = '';
+    if (eventsOpen) renderEventsList();
   }
 
   function setMode(nextMode) {
@@ -148,7 +228,8 @@ export function createDashboardController({
       // Clicking PLANETARIUM (or any other mode) restores hidden Planetarium controls
       root.classList.remove('planetarium-ui-hidden');
     }
-    setIfChanged('modeLabel', dom.modeLabel, MODE_LABELS[currentMode]);
+    const loc = getLocale(currentLang());
+    setIfChanged('modeLabel', dom.modeLabel, loc.modes[currentMode]?.label || MODE_LABELS[currentMode]);
     for (const btn of modeButtons) {
       btn.classList.toggle('is-active', btn.dataset.mode === currentMode);
     }
@@ -243,6 +324,9 @@ export function createDashboardController({
       }
       if (b.id !== 'sun') {
         html += kvRow('ELONGATION', `${b.elongationDeg.toFixed(1)}°${b.isRetrograde ? ' · RETROGRADE ℞' : ''}`);
+      }
+      if ((b.id === 'venus' || b.id === 'mercury') && Number.isFinite(b.phaseFraction)) {
+        html += kvRow('TELESCOPIC PHASE', `${(b.phaseFraction * 100).toFixed(0)}% illuminated`);
       }
       html += kvRow('RISE / SET', `${formatTimeInZone(b.riseTime, tz, use24h)} / ${formatTimeInZone(b.setTime, tz, use24h)}`);
       html += kvRow('CONSTELLATION', `${b.constellation} (${b.constellationSymbol || ''})`);
@@ -359,36 +443,38 @@ export function createDashboardController({
     if (!dom.eventsBody || !latestSnapshot) return;
     const events = latestSnapshot.events || [];
     const activePlanetary = latestSnapshot.solarSystem?.activeEvents || [];
+    const lang = currentLang();
+    const loc = getLocale(lang);
     const hourBucket = Math.floor((latestSnapshot.time?.julianDate || 0) * 24);
-    const key = `${latestSnapshot.location.lat.toFixed(2)}|${latestSnapshot.location.lon.toFixed(2)}|${hourBucket}|${events.length}|${activePlanetary.length}`;
+    const key = `${lang}|${latestSnapshot.location.lat.toFixed(2)}|${latestSnapshot.location.lon.toFixed(2)}|${hourBucket}|${events.length}|${activePlanetary.length}`;
     if (key === lastEventsKey && dom.eventsBody.childElementCount > 0) return;
     lastEventsKey = key;
 
     let html = '';
     if (activePlanetary.length > 0) {
-      html += `<div class="drawer-section-label">HAPPENING NOW IN THE SKY</div>`;
+      html += `<div class="drawer-section-label">${escapeHtml(loc.happeningNow)}</div>`;
       for (const ap of activePlanetary.slice(0, 3)) {
         html += `<div class="event-card is-local">
           <div class="event-card-top">
             <span class="event-name">${escapeHtml(ap.title)}</span>
-            <span class="event-badge badge-local">ACTIVE</span>
+            <span class="event-badge badge-local">${escapeHtml(loc.activeBadge)}</span>
           </div>
           <div class="event-desc">${escapeHtml(ap.description)}</div>
         </div>`;
       }
     }
 
-    html += `<div class="drawer-section-label">UPCOMING EVENTS (${escapeHtml(latestSnapshot.location.name)})</div>`;
+    html += `<div class="drawer-section-label">${escapeHtml(loc.upcomingEvents)} (${escapeHtml(latestSnapshot.location.name)})</div>`;
     for (const ev of events.slice(0, 14)) {
       const badgeCls = ev.locallyVisible ? 'badge-local' : 'badge-global';
-      const badgeText = ev.locallyVisible ? 'LOCAL' : 'GLOBAL';
-      const daysTxt = ev.daysAway < 1 ? 'TODAY' : `IN ${ev.daysAway.toFixed(1)}D`;
+      const badgeText = ev.locallyVisible ? loc.localBadge : loc.globalBadge;
+      const daysTxt = ev.daysAway < 1 ? loc.today : loc.inDays(ev.daysAway);
       html += `<div class="event-card ${ev.locallyVisible ? 'is-local' : ''}">
         <div class="event-card-top">
           <span class="event-name">${escapeHtml(ev.name)}</span>
           <div class="event-top-right">
-            <button type="button" class="event-preview-btn" data-preview-ms="${ev.date.getTime()}">PREVIEW</button>
-            <span class="event-badge ${badgeCls}">${badgeText}</span>
+            <button type="button" class="event-preview-btn" data-preview-ms="${ev.date.getTime()}">${escapeHtml(loc.previewBtn)}</button>
+            <span class="event-badge ${badgeCls}">${escapeHtml(badgeText)}</span>
           </div>
         </div>
         <div class="event-meta">${escapeHtml(ev.localTime)} · ${escapeHtml(daysTxt)}</div>
@@ -532,11 +618,13 @@ export function createDashboardController({
       setIfChanged('obsCoords', dom.observerChipCoords, formatLatLon(snapshot.location.lat, snapshot.location.lon));
     }
 
-    setIfChanged('lunar', dom.lunar, `${lunar.phaseName} · ${lunar.illuminationPercent.toFixed(0)}% LIT`);
+    const lang = currentLang();
+    const loc = getLocale(lang);
+    setIfChanged('lunar', dom.lunar, `${localizeLunarPhase(lunar.phaseName, lang)} · ${lunar.illuminationPercent.toFixed(0)}% ${loc.lit}`);
     setIfChanged(
       'statusSector',
       dom.statusSector,
-      `${ephemeris.solarSector} SECTOR · λ ${ephemeris.eclipticLonDeg.toFixed(1)}°`,
+      `${localizeSectorName(ephemeris.solarSector, lang)} ${loc.sector} · λ ${ephemeris.eclipticLonDeg.toFixed(1)}°`,
     );
     setIfChanged(
       'statusEpoch',
@@ -545,7 +633,7 @@ export function createDashboardController({
     );
 
     if (snapshot?.solar) {
-      setIfChanged('twilight', dom.twilightBadge, TWILIGHT_LABELS[snapshot.solar.twilightPhase] || 'NIGHT');
+      setIfChanged('twilight', dom.twilightBadge, loc.twilight[snapshot.solar.twilightPhase] || TWILIGHT_LABELS[snapshot.solar.twilightPhase] || 'NIGHT');
     }
 
     // Detailed ephemeris strip (visible in Celestial / telemetry mode)
@@ -576,8 +664,10 @@ export function createDashboardController({
       `${formatTimeInZone(lunar.moonrise, tz, use24h)} / ${formatTimeInZone(lunar.moonset, tz, use24h)}`,
     );
     if (snapshot?.solarSystem) {
-      const visNames = snapshot.solarSystem.planets.filter((p) => p.visible).map((p) => p.name.slice(0, 3).toUpperCase());
-      setIfChanged('ephemerisPlanets', dom.ephemerisPlanets, visNames.length > 0 ? visNames.join(' · ') : 'NONE ABOVE HORIZON');
+      const visNames = snapshot.solarSystem.planets
+        .filter((p) => p.visible)
+        .map((p) => localizeBodyName(p.name, lang).slice(0, 3).toUpperCase());
+      setIfChanged('ephemerisPlanets', dom.ephemerisPlanets, visNames.length > 0 ? visNames.join(' · ') : loc.noneAboveHorizon);
     }
 
     setIfChanged(
@@ -590,6 +680,34 @@ export function createDashboardController({
     if (eventsOpen) renderEventsList();
     if (activeInspector && dom.inspectorPanel?.classList.contains('is-open')) {
       renderInspector(activeInspector);
+    }
+
+    // #4 Passive Event Banner (within 48h of major event / active shower peak)
+    if (dom.passiveBanner && snapshot) {
+      const banner = getImminentEventBanner(snapshot, lang);
+      if (banner) {
+        setIfChanged('passiveBanner', dom.passiveBanner, banner.text);
+        activeBannerJumpMs = banner.jumpMs;
+        dom.passiveBanner.classList.add('is-visible');
+      } else {
+        activeBannerJumpMs = null;
+        dom.passiveBanner.classList.remove('is-visible');
+      }
+    }
+
+    // #5 "Tonight" Summary Card (inside Celestial ephemeris panel)
+    if (snapshot && dom.tonightDarkVal) {
+      const magLimit = bortleToMagLimit(settingsStore ? settingsStore.get().bortleClass : 4);
+      const tonight = computeTonightSummary(snapshot, { magLimit, use24h, lang });
+      if (tonight) {
+        if (dom.tonightHeading) setIfChanged('tonightHead', dom.tonightHeading, lang === 'ms' ? 'MALAM INI' : 'TONIGHT');
+        setIfChanged('tonightDark', dom.tonightDarkVal, `${tonight.sunset} / ${tonight.darkStart}`);
+        setIfChanged('tonightMoon', dom.tonightMoonVal, tonight.moonlessNote);
+        const dsoText = tonight.bestDsos.length > 0
+          ? tonight.bestDsos.map((d) => d.id).join(' · ')
+          : (lang === 'ms' ? 'TIADA ≥ 30°' : 'NONE ≥ 30°');
+        setIfChanged('tonightDso', dom.tonightDsoVal, dsoText);
+      }
     }
   }
 
@@ -604,6 +722,15 @@ export function createDashboardController({
     closeInspector();
   });
   if (dom.eventsTrigger) dom.eventsTrigger.addEventListener('click', () => setEventsOpen(!eventsOpen));
+  if (dom.passiveBanner) {
+    dom.passiveBanner.addEventListener('click', () => {
+      if (Number.isFinite(activeBannerJumpMs) && onTimeAction) {
+        onTimeAction({ jumpToMs: activeBannerJumpMs });
+      } else {
+        setEventsOpen(true);
+      }
+    });
+  }
   if (dom.eventsClose) dom.eventsClose.addEventListener('click', () => setEventsOpen(false));
   if (dom.observerTrigger) dom.observerTrigger.addEventListener('click', () => setObserverOpen(!observerOpen));
   if (dom.observerClose) dom.observerClose.addEventListener('click', () => setObserverOpen(false));
@@ -690,13 +817,14 @@ export function createDashboardController({
       dom.timeSpeedBtn.classList.toggle('is-active', speedRate > 1);
     }
     if (dom.timeReadout) {
+      const loc = getLocale(currentLang());
       if (!isSimulated) {
-        dom.timeReadout.textContent = 'REAL TIME';
+        dom.timeReadout.textContent = loc.realTime;
       } else {
         const use24h = settingsStore ? settingsStore.get().clockFormat24h : true;
         const dStr = simDate.toISOString().slice(0, 10);
         const tStr = formatTimeInZone(simDate, timeZone, use24h);
-        dom.timeReadout.textContent = `SIM · ${dStr} ${tStr}`;
+        dom.timeReadout.textContent = `${loc.simPrefix} · ${dStr} ${tStr}`;
       }
     }
   }
@@ -790,8 +918,14 @@ export function createDashboardController({
   });
 
   if (settingsStore) {
-    settingsStore.subscribe(() => syncPlanetariumToggleButtons());
+    settingsStore.subscribe((st, changed) => {
+      syncPlanetariumToggleButtons();
+      if (changed.includes('language')) {
+        applyLanguage(st.language);
+      }
+    });
     syncPlanetariumToggleButtons();
+    applyLanguage(settingsStore.get().language);
   }
 
   setMode('observatory');

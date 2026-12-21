@@ -12,6 +12,7 @@
   },
   "dependencies": {
     "astronomy-engine": "^2.1.19",
+    "satellite.js": "^5.0.0",
     "three": "^0.174.0"
   },
   "devDependencies": {

@@ -8,12 +8,17 @@ export default defineConfig({
     strictPort: false,
     open: false,
   },
+  optimizeDeps: {
+    esbuildOptions: {
+      target: 'esnext',
+    },
+  },
   build: {
     outDir: 'dist',
     emptyOutDir: true,
     assetsDir: 'assets',
     sourcemap: false,
-    target: 'es2020',
+    target: 'esnext',
     chunkSizeWarningLimit: 600,
     rollupOptions: {
       output: {

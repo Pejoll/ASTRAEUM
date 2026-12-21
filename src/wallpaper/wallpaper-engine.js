@@ -6,6 +6,8 @@
  * properties and pause/resume events are never missed before DOM bootstrap finishes.
  */
 
+import { getLookPresetPatch } from '../core/performance.js';
+
 let boundContext = null;
 let pendingUserProps = {};
 let pendingGeneralProps = {};
@@ -21,6 +23,13 @@ function parseNumber(val, fallback) {
 function mapUserPropertiesToPatch(props) {
   const patch = {};
 
+  if (props.language) patch.language = String(props.language.value);
+  if (props.lookpreset) {
+    const presetVal = String(props.lookpreset.value);
+    patch.lookPreset = presetVal;
+    const presetPatch = getLookPresetPatch(presetVal);
+    if (presetPatch) Object.assign(patch, presetPatch);
+  }
   if (props.colortheme) patch.colorTheme = String(props.colortheme.value);
   if (props.visualquality) patch.visualQuality = String(props.visualquality.value);
   if (props.fpslimit) {
@@ -46,12 +55,15 @@ function mapUserPropertiesToPatch(props) {
   if (props.audiointensity) patch.audioIntensity = parseNumber(props.audiointensity.value, 1.0);
   if (props.audiobassresponse) patch.audioBassResponse = parseNumber(props.audiobassresponse.value, 1.0);
   if (props.audiohaloresponse) patch.audioHaloResponse = parseNumber(props.audiohaloresponse.value, 1.0);
+  if (props.showlyrics) patch.showLyrics = Boolean(props.showlyrics.value);
   if (props.parallaxstrength) {
     const val = parseNumber(props.parallaxstrength.value, 1.0);
     patch.parallaxStrength = val;
     patch.mouseParallaxEnabled = val > 0.001;
   }
   if (props.dashboardvisible) patch.dashboardVisible = Boolean(props.dashboardvisible.value);
+  if (props.textscale) patch.textScale = parseNumber(props.textscale.value, 1.0);
+  if (props.enableiss) patch.enableIss = Boolean(props.enableiss.value);
   if (props.clockformat24h) patch.clockFormat24h = Boolean(props.clockformat24h.value);
   if (props.crystallinefracture) patch.crystallineFracture = Boolean(props.crystallinefracture.value);
   if (props.dynamicdaynight) patch.dynamicDayNight = Boolean(props.dynamicdaynight.value);

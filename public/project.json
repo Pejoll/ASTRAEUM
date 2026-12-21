@@ -5,7 +5,30 @@
   "type": "web",
   "general": {
     "supportsaudioprocessing": true,
+    "supportsmediaintegration": true,
     "properties": {
+      "language": {
+        "order": 95,
+        "text": "Language / Bahasa",
+        "type": "combo",
+        "value": "en",
+        "options": [
+          { "label": "English (Default)", "value": "en" },
+          { "label": "Bahasa Melayu", "value": "ms" }
+        ]
+      },
+      "lookpreset": {
+        "order": 98,
+        "text": "Look Preset (Optional)",
+        "type": "combo",
+        "value": "custom",
+        "options": [
+          { "label": "Custom (Use Sliders Below)", "value": "custom" },
+          { "label": "Calm Desktop", "value": "calm" },
+          { "label": "Full Observatory", "value": "full" },
+          { "label": "Low-Power Laptop", "value": "laptop" }
+        ]
+      },
       "colortheme": {
         "order": 100,
         "text": "Colour Theme",
@@ -154,6 +177,12 @@
         "precision": 2,
         "editable": true
       },
+      "showlyrics": {
+        "order": 186,
+        "text": "Synced Music Lyrics (One-Line Above Date)",
+        "type": "bool",
+        "value": true
+      },
       "parallaxstrength": {
         "order": 190,
         "text": "3D Clock Mouse Tilt Strength (0 = Off)",
@@ -170,6 +199,17 @@
         "text": "Show Observatory Readout",
         "type": "bool",
         "value": true
+      },
+      "textscale": {
+        "order": 202,
+        "text": "HUD Text Size",
+        "type": "slider",
+        "value": 1.0,
+        "min": 0.8,
+        "max": 1.4,
+        "step": 0.05,
+        "precision": 2,
+        "editable": true
       },
       "clockformat24h": {
         "order": 210,
@@ -242,6 +282,12 @@
         "text": "Show Subtle Milky Way Band",
         "type": "bool",
         "value": true
+      },
+      "enableiss": {
+        "order": 235,
+        "text": "ISS Pass Tracking (Opt-In Online TLE)",
+        "type": "bool",
+        "value": false
       },
       "bortleclass": {
         "order": 234,

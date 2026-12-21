@@ -29,6 +29,25 @@ import { createObservatoryEngine } from '../src/astronomy/observatory-engine.js'
 import { bortleToMagLimit, computeEnvironmentState } from '../src/effects/environment.js';
 import { DEEP_SKY_OBJECTS, isDsoTonightBest } from '../src/astronomy/dso-catalog.js';
 import {
+  VALID_LANGUAGES,
+  getLocale,
+  localizeBodyName,
+  localizeConstellationName,
+  localizeLunarPhase,
+  localizeSectorName,
+} from '../src/core/i18n.js';
+import { detectRecommendedQuality, getLookPresetPatch } from '../src/core/performance.js';
+import {
+  buildAmbientCaptions,
+  computeTonightSummary,
+  getImminentEventBanner,
+} from '../src/astronomy/passive-summary.js';
+import { parseTle, predictNextPass, propagateTleToHorizontal } from '../src/astronomy/satellite-passes.js';
+import { createSettingsStore } from '../src/core/settings.js';
+import { createAnimationLoop } from '../src/core/animation.js';
+import { createCelestialSkyLayer } from '../src/celestial/celestial-sky.js';
+import { getActiveLyricLine, parseLrc } from '../src/effects/lyrics.js';
+import {
   THEME_KEYS,
   THEME_3D_PALETTES,
   THEME_MOON_PALETTES,
@@ -430,4 +449,190 @@ test('17. Eclipses respect horizonDays, unify local/UTC solar peak, and format s
     afterLocalMid.solar.riseTime?.getTime(),
     'Daily sunrise cache should refresh at observer local midnight (UTC+8), not UTC midnight',
   );
+});
+
+// 18. Bahasa Melayu Localization & Wallpaper Engine Language Parity
+test('18. English and Bahasa Melayu localization matches project.json and localizes clock/sky labels', () => {
+  const __dirname = path.dirname(fileURLToPath(import.meta.url));
+  const projectJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/project.json'), 'utf8'));
+  const weLangs = projectJson.general.properties.language.options.map((o) => o.value);
+  assert.deepEqual([...VALID_LANGUAGES].sort(), [...weLangs].sort());
+
+  assert.equal(localizeBodyName('Jupiter', 'ms'), 'Musytari');
+  assert.equal(localizeBodyName('Saturn', 'ms'), 'Zuhal');
+  assert.equal(localizeBodyName('Sun', 'ms'), 'Matahari');
+  assert.equal(localizeBodyName('Moon', 'ms'), 'Bulan');
+  assert.equal(localizeConstellationName('Orion', 'ms'), 'Belantik');
+  assert.equal(localizeConstellationName('Crux', 'ms'), 'Pari');
+  assert.equal(localizeSectorName('SAGITTARIUS', 'ms'), 'KAUS');
+  assert.equal(localizeLunarPhase('FULL MOON', 'ms'), 'BULAN PURNAMA');
+  assert.equal(getLocale('ms').cardinals.N, 'U');
+
+  const sample = new Date('2026-12-19T05:00:00Z'); // Saturday 13:00 MYT
+  const msClock = getClockSnapshot(sample, true, 'Asia/Kuala_Lumpur', 'ms');
+  assert.equal(msClock.dayName, 'SABTU');
+  assert.equal(msClock.dateString, '19 DISEMBER 2026');
+});
+
+// 19. Priority 6: Presets, GPU Heuristic, Passive Summaries & Opt-In ISS Propagator
+test('19. Look presets, GPU heuristic, passive summaries, and ISS TLE propagation work accurately', () => {
+  // #2 Presets & GPU auto-detect
+  assert.equal(getLookPresetPatch('calm').visualQuality, 'balanced');
+  assert.equal(getLookPresetPatch('laptop').fpsLimit, 30);
+  assert.equal(getLookPresetPatch('custom'), null);
+  assert.equal(detectRecommendedQuality('ANGLE (Intel, Intel(R) UHD Graphics Direct3D11)'), 'balanced');
+  assert.equal(detectRecommendedQuality('ANGLE (NVIDIA, NVIDIA GeForce RTX 4060 Laptop GPU)'), 'high');
+  assert.equal(detectRecommendedQuality('Google SwiftShader'), 'low');
+
+  // #4, #5, #6 Passive summaries on Geminids peak night
+  const locMgr = createObserverLocationManager();
+  locMgr.selectPreset('sungai-petani');
+  const engine = createObservatoryEngine(locMgr);
+  const gemNight = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-14T18:30:00Z') });
+  const banner = getImminentEventBanner(gemNight, 'en');
+  assert.ok(banner && banner.text.includes('Geminids'), `Expected Geminids passive banner, got ${banner?.text}`);
+  const tonight = computeTonightSummary(gemNight, { magLimit: 5.5, use24h: true, lang: 'ms' });
+  assert.ok(tonight && tonight.sunset && tonight.darkStart && tonight.moonlessNote.length > 0);
+  const captions = buildAmbientCaptions(gemNight, { magLimit: 5.5, lang: 'en' });
+  assert.ok(captions.length > 0, 'Expected at least 1 visible object in ambient captions');
+
+  // #7 ISS TLE parsing & J2 propagation
+  const tle = parseTle(
+    'ISS (ZARYA)',
+    '1 25544U 98067A   26353.50000000  .00016717  00000-0  10270-3 0  9005',
+    '2 25544  51.6416 247.4627 0006703 130.5360 325.0288 15.49815350425357',
+  );
+  assert.ok(tle && Math.abs(tle.meanMotionRevDay - 15.4981535) < 1e-5);
+  const obs = makeObserver({ lat: 5.647, lon: 100.4877, elevationM: 25 });
+  const issNow = propagateTleToHorizontal(tle, new Date('2026-12-19T12:00:00Z'), obs);
+  assert.ok(issNow.altitudeKm > 380 && issNow.altitudeKm < 460, `Expected LEO ~420 km, got ${issNow.altitudeKm}`);
+  const nextPass = predictNextPass(tle, new Date('2026-12-19T12:00:00Z'), obs, { hoursAhead: 24, minAltDeg: 10 });
+  assert.ok(nextPass && nextPass.maxAltDeg >= 10, 'Expected at least one ISS pass > 10° within 24h');
+});
+
+// 20. Phase 10: Core Settings Validation & Animation Loop Multi-Reason Pause Arbitration
+test('20. Settings store validates/clamps inputs and animation loop arbitrates pause reasons', () => {
+  const store = createSettingsStore();
+  let lastChanged = [];
+  const unsub = store.subscribe((_st, changed) => { lastChanged = changed; });
+
+  store.update({ colorTheme: 'rosette', language: 'ms', textScale: 9.9, bortleClass: -3, fpsLimit: 999 });
+  const st = store.get();
+  assert.equal(st.colorTheme, 'rosette');
+  assert.equal(st.language, 'ms');
+  assert.equal(st.textScale, 1.4, 'textScale should clamp to max 1.4');
+  assert.equal(st.bortleClass, 1, 'bortleClass should clamp to min 1');
+  assert.equal(st.fpsLimit, 240, 'fpsLimit should clamp to max 240');
+  assert.ok(lastChanged.includes('colorTheme') && lastChanged.includes('language'));
+
+  // Invalid theme/language should be ignored cleanly
+  store.update({ colorTheme: 'invalid-theme', language: 'xx' });
+  assert.equal(store.get().colorTheme, 'rosette');
+  assert.equal(store.get().language, 'ms');
+  unsub();
+
+  // Animation loop multi-reason pause arbitration
+  const prevWin = globalThis.window;
+  let rafSeq = 1;
+  globalThis.window = {
+    requestAnimationFrame: () => rafSeq++,
+    cancelAnimationFrame: () => {},
+  };
+  try {
+    const pauseEvents = [];
+    const loop = createAnimationLoop({ fpsLimit: 60, onPauseChange: (p) => pauseEvents.push(p) });
+    loop.start();
+    assert.equal(loop.isPaused(), false);
+
+    loop.pause('wallpaper');
+    assert.equal(loop.isPaused(), true);
+    loop.pause('hidden');
+    assert.equal(loop.isPaused(), true);
+    // Resuming only one reason must keep loop paused until all reasons clear
+    loop.resume('hidden');
+    assert.equal(loop.isPaused(), true);
+    loop.resume('wallpaper');
+    assert.equal(loop.isPaused(), false);
+    assert.deepEqual(pauseEvents, [true, false]);
+
+    loop.setFpsLimit(30);
+    assert.equal(loop.getFpsLimit(), 30);
+    loop.destroy();
+  } finally {
+    if (prevWin === undefined) delete globalThis.window;
+    else globalThis.window = prevWin;
+  }
+});
+
+// 21. Phase 10: Celestial Sky searchObject() for Constellations, DSOs, Planets & Moon
+test('21. celestial-sky.js searchObject() resolves constellations, DSOs, planets, and Moon cleanly', () => {
+  const prevDoc = globalThis.document;
+  const makeFakeEl = () => ({
+    style: {},
+    classList: { add() {}, remove() {}, toggle() {} },
+    setAttribute() {},
+    appendChild() {},
+    addEventListener() {},
+    replaceChildren() {},
+    textContent: '',
+  });
+  globalThis.document = { createElementNS: () => makeFakeEl() };
+  try {
+    const __dirname = path.dirname(fileURLToPath(import.meta.url));
+    const constJson = JSON.parse(fs.readFileSync(path.join(__dirname, '../public/assets/data/constellations.json'), 'utf8'));
+    const constellations = constJson.constellations.map((c) => {
+      const [ux, uy, uz] = j2000StarUnitVector(c.ra, c.dec, 0, 0, 0);
+      return { ...c, ux, uy, uz, lineVecs: [] };
+    });
+
+    const sky = createCelestialSkyLayer(makeFakeEl());
+    sky.setConstellationsCatalog(constellations);
+
+    const locMgr = createObserverLocationManager();
+    const engine = createObservatoryEngine(locMgr);
+    const snap = engine.getSnapshot({ force: true, nowDate: new Date('2026-12-19T16:00:00Z') });
+
+    const orion = sky.searchObject('Orion', snap, []);
+    assert.equal(orion.found, true);
+    assert.ok(Number.isFinite(orion.altDeg) && Number.isFinite(orion.azDeg));
+
+    const crux = sky.searchObject('Crux', snap, []);
+    assert.equal(crux.found, true);
+
+    const m31 = sky.searchObject('M31', snap, []);
+    assert.equal(m31.found, true);
+    assert.ok(m31.name.includes('M31'));
+
+    const jup = sky.searchObject('Jupiter', snap, []);
+    assert.equal(jup.found, true);
+
+    const moon = sky.searchObject('Moon', snap, []);
+    assert.equal(moon.found, true);
+
+    const miss = sky.searchObject('NotARealStarXYZ', snap, []);
+    assert.equal(miss.found, false);
+  } finally {
+    if (prevDoc === undefined) delete globalThis.document;
+    else globalThis.document = prevDoc;
+  }
+});
+
+// 22. Synced One-Line Music Lyrics (LRC Parsing & Timeline Lookup)
+test('22. LRC parser and active-line lookup return one synced line or empty when no lyric', () => {
+  const sampleLrc = [
+    '[ar:Yorushika]',
+    '[ti:Miyakoochi]',
+    '[00:12.50] First line under the stars',
+    '[00:18.00][01:02.25] Repeated chorus line',
+    '[00:25.00]',
+  ].join('\n');
+
+  const parsed = parseLrc(sampleLrc);
+  assert.equal(parsed.length, 4);
+  assert.equal(getActiveLyricLine(parsed, 5.0), '', 'Before first timestamp should show nothing');
+  assert.equal(getActiveLyricLine(parsed, 13.0), 'First line under the stars');
+  assert.equal(getActiveLyricLine(parsed, 19.0), 'Repeated chorus line');
+  assert.equal(getActiveLyricLine(parsed, 26.0), '', 'Instrumental/blank timestamp should clear display');
+  assert.equal(getActiveLyricLine(parsed, 63.0), 'Repeated chorus line');
+  assert.equal(getActiveLyricLine([], 10.0), '', 'No lyrics should show nothing');
 });

@@ -799,6 +799,134 @@
   transform: translateX(14px);
 }
 
+/* --- #4 Passive Event Banner, #5 Tonight Summary & #6 Ambient Caption Cycle --- */
+.passive-event-banner {
+  margin-top: 6px;
+  padding: 4px 10px;
+  max-width: 340px;
+  border: 1px solid color-mix(in srgb, var(--color-accent-pale) 28%, transparent);
+  background: color-mix(in srgb, var(--color-bg-deep) 68%, transparent);
+  color: color-mix(in srgb, var(--color-ink-sky) 86%, transparent);
+  font-family: var(--font-mono);
+  font-size: calc(9px * var(--hud-scale, 1));
+  letter-spacing: 0.1em;
+  text-align: right;
+  cursor: pointer;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.45s ease, border-color 0.2s ease;
+}
+
+.passive-event-banner.is-visible {
+  opacity: 0.88;
+  pointer-events: auto;
+}
+
+.passive-event-banner:hover {
+  border-color: var(--color-mist-light);
+  opacity: 1;
+}
+
+[data-mode='minimal'] .passive-event-banner {
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+
+.tonight-summary {
+  margin-top: 8px;
+  padding-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--color-accent-pale) 20%, transparent);
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.tonight-heading {
+  font-family: var(--font-mono);
+  font-size: calc(8.5px * var(--hud-scale, 1));
+  letter-spacing: 0.2em;
+  color: var(--color-accent-pale);
+  margin-bottom: 2px;
+}
+
+/* --- Synced One-Line Music Lyric (right above the bottom-left date readout; completely hidden when silent/no lyrics) --- */
+.lyric-line {
+  margin: 0 0 10px 0;
+  max-width: clamp(260px, 28vw, 440px);
+  min-height: 0;
+  font-family: var(--font-serif);
+  font-style: italic;
+  font-weight: 400;
+  font-size: clamp(14px, 1.05vw, 19px);
+  line-height: 1.35;
+  letter-spacing: 0.03em;
+  color: color-mix(in srgb, var(--color-mist-light) 92%, transparent);
+  text-shadow: 0 1px 6px rgba(8, 6, 16, 0.72);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  opacity: 0;
+  transform: translateY(4px);
+  pointer-events: none;
+  transition: opacity 0.32s ease, transform 0.32s ease;
+}
+
+.lyric-line.is-visible {
+  opacity: 0.92;
+  transform: translateY(0);
+}
+
+[data-mode='minimal'] .lyric-line,
+[data-mode='planetarium'] .lyric-line {
+  opacity: 0 !important;
+}
+
+/* --- #9 HUD Text-Size Scaling (`--hud-scale`) & Ultrawide / Portrait Responsive Polish --- */
+.observatory-header,
+.observatory-status,
+.primary-readout,
+.ephemeris-panel,
+.observatory-modes {
+  zoom: var(--hud-scale, 1);
+}
+
+@media (min-aspect-ratio: 28/9) {
+  .observatory-header {
+    left: calc(var(--frame-inset) + clamp(56px, 6vw, 140px));
+  }
+  .observatory-status,
+  .observatory-modes {
+    right: calc(var(--frame-inset) + clamp(56px, 6vw, 140px));
+  }
+}
+
+@media (max-aspect-ratio: 1/1) {
+  .observatory-status {
+    top: calc(var(--frame-inset) + 124px);
+    right: calc(var(--frame-inset) + 20px);
+  }
+  .primary-readout {
+    bottom: calc(var(--frame-inset) + 116px);
+    left: calc(var(--frame-inset) + 20px);
+  }
+  .observatory-modes {
+    left: 50%;
+    right: auto;
+    transform: translateX(-50%);
+    bottom: calc(var(--frame-inset) + 22px);
+    gap: 16px;
+  }
+  .ambient-caption-strip {
+    bottom: calc(var(--frame-inset) + 76px);
+    max-width: 88vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .planetarium-bar {
+    max-height: 48vh;
+  }
+}
+
 [data-mode='planetarium'] .constellation-edge {
   stroke: color-mix(in srgb, var(--color-accent-pale) 52%, transparent);
 }

@@ -5,9 +5,10 @@ import './styles/interface.css';
 import { createSettingsStore } from './core/settings.js';
 import { getClockHandAngles, getClockSnapshot } from './core/clock.js';
 import { createAnimationLoop } from './core/animation.js';
-import { computeEffectiveDpr, createBatteryMonitor, getQualityProfile } from './core/performance.js';
+import { computeEffectiveDpr, createBatteryMonitor, detectRecommendedQuality, getQualityProfile } from './core/performance.js';
 import { createObserverLocationManager } from './astronomy/observer-location.js';
 import { createObservatoryEngine } from './astronomy/observatory-engine.js';
+import { createIssTracker } from './astronomy/satellite-passes.js';
 import { loadAstronomicalCatalogs } from './astronomy/catalog-loader.js';
 import { computeAstronomicalJumpTime, makeObserver, normalizeDeg } from './astronomy/astronomy-core.js';
 import { STAGE_H, STAGE_W, projectHorizontalToStage } from './astronomy/sky-projection.js';
@@ -21,6 +22,7 @@ import { createNebulaSystem } from './effects/nebula.js';
 import { createParticleSystem } from './effects/particles.js';
 import { createAmbientGlowController } from './effects/glow.js';
 import { createAudioVisualizer } from './effects/audio-visualizer.js';
+import { createLyricsController } from './effects/lyrics.js';
 import { createEnvironmentController } from './effects/environment.js';
 import { createDashboardController } from './interface/dashboard.js';
 import { createInteractionController } from './interface/interactions.js';
@@ -38,6 +40,7 @@ function createCosmosStage(canvas, settingsStore) {
   });
   renderer.setClearColor(0x000000, 0);
   renderer.toneMapping = THREE.NoToneMapping;
+  const detectedQuality = detectRecommendedQuality(renderer.getContext());
 
   const scene = new THREE.Scene();
   const camera = new THREE.PerspectiveCamera(45, window.innerWidth / Math.max(1, window.innerHeight), 0.1, 100);
@@ -178,6 +181,7 @@ function createCosmosStage(canvas, settingsStore) {
     setFractureEnabled(enabled) {
       clock3d.setFractureEnabled(enabled);
     },
+    detectedQuality,
     dispose() {
       starfield.dispose();
       nebula.dispose();
@@ -210,6 +214,8 @@ function bootstrap() {
     timeZone: initialState.observerTimezone,
   });
   const observatoryEngine = createObservatoryEngine(locationManager);
+  const issTracker = createIssTracker();
+  issTracker.setEnabled(initialState.enableIss);
   const environment = createEnvironmentController();
 
   // Unified Sky View Camera (Observatory horizon panorama vs. Planetarium interactive dome)
@@ -253,6 +259,9 @@ function bootstrap() {
 
   // Build WebGL 3D Stage & Optimized Audio Visualizer
   cosmos = createCosmosStage(canvas, settings);
+  if (cosmos.detectedQuality !== 'high' && settings.get().visualQuality === 'high') {
+    settings.update({ visualQuality: cosmos.detectedQuality });
+  }
   audioVisualizer = visualizerCanvas
     ? createAudioVisualizer(visualizerCanvas, {
         theme: initialState.colorTheme,
@@ -268,6 +277,9 @@ function bootstrap() {
     svg,
     moonDiscElement: moon.discElement,
     compassDiscElement: compass.discElement,
+  });
+  const lyrics = createLyricsController(document.getElementById('lyric-line'), {
+    enabled: initialState.showLyrics,
   });
 
   function recomputeEffectivePowerState() {
@@ -478,7 +490,7 @@ function bootstrap() {
     lastSyncSec = secStamp;
     lastSimWallMs = wallNow;
 
-    const clock = getClockSnapshot(nowDate, st.clockFormat24h, tz);
+    const clock = getClockSnapshot(nowDate, st.clockFormat24h, tz, st.language);
 
     const snapshot = observatoryEngine.getSnapshot({
       force: force || timeRate > 1,
@@ -486,6 +498,7 @@ function bootstrap() {
       nowDate,
       fastForward: timeRate > 1,
     });
+    snapshot.iss = st.enableIss ? issTracker.getState(nowDate, makeObserver(snapshot.location)) : null;
 
     moon.update(snapshot.lunar);
     compass.setSidereal(snapshot.time.lmstDeg, snapshot.time.lmstString, 'LMST');
@@ -563,6 +576,7 @@ function bootstrap() {
       cosmos.clock3d.setAudioBass(audioVisualizer.getBassEnergy());
     }
     ambientGlow.update(dt, state.animationSpeed, state.ambientGlow);
+    lyrics.update();
     cosmos.update(dt, state);
   });
 
@@ -594,6 +608,9 @@ function bootstrap() {
     if (changed.includes('audioHaloResponse') && audioVisualizer) {
       audioVisualizer.setHaloResponse(state.audioHaloResponse);
     }
+    if (changed.includes('showLyrics')) {
+      lyrics.setEnabled(state.showLyrics);
+    }
     if (changed.includes('crystallineFracture')) {
       cosmos.setFractureEnabled(state.crystallineFracture);
     }
@@ -616,8 +633,12 @@ function bootstrap() {
         elevationM: state.observerElevation,
       });
     }
+    if (changed.includes('enableIss')) {
+      issTracker.setEnabled(state.enableIss);
+      syncAstronomicalState(true);
+    }
     const skyKeys = [
-      'clockFormat24h', 'dynamicDayNight', 'useObserverTimezone',
+      'language', 'clockFormat24h', 'dynamicDayNight', 'useObserverTimezone',
       'showConstellations', 'showConstellationLabels', 'showStarLabels',
       'showPlanets', 'showPlanetLabels', 'showCelestialEquator',
       'showEcliptic', 'showGalacticPlane', 'showCelestialPoles',
