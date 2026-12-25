@@ -8,7 +8,7 @@
 ## Completed Milestones
 
 ### Milestone 1 — Research & Foundation ✅
-- Analyzed `Reference/reference.mp4`, authored `docs/REFERENCE_ANALYSIS.md` and `docs/DESIGN_SYSTEM.md`.
+- Analyzed the original reference video (since removed), authored `docs/REFERENCE_ANALYSIS.md` and `docs/DESIGN_SYSTEM.md`.
 - Verified Wallpaper Engine web docs, initialized Vite + Three.js (`base: './'`), bundled 9 offline OFL-licensed WOFF2 fonts, and built core modules (`settings`, `clock`, `performance`, `animation`).
 - Committed as `678027a`.
 

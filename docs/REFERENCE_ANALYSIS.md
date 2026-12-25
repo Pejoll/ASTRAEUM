@@ -1,6 +1,6 @@
 # ASTRAEUM — Reference Material Analysis
 
-**Source**: `Reference/reference.mp4` (`2560 × 1440`, `60 FPS`, `18.03s`, `1082` frames)
+**Source**: Original reference video (`reference.mp4`, removed from repository after analysis; `2560 × 1440`, `60 FPS`, `18.03s`, `1082` frames)
 
 ---
 
